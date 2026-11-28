@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CheckCircle, XCircle } from "lucide-react";
+import { ApiError } from "@/shared/api/httpClient";
 import { Modal } from "@/shared/ui";
 import { normalizePhone } from "@/shared/lib/phone";
 import { comparePersonNames, personNameMatches, surnameFirst } from "@/shared/lib/personName";
@@ -33,12 +34,20 @@ const ManualCheckInModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const checkIn = async () => {
     if (!picked) return;
     setBusy(true);
-    const validation = await validateMemberEntry(picked.id);
-    await recordEntrance(validation, "manual");
-    setResult(validation);
-    setPicked(null);
-    setQuery("");
-    setBusy(false);
+    try {
+      const validation = await validateMemberEntry(picked.id);
+      setResult(await recordEntrance(validation, "manual"));
+    } catch (error) {
+      setResult({
+        valid: false,
+        member: picked,
+        message: error instanceof ApiError ? error.message : t("manual.failed"),
+      });
+    } finally {
+      setPicked(null);
+      setQuery("");
+      setBusy(false);
+    }
   };
 
   return (

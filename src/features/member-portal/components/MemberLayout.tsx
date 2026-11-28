@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { LanguageSwitcher, PageLoader } from "@/shared/ui";
 import InstallAppButton from "./InstallAppButton";
+import { PortalUsbBridge } from "@/features/checkin";
 import { useMemberSession } from "../session/useMemberSession";
 import "../styles/memberPortal.scss";
 
@@ -62,6 +63,7 @@ const MemberLayout: React.FC = () => {
 
   return (
     <div className="mp-shell">
+      <PortalUsbBridge />
       <header className="mp-top">
         <div className="mp-brand">
           <div className="mp-brand-mark">

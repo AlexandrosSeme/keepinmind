@@ -35,8 +35,7 @@ const QRScannerPage: React.FC = () => {
 
   const checkIn = async (memberId: number, type: "qr_scan" | "manual") => {
     const validation = await validateMemberEntry(memberId);
-    setResult(validation);
-    await recordEntrance(validation, type);
+    setResult(await recordEntrance(validation, type));
   };
 
   const handleUsbScan = async (data: string) => {

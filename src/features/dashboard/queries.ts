@@ -34,6 +34,26 @@ export type CollectionName = (typeof COLLECTIONS)[number];
 const LIVE_REFRESH_MS = 60_000;
 const CHECKIN_REFRESH_MS = 5_000;
 
+/** Ids minted in the browser while the USB scan is published. Server ids are small. */
+const LOCAL_ENTRANCE_ID = 1_000_000_000;
+
+function isSameScan(a: EntranceLog, b: EntranceLog): boolean {
+  if (a.id === b.id) return true;
+  const delta = Math.abs(new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+  return a.memberId === b.memberId && a.entranceType === b.entranceType && delta < 20_000;
+}
+
+/** Keeps a USB scan on screen until the server row for the same scan arrives. */
+function mergeLiveScans(server: EntranceLog[], cached: EntranceLog[] | undefined): EntranceLog[] {
+  const locals = (cached ?? []).filter((log) => log.id >= LOCAL_ENTRANCE_ID);
+  const merged = [...server];
+  for (const log of locals) {
+    const index = merged.findIndex((item) => isSameScan(item, log));
+    if (index === -1) merged.push(log);
+  }
+  return merged;
+}
+
 /** Members whose subscription ends within `days` days (today included), soonest first. */
 export function useUpcomingExpiries(days = 14) {
   const { members, ...rest } = useMembers();
@@ -67,7 +87,11 @@ export function useRecentVisits(days: number) {
   });
   const live = useQuery({
     queryKey: dashboardKeys.visitsToday(todayMs),
-    queryFn: () => getEntranceLogsBetween(today),
+    queryFn: async () => {
+      const fresh = await getEntranceLogsBetween(today);
+      const key = dashboardKeys.visitsToday(todayMs);
+      return mergeLiveScans(fresh, queryClient.getQueryData<EntranceLog[]>(key));
+    },
     staleTime: 0,
     refetchInterval: CHECKIN_REFRESH_MS,
     refetchIntervalInBackground: true,
@@ -78,13 +102,11 @@ export function useRecentVisits(days: number) {
       const stamp = new Date(log.timestamp).getTime();
       if (!Number.isFinite(stamp) || stamp < todayMs) return;
       const key = dashboardKeys.visitsToday(todayMs);
-      void queryClient.cancelQueries({ queryKey: key });
       queryClient.setQueryData<EntranceLog[]>(key, (current) => {
         const list = current ?? [];
-        if (list.some((item) => item.id === log.id)) return list;
+        if (list.some((item) => isSameScan(item, log))) return list;
         return [...list, log];
       });
-      void queryClient.invalidateQueries({ queryKey: key });
     });
   }, [queryClient, todayMs]);
   const logs = useMemo(

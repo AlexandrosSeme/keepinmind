@@ -11,7 +11,9 @@ const entranceLogs = createCollection<EntranceLog>("entrance_logs");
 let entranceLogsCache: EntranceLog[] = [];
 
 function addToCache(log: Omit<EntranceLog, "id">): EntranceLog {
-  const cached = { ...log, id: entranceLogsCache.length + 1 };
+  // A small sequential id collides with a real entrance-log id, and the live
+  // feed then drops the scan as a duplicate. Clock ids stay unique.
+  const cached = { ...log, id: Date.now() };
   entranceLogsCache.unshift(cached);
   return cached;
 }
@@ -56,7 +58,7 @@ export async function logEntrance(
 export async function getEntranceLogs(): Promise<EntranceLog[]> {
   try {
     const data = await entranceLogs.list({
-      _sort: "timestamp",
+      _sort: "created_at",
       _order: "desc",
       _limit: 1000,
     });
@@ -73,7 +75,7 @@ export async function getEntranceLogsByMember(
   try {
     const data = await entranceLogs.list({
       memberId,
-      _sort: "timestamp",
+      _sort: "created_at",
       _order: "desc",
       _limit: 100,
     });
@@ -84,12 +86,19 @@ export async function getEntranceLogsByMember(
   return entranceLogsCache.filter((log) => log.memberId === memberId);
 }
 
+function dayKey(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
 /** Entrance logs with `from <= timestamp < to` (oldest first), for dashboards and trends. */
 export function getEntranceLogsBetween(from: Date, to?: Date): Promise<EntranceLog[]> {
+  const end = to ? new Date(to.getTime() - 1) : undefined;
   return entranceLogs.list({
-    timestamp_gte: from.toISOString(),
-    timestamp_lte: to ? new Date(to.getTime() - 1).toISOString() : undefined,
-    _sort: "timestamp",
+    timestamp_gte: dayKey(from),
+    timestamp_lte: end ? dayKey(end) : undefined,
+    _sort: "created_at",
     _order: "asc",
   });
 }

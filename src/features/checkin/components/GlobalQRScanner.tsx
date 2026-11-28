@@ -1,17 +1,11 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { recordEntrance, validateMemberEntry } from "../api";
 import { extractMemberId } from "../lib/parseScan";
+import { isDesktopScannerHost } from "../lib/scanHost";
+import { subscribeUsbScans } from "../scanBus";
 import { useKeyboardScanner } from "../hooks/useKeyboardScanner";
 import { useCaptureFocus } from "../hooks/useCaptureFocus";
 import "./GlobalQRScanner.scss";
-
-// USB wedge scanners need focus on desktop; on touch devices focusing would open the soft keyboard.
-const isDesktopScannerHost = (): boolean => {
-  if (typeof window === "undefined") return false;
-  const coarse = window.matchMedia("(pointer: coarse)").matches;
-  const touch = "ontouchstart" in window || navigator.maxTouchPoints > 0;
-  return !coarse && !touch;
-};
 
 /** Hidden, app-wide capture input that logs entrances from a USB scanner on any admin page. */
 const GlobalQRScanner: React.FC = () => {
@@ -34,6 +28,11 @@ const GlobalQRScanner: React.FC = () => {
       refocusSoon();
     }
   };
+
+  const handleScanRef = useRef(handleScan);
+  handleScanRef.current = handleScan;
+
+  useEffect(() => subscribeUsbScans((data) => void handleScanRef.current(data)), []);
 
   useKeyboardScanner(inputRef, handleScan, () => setTimeout(focusIfIdle, 100));
 

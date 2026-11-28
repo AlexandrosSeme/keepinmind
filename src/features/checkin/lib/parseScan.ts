@@ -5,24 +5,83 @@
  * garbled text USB scanners produce when the OS keyboard layout is Greek
  * (e.g. `"memberId"` arriving as `"μεμβερΙδ"` and `:` as `¨`).
  */
-export function extractMemberId(raw: string): number | null {
-  const trimmed = raw.trim();
+/** Greek layout output for the US key that produced each Latin QR character. */
+const GREEK_LAYOUT_TO_LATIN: Record<string, string> = {
+  ";": "q",
+  ς: "w",
+  ε: "e",
+  ρ: "r",
+  τ: "t",
+  υ: "y",
+  θ: "u",
+  ι: "i",
+  ο: "o",
+  π: "p",
+  α: "a",
+  σ: "s",
+  δ: "d",
+  φ: "f",
+  γ: "g",
+  η: "h",
+  ξ: "j",
+  κ: "k",
+  λ: "l",
+  ζ: "z",
+  χ: "x",
+  ψ: "c",
+  ω: "v",
+  β: "b",
+  ν: "n",
+  μ: "m",
+  Ι: "I",
+  Ε: "E",
+  "¨": ":",
+};
 
-  // Plain barcode, possibly wrapped in stray non-word characters.
-  if (/^\d+$/.test(trimmed) || /^[^\w]*\d+[^\w]*$/.test(trimmed)) {
-    const id = parseInt(trimmed.replace(/\D/g, ""));
+function undoGreekLayout(text: string): string {
+  return [...text].map((char) => GREEK_LAYOUT_TO_LATIN[char] ?? char).join("");
+}
+
+function stripScannerPrefix(text: string): string {
+  return text.replace(/^\uFEFF/, "").replace(/^\][A-Za-z]\d/, "").trim();
+}
+
+export function extractMemberId(raw: string): number | null {
+  const trimmed = stripScannerPrefix(raw.trim());
+  const undone = undoGreekLayout(trimmed);
+  // Patterns and JSON first. A loose "first number" would grab +30 from the
+  // phone and skip the real member id, so it runs only as a last resort.
+  return (
+    structuredId(trimmed) ??
+    (undone !== trimmed ? structuredId(undone) : null) ??
+    repeatedId(trimmed) ??
+    repeatedId(undone)
+  );
+}
+
+function structuredId(text: string): number | null {
+  if (!text) return null;
+  if (/^\d+$/.test(text)) {
+    const id = parseInt(text, 10);
     return id > 0 ? id : null;
   }
-
-  const cleaned = normalizeScannerText(trimmed);
-
-  // Well-formed JSON is trusted as-is: no id field means no member.
+  const cleaned = normalizeScannerText(text);
   const json = parseJsonObject(cleaned);
   if (json) return idFromRecord(json);
+  return idFromPatterns(cleaned);
+}
 
-  const id =
-    idFromPatterns(cleaned) ?? firstNumber(cleaned) ?? firstNumber(raw);
-  return id && id > 0 ? id : null;
+/** Portal QR repeats the member id (`id` and `memberId`). Phones and timestamps do not. */
+function repeatedId(text: string): number | null {
+  const counts = new Map<number, number>();
+  for (const match of text.matchAll(/(?:^|[^\d])(\d{1,6})(?!\d)/g)) {
+    const id = parseInt(match[1], 10);
+    if (id > 0) counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  for (const [id, count] of counts) {
+    if (count >= 2) return id;
+  }
+  return null;
 }
 
 function normalizeScannerText(text: string): string {
@@ -74,15 +133,7 @@ const ID_PATTERNS = [
 function idFromPatterns(text: string): number | null {
   for (const pattern of ID_PATTERNS) {
     const match = text.match(pattern);
-    if (match) return parseInt(match[1]);
+    if (match) return parseInt(match[1], 10);
   }
   return null;
-}
-
-/** Prefers a short (1–3 digit) number, since phones and timestamps are much longer. */
-function firstNumber(text: string): number | null {
-  const short = text.match(/\b(\d{1,3})\b/);
-  if (short) return parseInt(short[1]);
-  const any = text.match(/\d+/);
-  return any ? parseInt(any[0]) : null;
 }

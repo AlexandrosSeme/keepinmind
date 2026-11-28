@@ -76,6 +76,7 @@ const attendance: LocaleShape<typeof el> = {
     none: "No member found",
     confirm: "Record entrance",
     checking: "Checking...",
+    failed: "The entrance could not be recorded.",
     button: "Manual check-in",
   },
 };

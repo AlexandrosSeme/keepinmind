@@ -1,4 +1,4 @@
-import { getOrNull, LARAVEL_API_URL, laravelRequest } from "@/shared/api/httpClient";
+import { ApiError, getOrNull, LARAVEL_API_URL, laravelRequest } from "@/shared/api/httpClient";
 import i18n from "@/shared/i18n";
 import type { Member } from "@/features/members";
 import { logEntrance } from "@/features/attendance";
@@ -72,22 +72,49 @@ export async function validateMemberEntry(
   }
 }
 
-/** Writes the entrance attempt to the log (only when a member was found). */
+/**
+ * Persists the entrance. Laravel is the authority: a portal QR is only a
+ * member id, so the local status must not skip POST /attendance/check-in.
+ * Rejected attempts are still stored (the API writes the audit row, then 422).
+ */
 export async function recordEntrance(
   result: ValidationResult,
   entranceType: "qr_scan" | "manual",
-): Promise<void> {
+): Promise<ValidationResult> {
   const { member } = result;
-  if (!member) return;
+  if (!member) return result;
 
-  if (LARAVEL_API_URL && member.code && result.valid) {
-    await laravelRequest("POST", "/attendance/check-in", {
-      code: member.code,
-      method: entranceType === "qr_scan" ? "qr" : "manual",
-    });
+  let outcome = result;
+
+  if (LARAVEL_API_URL && member.code) {
+    try {
+      await laravelRequest("POST", "/attendance/check-in", {
+        code: member.code,
+        method: entranceType === "qr_scan" ? "qr" : "manual",
+      });
+      if (!result.valid) {
+        outcome = {
+          ...result,
+          valid: true,
+          message: i18n.t("checkin:validation.active"),
+          reason: undefined,
+        };
+      }
+    } catch (error) {
+      const message =
+        error instanceof ApiError
+          ? error.message
+          : i18n.t("checkin:validation.validationError");
+      outcome = {
+        ...result,
+        valid: false,
+        message,
+        reason: message,
+      };
+    }
   }
 
-  const validationStatus = !result.valid
+  const validationStatus = !outcome.valid
     ? "invalid"
     : member.status === "expiring_soon"
       ? "expiring_soon"
@@ -99,8 +126,10 @@ export async function recordEntrance(
     member.phone,
     member.status,
     validationStatus,
-    result.message,
+    outcome.message,
     entranceType,
-    result.reason,
+    outcome.reason,
   );
+
+  return outcome;
 }
