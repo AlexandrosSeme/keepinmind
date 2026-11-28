@@ -1,4 +1,5 @@
 import { createCollection } from "@/shared/api/collection";
+import { LARAVEL_API_URL } from "@/shared/api/httpClient";
 import { logger } from "@/shared/lib/logger";
 import type { MemberStatus } from "@/features/members";
 import { publishEntrance } from "./entranceBus";
@@ -38,6 +39,13 @@ export async function logEntrance(
   };
 
   logger.debug("[EntranceLog] Saving entrance log:", logData);
+  // Laravel records the visit itself on POST /attendance/check-in. There is
+  // no collection to POST a dummy log into.
+  if (LARAVEL_API_URL) {
+    const log = addToCache(logData);
+    publishEntrance(log);
+    return log;
+  }
   const saved = await entranceLogs.create(logData);
   const log = saved ?? addToCache(logData);
   if (saved) entranceLogsCache.unshift(saved);

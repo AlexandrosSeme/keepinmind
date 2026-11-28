@@ -13,8 +13,13 @@ const members = {
   confirmDelete: "Είστε σίγουροι ότι θέλετε να διαγράψετε αυτό το μέλος;",
   fields: {
     name: "Ονοματεπώνυμο",
+    firstName: "Όνομα",
+    lastName: "Επώνυμο",
     phone: "Τηλέφωνο",
     email: "Email",
+    password: "Κωδικός portal",
+    passwordHint: "Προαιρετικός. Τουλάχιστον {{min}} χαρακτήρες.",
+    noPlan: "Χωρίς πακέτο",
     status: "Κατάσταση",
     package: "Πακέτο",
     expiry: "Λήξη",

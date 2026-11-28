@@ -1,15 +1,18 @@
 import React, { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Download, Plus, Search } from "lucide-react";
 import { ImageModal, PageHeader, Select } from "@/shared/ui";
 import {
   EMPTY_MEMBER_INPUT,
+  memberToInput,
   type Member,
   type MemberInput,
   type MemberStatus,
 } from "../types";
-import { useMemberMutations, useMembers } from "../queries";
+import { assignMembership } from "../api";
+import { memberKeys, useMemberMutations, useMembers } from "../queries";
 import { uploadMemberPhoto } from "../photoApi";
 import { useToggleCardLost } from "../hooks/useToggleCardLost";
 import MemberFormModal from "../components/MemberFormModal";
@@ -20,6 +23,7 @@ type FormState = { mode: "add" } | { mode: "edit"; member: Member } | null;
 
 const MembersPage: React.FC = () => {
   const { t } = useTranslation(["members", "common"]);
+  const queryClient = useQueryClient();
   const { members } = useMembers();
   const { addMember, editMember, removeMember } = useMemberMutations();
   const navigate = useNavigate();
@@ -40,20 +44,22 @@ const MembersPage: React.FC = () => {
     values: MemberInput,
     photoFile: File | null,
   ) => {
-    // The photo is stored under the member id, so create the member first.
-    if (photoFile && !values.photo_url) {
-      const created = await addMember({ ...values, photo_url: undefined });
-      if (!created) return;
+    const created = await addMember({
+      ...values,
+      photo_url: photoFile ? undefined : values.photo_url,
+    });
+    if (!created) return;
+    if (photoFile) {
       const uploadedUrl = await uploadMemberPhoto(created.id, photoFile);
       if (uploadedUrl) {
         await editMember(created.id, { photo_url: uploadedUrl });
       }
-      setForm(null);
-      return;
     }
-
-    const created = await addMember(values);
-    if (created) setForm(null);
+    if (values.plan_id) {
+      await assignMembership(created.id, values.plan_id, values.expiry);
+      await queryClient.invalidateQueries({ queryKey: memberKeys.all });
+    }
+    setForm(null);
   };
 
   const handleSubmitEdit = async (
@@ -150,6 +156,7 @@ const MembersPage: React.FC = () => {
       {form?.mode === "add" && (
         <MemberFormModal
           title={t("page.addTitle")}
+          mode="create"
           initialValues={EMPTY_MEMBER_INPUT}
           onClose={() => setForm(null)}
           onSubmit={handleSubmitAdd}
@@ -159,14 +166,8 @@ const MembersPage: React.FC = () => {
       {form?.mode === "edit" && (
         <MemberFormModal
           title={t("page.editTitle")}
-          initialValues={{
-            name: form.member.name,
-            phone: form.member.phone,
-            status: form.member.status,
-            expiry: form.member.expiry,
-            package: form.member.package,
-            photo_url: form.member.photo_url,
-          }}
+          mode="edit"
+          initialValues={memberToInput(form.member)}
           onClose={() => setForm(null)}
           onSubmit={(values, photoFile) =>
             handleSubmitEdit(form.member, values, photoFile)

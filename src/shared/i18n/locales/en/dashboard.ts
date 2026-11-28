@@ -236,7 +236,7 @@ const dashboard: LocaleShape<typeof el> = {
       mode: "Mode",
       api: "API endpoint",
       dataSource: "Data source",
-      dataSourceValue: "json-server · db/db.json",
+      dataSourceValue: "Laravel API",
       language: "Language",
       session: "Signed in as",
     },

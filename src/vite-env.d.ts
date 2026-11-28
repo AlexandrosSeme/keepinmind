@@ -1,7 +1,6 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  readonly VITE_SUPABASE_URL?: string;
-  readonly VITE_SUPABASE_ANON_KEY?: string;
-  readonly VITE_API_URL?: string;
+  /** Laravel API, proxied by Vite. Example: /laravel/api/v1 */
+  readonly VITE_LARAVEL_API_URL?: string;
 }

@@ -1,4 +1,4 @@
-import { getOrNull } from "@/shared/api/httpClient";
+import { getOrNull, LARAVEL_API_URL, laravelRequest } from "@/shared/api/httpClient";
 import i18n from "@/shared/i18n";
 import type { Member } from "@/features/members";
 import { logEntrance } from "@/features/attendance";
@@ -79,6 +79,13 @@ export async function recordEntrance(
 ): Promise<void> {
   const { member } = result;
   if (!member) return;
+
+  if (LARAVEL_API_URL && member.code && result.valid) {
+    await laravelRequest("POST", "/attendance/check-in", {
+      code: member.code,
+      method: entranceType === "qr_scan" ? "qr" : "manual",
+    });
+  }
 
   const validationStatus = !result.valid
     ? "invalid"

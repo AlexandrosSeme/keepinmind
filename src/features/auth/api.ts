@@ -1,4 +1,12 @@
-import { api, ApiError, getOrNull, query } from "@/shared/api/httpClient";
+import {
+  api,
+  ApiError,
+  getOrNull,
+  LARAVEL_API_URL,
+  LARAVEL_TOKEN_KEY,
+  laravelRequest,
+  query,
+} from "@/shared/api/httpClient";
 import {
   hasPermission,
   isListedStaffRole,
@@ -25,6 +33,37 @@ interface StaffRecord extends StaffUser {
 
 const SESSION_KEY = "km.staff.session";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+interface LaravelUser {
+  id: number;
+  name: string;
+  email: string;
+  last_sign_in_at: string | null;
+  created_at: string;
+  role?: { slug?: string } | null;
+}
+
+/** Laravel slugs that this UI does not have are mapped onto the closest staff role. */
+function toStaffUser(user: LaravelUser): StaffUser | null {
+  const slug = user.role?.slug;
+  const role =
+    slug === "admin" || slug === "trainer"
+      ? slug
+      : slug === "manager"
+        ? "owner"
+        : slug === "receptionist"
+          ? "accountant"
+          : null;
+  if (!role || !isStaffRole(role)) return null;
+  return {
+    id: user.id,
+    email: user.email,
+    fullName: user.name,
+    role,
+    createdAt: user.created_at,
+    lastSignInAt: user.last_sign_in_at,
+  };
+}
 
 const toUser = (r: StaffRecord): StaffUser => ({
   id: r.id,
@@ -72,6 +111,19 @@ function assertCanManage(actor: StaffUser, role: StaffUser["role"]) {
 // ==================== SESSION ====================
 
 export async function getSessionUser(): Promise<StaffUser | null> {
+  if (LARAVEL_API_URL) {
+    if (!localStorage.getItem(LARAVEL_TOKEN_KEY)) return null;
+    try {
+      const body = await laravelRequest<{ data: LaravelUser }>("GET", "/auth/me");
+      const user = toStaffUser(body.data);
+      if (!user) localStorage.removeItem(LARAVEL_TOKEN_KEY);
+      return user;
+    } catch {
+      localStorage.removeItem(LARAVEL_TOKEN_KEY);
+      return null;
+    }
+  }
+
   const id = Number(localStorage.getItem(SESSION_KEY));
   if (!id) return null;
   const record = await getOrNull<StaffRecord>(`/staff/${id}`).catch(() => null);
@@ -84,6 +136,35 @@ export async function getSessionUser(): Promise<StaffUser | null> {
 
 export const signIn = (email: string, password: string) =>
   call(async () => {
+    if (LARAVEL_API_URL) {
+      try {
+        const body = await laravelRequest<{
+          data: { token: string; user: LaravelUser };
+        }>("POST", "/auth/login", {
+          email: normalizeEmail(email),
+          password,
+          device_name: "keepinmind",
+        });
+        localStorage.setItem(LARAVEL_TOKEN_KEY, body.data.token);
+        let user = toStaffUser(body.data.user);
+        if (!user) {
+          const me = await laravelRequest<{ data: LaravelUser }>("GET", "/auth/me");
+          user = toStaffUser(me.data);
+        }
+        if (!user) {
+          localStorage.removeItem(LARAVEL_TOKEN_KEY);
+          throw new StaffAuthError("forbidden");
+        }
+        return user;
+      } catch (error) {
+        if (error instanceof StaffAuthError) throw error;
+        if (error instanceof ApiError && (error.status === 401 || error.status === 422)) {
+          throw new StaffAuthError("invalid_credentials");
+        }
+        throw error;
+      }
+    }
+
     const [record] = await findByEmail(email);
     if (!record || record.password !== password || !isStaffRole(record.role)) {
       throw new StaffAuthError("invalid_credentials");
@@ -96,7 +177,18 @@ export const signIn = (email: string, password: string) =>
   });
 
 export function signOut() {
+  const token = localStorage.getItem(LARAVEL_TOKEN_KEY);
   localStorage.removeItem(SESSION_KEY);
+  localStorage.removeItem(LARAVEL_TOKEN_KEY);
+  if (token && LARAVEL_API_URL) {
+    void fetch(`${LARAVEL_API_URL}/auth/logout`, {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+    }).catch(() => undefined);
+  }
 }
 
 export const changeOwnPassword = (

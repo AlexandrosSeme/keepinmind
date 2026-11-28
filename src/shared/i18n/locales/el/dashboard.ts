@@ -233,7 +233,7 @@ const dashboard = {
       mode: "Mode",
       api: "API endpoint",
       dataSource: "Πηγή δεδομένων",
-      dataSourceValue: "json-server · db/db.json",
+      dataSourceValue: "Laravel API",
       language: "Γλώσσα",
       session: "Συνδεδεμένος ως",
     },

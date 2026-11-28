@@ -3,11 +3,11 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 
 // https://vite.dev/config/
-const jsonApiProxy = {
-  "/data": {
-    target: process.env.API_TARGET ?? "http://localhost:3001",
+const laravelProxy = {
+  "/laravel": {
+    target: "http://melos-gym-main.test",
     changeOrigin: true,
-    rewrite: (path: string) => path.replace(/^\/data/, ""),
+    rewrite: (path: string) => path.replace(/^\/laravel/, ""),
   },
 };
 
@@ -19,12 +19,11 @@ export default defineConfig({
     },
   },
   preview: {
-    proxy: jsonApiProxy,
+    proxy: laravelProxy,
   },
   server: {
     proxy: {
-      // Local JSON data server (`npm run api`).
-      ...jsonApiProxy,
+      ...laravelProxy,
       "/api/maileroo": {
         target: "https://smtp.maileroo.com/api/v2",
         changeOrigin: true,

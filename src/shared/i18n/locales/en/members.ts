@@ -16,8 +16,13 @@ const members: LocaleShape<typeof el> = {
   confirmDelete: "Are you sure you want to delete this member?",
   fields: {
     name: "Full Name",
+    firstName: "First name",
+    lastName: "Last name",
     phone: "Phone",
     email: "Email",
+    password: "Portal password",
+    passwordHint: "Optional. At least {{min}} characters.",
+    noPlan: "No package",
     status: "Status",
     package: "Package",
     expiry: "Expiry",

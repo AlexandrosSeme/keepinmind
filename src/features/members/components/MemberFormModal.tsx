@@ -2,12 +2,15 @@ import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal, PhotoPicker } from "@/shared/ui";
 import { useCameraCapture } from "@/shared/hooks";
-import type { MemberInput, MemberStatus } from "../types";
+import { usePackages } from "@/features/subscriptions";
+import type { MemberInput } from "../types";
+
+const PASSWORD_MIN = 8;
 
 interface MemberFormModalProps {
   title: string;
   initialValues: MemberInput;
-  showEmail?: boolean;
+  mode: "create" | "edit";
   onClose: () => void;
   onSubmit: (
     values: MemberInput,
@@ -18,11 +21,12 @@ interface MemberFormModalProps {
 const MemberFormModal: React.FC<MemberFormModalProps> = ({
   title,
   initialValues,
-  showEmail = false,
+  mode,
   onClose,
   onSubmit,
 }) => {
   const { t } = useTranslation(["members", "common"]);
+  const { packages } = usePackages();
   const [formData, setFormData] = useState<MemberInput>(initialValues);
   const capture = useCameraCapture(initialValues.photo_url ?? null);
 
@@ -33,7 +37,21 @@ const MemberFormModal: React.FC<MemberFormModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit(formData, capture.photoFile);
+    const first = formData.first_name?.trim() ?? "";
+    const last = formData.last_name?.trim() ?? "";
+    const email = formData.email?.trim() ?? "";
+    const password = formData.password?.trim() ?? "";
+    onSubmit(
+      {
+        ...formData,
+        first_name: first,
+        last_name: last,
+        name: `${first} ${last}`.trim(),
+        email,
+        password: password || undefined,
+      },
+      capture.photoFile,
+    );
   };
 
   return (
@@ -59,12 +77,22 @@ const MemberFormModal: React.FC<MemberFormModalProps> = ({
       />
 
       <div className="mb-3">
-        <label className="form-label">{t("fields.name")}</label>
+        <label className="form-label">{t("fields.firstName")}</label>
         <input
           type="text"
           className="form-control"
-          value={formData.name}
-          onChange={(e) => setField("name", e.target.value)}
+          value={formData.first_name ?? ""}
+          onChange={(e) => setField("first_name", e.target.value)}
+          required
+        />
+      </div>
+      <div className="mb-3">
+        <label className="form-label">{t("fields.lastName")}</label>
+        <input
+          type="text"
+          className="form-control"
+          value={formData.last_name ?? ""}
+          onChange={(e) => setField("last_name", e.target.value)}
           required
         />
       </div>
@@ -78,53 +106,59 @@ const MemberFormModal: React.FC<MemberFormModalProps> = ({
           required
         />
       </div>
-      {showEmail && (
-        <div className="mb-3">
-          <label className="form-label">{t("fields.email")}</label>
-          <input
-            type="email"
-            className="form-control"
-            value={formData.email || ""}
-            onChange={(e) => setField("email", e.target.value)}
-          />
-        </div>
+      <div className="mb-3">
+        <label className="form-label">{t("fields.email")}</label>
+        <input
+          type="email"
+          className="form-control"
+          value={formData.email || ""}
+          onChange={(e) => setField("email", e.target.value)}
+        />
+      </div>
+      <div className="mb-3">
+        <label className="form-label">{t("fields.password")}</label>
+        <input
+          type="password"
+          className="form-control"
+          autoComplete="new-password"
+          minLength={PASSWORD_MIN}
+          value={formData.password ?? ""}
+          onChange={(e) => setField("password", e.target.value)}
+        />
+        <div className="form-text">{t("fields.passwordHint", { min: PASSWORD_MIN })}</div>
+      </div>
+      {mode === "create" && (
+        <>
+          <div className="mb-3">
+            <label className="form-label">{t("fields.package")}</label>
+            <select
+              className="form-select"
+              value={formData.plan_id ?? ""}
+              onChange={(e) =>
+                setField("plan_id", e.target.value ? Number(e.target.value) : undefined)
+              }
+              required={packages.length > 0}
+            >
+              <option value="">{t("fields.noPlan")}</option>
+              {packages.map((pkg) => (
+                <option key={pkg.id} value={pkg.id}>
+                  {pkg.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="mb-3">
+            <label className="form-label">{t("fields.expiryDate")}</label>
+            <input
+              type="text"
+              className="form-control"
+              placeholder="DD/MM/YYYY"
+              value={formData.expiry}
+              onChange={(e) => setField("expiry", e.target.value)}
+            />
+          </div>
+        </>
       )}
-      <div className="mb-3">
-        <label className="form-label">{t("fields.status")}</label>
-        <select
-          className="form-select"
-          value={formData.status}
-          onChange={(e) => setField("status", e.target.value as MemberStatus)}
-          required
-        >
-          <option value="active">{t("common:status.active")}</option>
-          <option value="expiring_soon">
-            {t("common:status.expiring_soon")}
-          </option>
-          <option value="expired">{t("common:status.expired")}</option>
-        </select>
-      </div>
-      <div className="mb-3">
-        <label className="form-label">{t("fields.expiryDate")}</label>
-        <input
-          type="text"
-          className="form-control"
-          placeholder="DD/MM/YYYY"
-          value={formData.expiry}
-          onChange={(e) => setField("expiry", e.target.value)}
-          required
-        />
-      </div>
-      <div className="mb-3">
-        <label className="form-label">{t("fields.package")}</label>
-        <input
-          type="text"
-          className="form-control"
-          value={formData.package}
-          onChange={(e) => setField("package", e.target.value)}
-          required
-        />
-      </div>
     </Modal>
   );
 };

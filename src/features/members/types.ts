@@ -2,7 +2,11 @@ export type MemberStatus = "active" | "expiring_soon" | "expired";
 
 export interface Member {
   id: number;
+  /** Permanent member code used by the Laravel check-in endpoint. */
+  code?: string;
   name: string;
+  first_name?: string;
+  last_name?: string;
   phone: string;
   email?: string;
   status: MemberStatus;
@@ -19,12 +23,38 @@ export interface Member {
   card_lost?: boolean;
 }
 
-export type MemberInput = Omit<Member, "id">;
+export type MemberInput = Omit<Member, "id"> & {
+  /** Portal login password. Sent only when the field is filled in. */
+  password?: string;
+  /** Membership plan purchased after the member account is created. */
+  plan_id?: number;
+};
 
 export const EMPTY_MEMBER_INPUT: MemberInput = {
   name: "",
+  first_name: "",
+  last_name: "",
   phone: "",
+  email: "",
+  password: "",
   status: "active",
   expiry: "",
   package: "",
 };
+
+/** Form values for an existing member. Subscription status is not edited here. */
+export function memberToInput(member: Member): MemberInput {
+  const parts = member.name.trim().split(/\s+/).filter(Boolean);
+  return {
+    name: member.name,
+    first_name: member.first_name || parts[0] || "",
+    last_name: member.last_name || parts.slice(1).join(" "),
+    phone: member.phone,
+    email: member.email ?? "",
+    password: "",
+    status: member.status,
+    expiry: member.expiry,
+    package: member.package,
+    photo_url: member.photo_url,
+  };
+}

@@ -5,7 +5,7 @@ import { ArrowLeft, Edit, Trash2, XCircle } from "lucide-react";
 import { ImageModal, PageHeader, PageLoader } from "@/shared/ui";
 import { surnameFirst } from "@/shared/lib/personName";
 import { stripAccents } from "@/shared/lib/text";
-import type { Member, MemberInput } from "../types";
+import { memberToInput, type Member, type MemberInput } from "../types";
 import { useMemberMutations, useMembers } from "../queries";
 import { fetchMemberById } from "../api";
 import { uploadMemberPhoto } from "../photoApi";
@@ -174,16 +174,8 @@ const MemberDetailsPage: React.FC = () => {
       {showEditModal && (
         <MemberFormModal
           title={t("page.editTitle")}
-          showEmail
-          initialValues={{
-            name: member.name,
-            phone: member.phone,
-            status: member.status,
-            expiry: member.expiry,
-            package: member.package,
-            email: member.email,
-            photo_url: member.photo_url,
-          }}
+          mode="edit"
+          initialValues={memberToInput(member)}
           onClose={() => setShowEditModal(false)}
           onSubmit={handleSubmitEdit}
         />

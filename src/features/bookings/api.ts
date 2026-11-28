@@ -106,7 +106,7 @@ export async function fetchClassSessions(
           endTime: b.endTime,
           instructor: b.instructor,
           maxParticipants: b.maxParticipants,
-          bookedCount: isParticipant ? 1 : 0,
+          bookedCount: isParticipant ? 1 : b.currentParticipants || 0,
           color: b.color,
           templateId: b.id,
         });
