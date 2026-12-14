@@ -1,6 +1,7 @@
 # Node / Vite / TypeScript
 node_modules/
 .env*
+!api/.env.example
 dist/
 build/
 *.log

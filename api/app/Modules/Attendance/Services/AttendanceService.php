@@ -1,0 +1,237 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Attendance\Services;
+
+use App\Core\Domain\Exceptions\DomainRuleViolationException;
+use App\Core\Shared\Http\QueryParameters;
+use App\Modules\Attendance\Events\MemberCheckedIn;
+use App\Modules\Attendance\Models\Enums\EntranceType;
+use App\Modules\Attendance\Models\Enums\EntranceValidationStatus;
+use App\Modules\Attendance\Models\Enums\VisitMethod;
+use App\Modules\Attendance\Models\Visit;
+use App\Modules\Attendance\Repositories\Contracts\EntranceLogRepositoryContract;
+use App\Modules\Attendance\Repositories\Contracts\VisitRepositoryContract;
+use App\Modules\Members\Models\Enums\MemberStatus;
+use App\Modules\Members\Models\Member;
+use App\Modules\Members\Repositories\Contracts\MemberRepositoryContract;
+use App\Modules\Memberships\Domain\MembershipRules;
+use App\Modules\Memberships\Models\Membership;
+use App\Modules\Memberships\Models\Enums\MembershipStatus;
+use App\Modules\Memberships\Repositories\Contracts\MembershipRepositoryContract;
+use App\Modules\Settings\Services\SettingsService;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
+
+/**
+ * Check-in / check-out orchestration. Entry is validated against the
+ * membership rules (active status, grace window) and the gym capacity.
+ * Scanned codes are either a permanent identifier (member code, uuid or
+ * card number — printed cards) or a short-lived signed portal token.
+ */
+class AttendanceService
+{
+    public function __construct(
+        private readonly VisitRepositoryContract $visits,
+        private readonly MemberRepositoryContract $members,
+        private readonly MembershipRepositoryContract $memberships,
+        private readonly EntranceLogRepositoryContract $entranceLogRepository,
+        private readonly SettingsService $settings,
+        private readonly QrTokenService $qrTokens,
+    ) {}
+
+    public function paginate(QueryParameters $params): LengthAwarePaginator
+    {
+        return $this->visits->paginate($params);
+    }
+
+    /**
+     * @return Collection<int, Visit>
+     */
+    public function openVisits(): Collection
+    {
+        return $this->visits->openVisits();
+    }
+
+    public function entranceLogs(QueryParameters $params): LengthAwarePaginator
+    {
+        return $this->entranceLogRepository->paginate($params);
+    }
+
+    public function checkIn(string $code, VisitMethod $method, int $userId): Visit
+    {
+        $trimmed = trim($code);
+
+        // Rotating portal tokens are resolved (and their signature/expiry
+        // verified) server-side; everything else is a permanent identifier.
+        if ($this->qrTokens->isRotatingToken($trimmed)) {
+            $member = $this->qrTokens->resolve($trimmed);
+            $method = VisitMethod::Qr;
+        } elseif ($this->qrTokens->isGymCode($trimmed)) {
+            // The static entrance code is the members' app counterpart —
+            // scanning it at the staff kiosk would be a mix-up, not a
+            // member check-in.
+            $message = sprintf(
+                'This is the gym entrance code — members scan it in the %s app to check in.',
+                (string) config('app.name'),
+            );
+            $this->recordEntrance(null, null, EntranceValidationStatus::Invalid, $message, $method);
+
+            throw DomainRuleViolationException::because($message);
+        } else {
+            $member = $this->members->findByCode($trimmed);
+        }
+
+        if ($member === null) {
+            $message = 'No member found for this code.';
+            $this->recordEntrance(null, null, EntranceValidationStatus::Invalid, $message, $method);
+
+            throw DomainRuleViolationException::because($message);
+        }
+
+        return $this->checkInMember($member, $method, $userId);
+    }
+
+    /**
+     * Record a check-in for a known member — the single entry point shared
+     * by the staff kiosk (code resolved above) and the member portal
+     * (self-scan of the gym entrance code). Both paths validate the same
+     * domain rules and write the same Visit record.
+     */
+    public function checkInMember(Member $member, VisitMethod $method, ?int $userId): Visit
+    {
+        if ($member->status === MemberStatus::Blacklisted) {
+            $message = sprintf('%s is blacklisted and cannot enter.', $member->first_name.' '.$member->last_name);
+            $this->recordEntrance($member, null, EntranceValidationStatus::Invalid, $message, $method, 'blacklisted');
+
+            throw DomainRuleViolationException::because($message);
+        }
+
+        if (! $member->isCardActive()) {
+            $message = sprintf('%s has a cancelled card and cannot enter.', $member->first_name.' '.$member->last_name);
+            $this->recordEntrance($member, null, EntranceValidationStatus::Invalid, $message, $method);
+
+            throw DomainRuleViolationException::because($message);
+        }
+
+        if ($this->visits->openVisitForMember($member->id) !== null) {
+            $message = sprintf('%s is already checked in.', $member->first_name.' '.$member->last_name);
+            $this->recordEntrance($member, null, EntranceValidationStatus::Invalid, $message, $method);
+
+            throw DomainRuleViolationException::because($message);
+        }
+
+        $graceDays = $this->settings->getInt('attendance.grace_period_days');
+        $membership = $this->memberships->liveForMember($member->id, $graceDays);
+
+        if ($membership === null || ! MembershipRules::admitsOnDate($membership->status, $membership->ends_at, today(), $graceDays)) {
+            $message = sprintf('%s has no valid membership for entry.', $member->first_name.' '.$member->last_name);
+            $this->recordEntrance($member, $membership, EntranceValidationStatus::Invalid, $message, $method);
+
+            throw DomainRuleViolationException::because($message);
+        }
+
+        if ($membership->status === MembershipStatus::Frozen) {
+            $message = sprintf('%s has a frozen membership and cannot enter.', $member->first_name.' '.$member->last_name);
+            $this->recordEntrance($member, $membership, EntranceValidationStatus::Invalid, $message, $method);
+
+            throw DomainRuleViolationException::because($message);
+        }
+
+        if ($this->visits->countOpenVisits() >= $this->settings->getInt('attendance.max_concurrent_visits')) {
+            $message = 'The gym is at maximum capacity right now.';
+            $this->recordEntrance($member, $membership, EntranceValidationStatus::Invalid, $message, $method);
+
+            throw DomainRuleViolationException::because($message);
+        }
+
+        $daysLeft = (int) today()->diffInDays($membership->ends_at, false);
+        $validationStatus = $daysLeft <= 14
+            ? EntranceValidationStatus::ExpiringSoon
+            : EntranceValidationStatus::Valid;
+        $validationMessage = $validationStatus === EntranceValidationStatus::ExpiringSoon
+            ? 'Subscription expires within 14 days.'
+            : 'Active subscription.';
+
+        $this->recordEntrance(
+            $member,
+            $membership,
+            $validationStatus,
+            $validationMessage,
+            $method,
+            $this->subscriptionStatus($membership),
+        );
+
+        $visit = $this->visits->create([
+            'member_id' => $member->id,
+            'membership_id' => $membership->id,
+            'method' => $method->value,
+            'checked_in_at' => now()->toDateTimeString(),
+            'created_by' => $userId,
+        ]);
+
+        MemberCheckedIn::dispatch($visit->load('member'));
+
+        return $visit;
+    }
+
+    /**
+     * Writes an insert-only entrance audit row (valid or rejected).
+     */
+    private function recordEntrance(
+        ?Member $member,
+        ?Membership $membership,
+        EntranceValidationStatus $status,
+        string $message,
+        VisitMethod $method,
+        ?string $memberStatus = null,
+    ): void {
+        $this->entranceLogRepository->create([
+            'member_id' => $member?->id,
+            'membership_id' => $membership?->id,
+            'member_name' => $member ? trim($member->first_name.' '.$member->last_name) : null,
+            'member_phone' => $member?->phone,
+            'member_status' => $memberStatus ?? $member?->status->value,
+            'validation_status' => $status->value,
+            'validation_message' => $message,
+            'entrance_type' => EntranceType::fromVisitMethod($method)->value,
+            'created_at' => now(),
+        ]);
+    }
+
+    private function subscriptionStatus(Membership $membership): string
+    {
+        if ($membership->ends_at->toDateString() < today()->toDateString()) {
+            return 'expired';
+        }
+
+        return (int) today()->diffInDays($membership->ends_at, false) <= 14
+            ? 'expiring_soon'
+            : 'active';
+    }
+
+    public function checkOut(int $memberId): Visit
+    {
+        $visit = $this->visits->openVisitForMember($memberId);
+
+        if ($visit === null) {
+            throw DomainRuleViolationException::because('This member is not checked in.');
+        }
+
+        return $this->visits->update($visit, [
+            'checked_out_at' => now()->toDateTimeString(),
+        ]);
+    }
+
+    /**
+     * @return array{visits_today: int, currently_inside: int}
+     */
+    public function todayStats(): array
+    {
+        return [
+            'visits_today' => Visit::query()->whereDate('checked_in_at', today())->count(),
+            'currently_inside' => $this->visits->countOpenVisits(),
+        ];
+    }
+}

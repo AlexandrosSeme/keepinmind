@@ -23,7 +23,7 @@ jobs:
           VITE_LARAVEL_API_URL: ${{ vars.VITE_LARAVEL_API_URL }}
         run: npm run build
 
-      - name: Upload to Papaki
+      - name: Upload site
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.SSH_HOST }}
@@ -34,3 +34,30 @@ jobs:
           target: "/data/sites/web/pharmadiginetgr/subsites/melos.gr"
           strip_components: 1
           overwrite: true
+
+      - name: Upload API
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          port: 22
+          source: "api/app,api/bootstrap,api/config,api/database,api/public,api/resources,api/routes,api/artisan,api/composer.json,api/composer.lock"
+          target: "/data/sites/web/pharmadiginetgr/subsites/melos-gym-main"
+          strip_components: 1
+          overwrite: true
+
+      - name: Update API on the server
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          port: 22
+          command_timeout: 20m
+          script: |
+            set -e
+            cd /data/sites/web/pharmadiginetgr/subsites/melos-gym-main
+            composer install --no-dev --optimize-autoloader --no-interaction
+            php artisan migrate --force
+            php artisan optimize:clear

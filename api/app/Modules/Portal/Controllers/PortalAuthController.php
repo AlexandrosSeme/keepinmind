@@ -1,0 +1,214 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Portal\Controllers;
+
+use App\Core\Shared\Http\Controllers\Controller;
+use App\Modules\Identity\Models\User;
+use App\Modules\Members\Models\Member;
+use App\Modules\Portal\Requests\PortalCredentialsRequest;
+use App\Modules\Portal\Requests\PortalEmailLoginRequest;
+use App\Modules\Portal\Requests\PortalForgotPasswordRequest;
+use App\Modules\Portal\Requests\PortalLoginRequest;
+use App\Modules\Portal\Requests\PortalOtpRequestRequest;
+use App\Modules\Portal\Requests\PortalOtpVerifyRequest;
+use App\Modules\Portal\Requests\PortalResetPasswordRequest;
+use App\Modules\Portal\Resources\PortalMemberResource;
+use App\Modules\Portal\Services\PortalAuthService;
+use App\Modules\Portal\Services\PortalOtpService;
+use App\Modules\Portal\Services\PortalService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class PortalAuthController extends Controller
+{
+    public function __construct(
+        private readonly PortalAuthService $auth,
+        private readonly PortalService $portal,
+        private readonly PortalOtpService $otp,
+    ) {}
+
+    /**
+     * Phone-only member login. When SMS is configured this endpoint refuses
+     * to issue a token: the member must use the OTP endpoints below.
+     *
+     * @throws \App\Modules\Portal\Exceptions\PortalLoginException
+     */
+    public function login(PortalLoginRequest $request): JsonResponse
+    {
+        $result = $this->auth->login($request->string('phone')->toString());
+        $this->auth->registerDevice($result['member'], $request->input('device_id'), $request, (int) $result['token_model']->id);
+
+        return response()->json(['data' => $this->loginPayload($result)]);
+    }
+
+    /**
+     * Email + password member login (enabled per admin setting).
+     *
+     * @throws \App\Modules\Portal\Exceptions\PortalLoginException
+     */
+    public function loginEmail(PortalEmailLoginRequest $request): JsonResponse
+    {
+        $result = $this->auth->loginWithEmail(
+            $request->string('email')->toString(),
+            (string) $request->string('password'),
+        );
+        $this->auth->registerDevice($result['member'], $request->input('device_id'), $request, (int) $result['token_model']->id);
+
+        return response()->json(['data' => $this->loginPayload($result)]);
+    }
+
+    /**
+     * Step 1 of phone sign-in: send a 6-digit code to the registered number.
+     */
+    public function requestOtp(PortalOtpRequestRequest $request): JsonResponse
+    {
+        $result = $this->otp->request(
+            $request->string('phone')->toString(),
+            $request,
+        );
+
+        return response()->json(['data' => $result]);
+    }
+
+    /**
+     * Step 2 of phone sign-in: verify the code and issue the portal token.
+     */
+    public function verifyOtp(PortalOtpVerifyRequest $request): JsonResponse
+    {
+        $result = $this->auth->loginWithOtp(
+            $request->string('phone')->toString(),
+            $request->string('code')->toString(),
+        );
+
+        $this->auth->registerDevice($result['member'], $request->input('device_id'), $request, (int) $result['token_model']->id);
+
+        return response()->json(['data' => $this->loginPayload($result)]);
+    }
+
+    /**
+     * Adds/changes the email + password of the signed-in member.
+     */
+    public function credentials(PortalCredentialsRequest $request): JsonResponse
+    {
+        /** @var Member $member */
+        $member = $request->user();
+
+        $this->auth->updateCredentials($member, [
+            'email' => $request->exists('email') ? $request->input('email') : null,
+            'password' => $request->input('password'),
+            'current_password' => $request->input('current_password'),
+        ]);
+
+        $member->loadMissing('user');
+
+        return response()->json([
+            'data' => [
+                'account' => $this->auth->accountState($member),
+            ],
+        ]);
+    }
+
+    /** Let the member opt in/out of transactional emails. */
+    public function emailPreferences(Request $request): JsonResponse
+    {
+        /** @var Member $member */
+        $member = $request->user();
+
+        $data = $request->validate([
+            'email_enabled' => ['required', 'boolean'],
+        ]);
+
+        $enabled = (bool) $data['email_enabled'];
+        $member->forceFill([
+            'email_enabled' => $enabled,
+            'email_opted_out_at' => $enabled ? null : now(),
+        ])->save();
+
+        return $this->ok([
+            'email_enabled' => $enabled,
+            'email_opted_out_at' => $member->email_opted_out_at?->toIso8601String(),
+        ]);
+    }
+
+    /**
+     * Sends a password-reset link to a member's email address.
+     */
+    public function forgotPassword(PortalForgotPasswordRequest $request): JsonResponse
+    {
+        $message = $this->auth->sendPasswordResetLink($request->string('email')->toString());
+
+        return $this->message($message);
+    }
+
+    /**
+     * Completes a portal password reset from the emailed token.
+     */
+    public function resetPassword(PortalResetPasswordRequest $request): JsonResponse
+    {
+        $this->auth->resetPassword(
+            $request->string('email')->toString(),
+            $request->string('token')->toString(),
+            $request->string('password')->toString(),
+        );
+
+        return $this->message('Password has been reset successfully.');
+    }
+
+    /**
+     * Public login-page bootstrap: which sign-in methods the admin has
+     * enabled, so the portal renders the right form(s).
+     */
+    public function config(): JsonResponse
+    {
+        $allowed = $this->auth->allowedMethods();
+
+        $methods = array_values(array_filter([
+            $allowed['phone'] ? 'phone' : null,
+            $allowed['email'] ? 'email' : null,
+        ]));
+
+        return response()->json([
+            'data' => [
+                'auth_methods' => $methods === [] ? ['phone'] : $methods,
+                'phone_otp' => $this->otp->otpRequired(),
+                'sms_available' => $this->otp->smsConfigured(),
+            ],
+        ]);
+    }
+
+    public function logout(Request $request): JsonResponse
+    {
+        $user = $request->attributes->get('portal_user');
+
+        if ($user instanceof User) {
+            $this->auth->logout($user);
+        }
+
+        return $this->message('Logged out successfully.');
+    }
+
+    /**
+     * @param  array{member: Member, token: string, token_type?: string, expires_at: ?string}  $result
+     * @return array<string, mixed>
+     */
+    private function loginPayload(array $result): array
+    {
+        $member = $result['member'];
+        $member->loadMissing('user');
+
+        $summary = $this->portal->summary($member);
+
+        return [
+            'token' => $result['token'],
+            'token_type' => 'Bearer',
+            'expires_at' => $result['expires_at'],
+            'member' => (new PortalMemberResource($member->loadCount('visits')))->resolve(),
+            'summary' => [
+                'debt_cents' => $summary['debt_cents'],
+                'debt_overdue' => $summary['debt_overdue'],
+            ],
+        ];
+    }
+}

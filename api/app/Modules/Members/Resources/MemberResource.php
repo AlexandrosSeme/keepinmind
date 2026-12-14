@@ -1,0 +1,103 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Members\Resources;
+
+use App\Modules\Memberships\Resources\MembershipResource;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+class MemberResource extends JsonResource
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'user_id' => $this->user_id,
+            'code' => $this->code,
+            'uuid' => $this->uuid,
+            'first_name' => $this->first_name,
+            'last_name' => $this->last_name,
+            'name' => $this->first_name.' '.$this->last_name,
+            'email' => $this->email,
+            'email_enabled' => (bool) $this->email_enabled,
+            'email_opted_out_at' => $this->email_opted_out_at?->toIso8601String(),
+            'phone' => $this->phone,
+            'birth_date' => $this->birth_date?->toDateString(),
+            'gender' => $this->gender,
+            'address' => $this->address,
+            'notes' => $this->notes,
+            'status' => $this->status->value,
+            'subscription_status' => $this->subscriptionStatus(),
+            'card_number' => $this->card_number,
+            'card_status' => $this->card_status?->value,
+            'joined_at' => $this->joined_at?->toDateString(),
+            'visits_count_30d' => $this->visitsCount30d(),
+            'has_photo' => $this->photo_path !== null,
+            'photo_url' => $this->photo_path !== null
+                ? url('/api/v1/members/'.$this->id.'/photo')
+                : null,
+            'current_membership' => $this->whenLoaded(
+                'currentMembership',
+                fn () => new MembershipResource($this->currentMembership),
+            ),
+            'portal_devices' => $this->whenLoaded('portalDevices', function (): array {
+                return $this->portalDevices
+                    ->map(fn ($device): array => [
+                        'id' => $device->id,
+                        'platform' => $device->platform,
+                        'browser' => $device->browser,
+                        'used_by_others' => $device->isSharedWithOtherMember(),
+                        'other_members' => $device->isSharedWithOtherMember()
+                            ? \App\Modules\Portal\Models\PortalDevice::query()
+                                ->where('device_uuid', $device->device_uuid)
+                                ->where('member_id', '!=', $this->id)
+                                ->with('member')
+                                ->get()
+                                ->map(fn ($other): string => $other->member->first_name.' '.$other->member->last_name)
+                                ->unique()
+                                ->values()
+                                ->all()
+                            : [],
+                        'last_used_at' => $device->last_used_at?->toIso8601String(),
+                    ])
+                    ->values()
+                    ->all();
+            }),
+            'created_at' => $this->created_at?->toIso8601String(),
+        ];
+    }
+
+    private function visitsCount30d(): int
+    {
+        return (int) \Illuminate\Support\Facades\DB::table('visits')
+            ->where('member_id', $this->id)
+            ->where('checked_in_at', '>=', \Carbon\CarbonImmutable::now()->subDays(30))
+            ->count();
+    }
+
+    /**
+     * Subscription status derived from the current membership end date:
+     * active (> 14 days left), expiring_soon (0–14 days), expired.
+     */
+    private function subscriptionStatus(): ?string
+    {
+        $membership = $this->currentMembership;
+
+        if ($membership === null || $membership->ends_at === null) {
+            return null;
+        }
+
+        if ($membership->ends_at->toDateString() < today()->toDateString()) {
+            return 'expired';
+        }
+
+        return (int) today()->diffInDays($membership->ends_at, false) <= 14
+            ? 'expiring_soon'
+            : 'active';
+    }
+}

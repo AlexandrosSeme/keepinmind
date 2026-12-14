@@ -1,0 +1,63 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Memberships\Services;
+
+use App\Core\Domain\Exceptions\DomainRuleViolationException;
+use App\Modules\Memberships\Models\MembershipPlan;
+use App\Modules\Memberships\Repositories\Contracts\MembershipPlanRepositoryContract;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+
+class MembershipPlanService
+{
+    public function __construct(
+        private readonly MembershipPlanRepositoryContract $plans,
+    ) {}
+
+    /**
+     * @return Collection<int, MembershipPlan>
+     */
+    public function list(bool $includeInactive = false): Collection
+    {
+        return $this->plans->all(! $includeInactive);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data  validated request data
+     */
+    public function create(array $data): MembershipPlan
+    {
+        return $this->plans->create([
+            ...$data,
+            'slug' => $this->uniqueSlug((string) $data['name']),
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function update(MembershipPlan $plan, array $data): MembershipPlan
+    {
+        return $this->plans->update($plan, $data);
+    }
+
+    private function uniqueSlug(string $name): string
+    {
+        $base = Str::slug($name);
+        $slug = $base;
+        $suffix = 2;
+
+        while ($this->slugTaken($slug)) {
+            $slug = $base.'-'.$suffix++;
+        }
+
+        return $slug;
+    }
+
+    private function slugTaken(string $slug): bool
+    {
+        return MembershipPlan::query()->where('slug', $slug)->exists();
+    }
+}

@@ -1,0 +1,179 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Members\Services;
+
+use App\Core\Domain\Exceptions\DomainRuleViolationException;
+use App\Core\Shared\Http\QueryParameters;
+use App\Modules\Identity\Models\Role;
+use App\Modules\Identity\Models\User;
+use App\Modules\Members\DTOs\MemberData;
+use App\Modules\Members\Events\MemberRegistered;
+use App\Modules\Members\Models\Enums\CardStatus;
+use App\Modules\Members\Models\Member;
+use App\Modules\Members\Repositories\Contracts\MemberRepositoryContract;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+class MemberService
+{
+    public function __construct(
+        private readonly MemberRepositoryContract $members,
+    ) {}
+
+    public function paginate(QueryParameters $params): LengthAwarePaginator
+    {
+        return $this->members->paginate($params);
+    }
+
+    public function findById(int $id): Member
+    {
+        $member = $this->members->findById($id);
+
+        if ($member === null) {
+            throw DomainRuleViolationException::because('Member not found.');
+        }
+
+        return $member;
+    }
+
+    /**
+     * Resolves a member by QR uuid, member code or card number (check-in flow).
+     */
+    public function findByCode(string $code): ?Member
+    {
+        return $this->members->findByCode($code);
+    }
+
+    public function create(MemberData $data, int $createdBy): Member
+    {
+        if ($data->cardNumber !== null && $this->members->cardNumberInUse($data->cardNumber)) {
+            throw DomainRuleViolationException::because('This card number is already assigned to another member.');
+        }
+
+        $member = DB::transaction(function () use ($data, $createdBy): Member {
+            $user = $this->createUser($data);
+
+            $member = $this->members->create([
+                'user_id' => $user->id,
+                'uuid' => Str::uuid()->toString(),
+                'code' => $this->members->nextCode(),
+                'first_name' => $data->firstName,
+                'last_name' => $data->lastName,
+                'birth_date' => $data->birthDate?->toDateString(),
+                'gender' => $data->gender,
+                'address' => $data->address,
+                'notes' => $data->notes,
+                'status' => $data->status->value,
+                'card_status' => ($data->cardStatus ?? CardStatus::Active)->value,
+                'joined_at' => ($data->joinedAt ?? now())->toDateString(),
+                'card_number' => $data->cardNumber,
+                'created_by' => $createdBy,
+            ]);
+
+            MemberRegistered::dispatch($member);
+
+            return $member;
+        });
+
+        return $member->loadMissing(['user', 'currentMembership.plan']);
+    }
+
+    public function update(Member $member, MemberData $data): Member
+    {
+        if ($data->cardNumber !== null && $this->members->cardNumberInUse($data->cardNumber, $member->id)) {
+            throw DomainRuleViolationException::because('This card number is already assigned to another member.');
+        }
+
+        DB::transaction(function () use ($member, $data): void {
+            $this->syncUser($member, $data);
+
+            $this->members->update($member, [
+                'first_name' => $data->firstName,
+                'last_name' => $data->lastName,
+                'birth_date' => $data->birthDate?->toDateString(),
+                'gender' => $data->gender,
+                'address' => $data->address,
+                'notes' => $data->notes,
+                'status' => $data->status->value,
+                'card_status' => ($data->cardStatus ?? $member->card_status)->value,
+                'joined_at' => $data->joinedAt?->toDateString() ?? $member->joined_at?->toDateString(),
+                'card_number' => $data->cardNumber,
+            ]);
+        });
+
+        return $member->refresh()->loadMissing(['user', 'currentMembership.plan']);
+    }
+
+    /**
+     * @throws DomainRuleViolationException
+     */
+    public function delete(Member $member): void
+    {
+        if ($member->currentMembership()->whereNotIn('status', ['cancelled', 'expired'])->exists()) {
+            throw DomainRuleViolationException::because('The member still holds a live membership. Cancel or let it expire first.');
+        }
+
+        DB::transaction(function () use ($member): void {
+            $this->members->softDelete($member);
+            $member->user?->delete();
+        });
+    }
+
+    private function createUser(MemberData $data): User
+    {
+        return User::query()->create([
+            ...$this->userAttributes($data),
+            'role_id' => $this->memberRoleId(),
+        ]);
+    }
+
+    private function syncUser(Member $member, MemberData $data): void
+    {
+        $attributes = $this->userAttributes($data);
+
+        if ($member->user === null) {
+            $user = User::query()->create([
+                ...$attributes,
+                'password' => $attributes['password'] ?? null,
+                'role_id' => $this->memberRoleId(),
+            ]);
+
+            $member->forceFill(['user_id' => $user->id])->save();
+
+            return;
+        }
+
+        $member->user->fill($attributes)->save();
+    }
+
+    /**
+     * Login fields only. The display name lives on the member profile.
+     *
+     * @return array<string, mixed>
+     */
+    private function userAttributes(MemberData $data): array
+    {
+        $attributes = [
+            'email' => $data->email,
+            'phone' => $data->phone,
+            'is_active' => $data->status->value !== 'inactive',
+        ];
+
+        if (is_string($data->password) && $data->password !== '') {
+            $attributes['password'] = $data->password;
+        }
+
+        return $attributes;
+    }
+
+    private function memberRoleId(): int
+    {
+        return (int) Role::query()->firstOrCreate(
+            ['slug' => Role::MEMBER],
+            ['name' => 'Member', 'label' => 'Gym member / portal access'],
+        )->id;
+    }
+}
