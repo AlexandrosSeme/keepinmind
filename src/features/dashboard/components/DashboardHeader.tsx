@@ -30,8 +30,6 @@ const DashboardHeader: React.FC<DashboardHeaderProps> = ({ title, subtitle, acti
           )}
         </div>
         <h2 className="km-dash-hero__title">
-
-          σδσδσδ
           {title ?? (
             <>
               {t(`greeting.${greetingKey(now.getHours())}`)}
