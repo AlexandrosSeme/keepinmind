@@ -11,11 +11,13 @@ import {
 import { StatusBadge } from "@/shared/ui";
 import { intlLocale } from "@/shared/i18n";
 import {
-  fetchAnnouncements,
-  type Announcement,
-} from "@/features/announcements";
-import { fetchMemberBookings, type Booking } from "@/features/bookings";
-import { fetchMemberDebts, type Debt } from "@/features/debts";
+  fetchPortalAnnouncements,
+  fetchPortalBookings,
+  fetchPortalDebt,
+} from "../api";
+import type { Announcement } from "@/features/announcements";
+import type { Booking } from "@/features/bookings";
+import type { Debt } from "@/features/debts";
 import { useMemberSession } from "../session/useMemberSession";
 
 const MemberHome: React.FC = () => {
@@ -29,9 +31,9 @@ const MemberHome: React.FC = () => {
     if (!member) return;
     (async () => {
       const [anns, books, d] = await Promise.all([
-        fetchAnnouncements(),
-        fetchMemberBookings(member.id),
-        fetchMemberDebts(member.name),
+        fetchPortalAnnouncements(),
+        fetchPortalBookings(member.id),
+        fetchPortalDebt(),
       ]);
       setAnnouncement(anns[0] || null);
       const now = Date.now();

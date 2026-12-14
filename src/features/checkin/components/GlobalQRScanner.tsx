@@ -45,7 +45,6 @@ const GlobalQRScanner: React.FC = () => {
       spellCheck={false}
       readOnly={!desktopScanner}
       tabIndex={-1}
-      aria-hidden="true"
       onBlur={handleBlur}
     />
   );

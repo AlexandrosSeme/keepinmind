@@ -2,6 +2,9 @@ import { ApiError, LARAVEL_API_URL } from "@/shared/api/httpClient";
 import i18n from "@/shared/i18n";
 import { normalizePhone } from "@/shared/lib/phone";
 import type { Member, MemberStatus } from "@/features/members";
+import type { Announcement } from "@/features/announcements";
+import type { Booking, ClassSession } from "@/features/bookings";
+import type { Debt } from "@/features/debts";
 
 const SESSION_KEY = "melos_member_session";
 const PORTAL_TOKEN_KEY = "melos_portal_token";
@@ -157,6 +160,154 @@ export async function fetchPortalProfile(): Promise<Member | null> {
     return portalMemberToMember(member);
   } catch {
     return null;
+  }
+}
+
+async function portalGet<T>(path: string): Promise<T | null> {
+  const token = loadPortalToken();
+  if (!token) return null;
+  try {
+    return await portalCall<T>(path, { token });
+  } catch {
+    return null;
+  }
+}
+
+/** Announcements the signed-in member is allowed to see. */
+export async function fetchPortalAnnouncements(): Promise<Announcement[]> {
+  const payload = await portalGet<{
+    data?: Array<{ id?: number; title?: string; body?: string; published_at?: string }>;
+  }>("/portal/announcements");
+  return (payload?.data ?? []).map((item) => ({
+    id: Number(item.id),
+    title: item.title ?? "",
+    body: item.body ?? "",
+    audience: "members",
+    published: true,
+    created_at: item.published_at ?? "",
+  }));
+}
+
+interface PortalBookingPayload {
+  id?: number;
+  status?: string;
+  session?: {
+    title?: string;
+    starts_at?: string;
+    ends_at?: string;
+    instructor?: string | null;
+    trainer?: string | null;
+    color?: string;
+    description?: string | null;
+  };
+}
+
+function toBooking(raw: PortalBookingPayload, memberId: number): Booking {
+  const status = raw.status === "cancelled" ? "cancelled" : "confirmed";
+  return {
+    id: Number(raw.id),
+    memberId,
+    memberName: "",
+    title: raw.session?.title ?? "",
+    description: raw.session?.description ?? undefined,
+    type: "class",
+    startTime: raw.session?.starts_at ?? "",
+    endTime: raw.session?.ends_at ?? "",
+    status,
+    instructor: raw.session?.instructor ?? raw.session?.trainer ?? undefined,
+    color: raw.session?.color,
+  };
+}
+
+/** The signed-in member's class bookings. */
+export async function fetchPortalBookings(memberId: number): Promise<Booking[]> {
+  const payload = await portalGet<{ data?: PortalBookingPayload[] }>("/portal/bookings");
+  return (payload?.data ?? [])
+    .map((item) => toBooking(item, memberId))
+    .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
+}
+
+/** Open balance from the member profile. One row when they owe money. */
+export async function fetchPortalDebt(): Promise<Debt[]> {
+  const payload = await portalGet<{
+    data?: { debt_cents?: number; debt_overdue?: boolean };
+  }>("/portal/me");
+  const cents = payload?.data?.debt_cents ?? 0;
+  if (cents <= 0) return [];
+  return [
+    {
+      id: 1,
+      name: "",
+      amount: cents / 100,
+      daysOverdue: payload?.data?.debt_overdue ? 1 : 0,
+      status: payload?.data?.debt_overdue ? "overdue" : "warning",
+    },
+  ];
+}
+
+/** Bookable classes for the next two weeks. */
+export async function fetchPortalSchedule(): Promise<ClassSession[]> {
+  const payload = await portalGet<{
+    data?: Array<{
+      id?: number;
+      title?: string;
+      description?: string | null;
+      instructor?: string | null;
+      trainer?: string | null;
+      starts_at?: string;
+      ends_at?: string;
+      capacity?: number;
+      current_participants?: number;
+      color?: string;
+    }>;
+  }>("/portal/schedule");
+  return (payload?.data ?? []).map((item) => ({
+    key: String(item.id),
+    title: item.title ?? "",
+    description: item.description ?? undefined,
+    type: "class" as const,
+    startTime: item.starts_at ?? "",
+    endTime: item.ends_at ?? "",
+    instructor: item.instructor ?? item.trainer ?? undefined,
+    maxParticipants: item.capacity,
+    bookedCount: item.current_participants ?? 0,
+    color: item.color,
+    templateId: item.id,
+  }));
+}
+
+export async function bookPortalSession(
+  sessionId: number,
+): Promise<{ ok: boolean; error: string | null }> {
+  const token = loadPortalToken();
+  if (!token) return { ok: false, error: i18n.t("memberPortal:errors.loginFailed") };
+  try {
+    await portalCall("/portal/bookings", {
+      method: "POST",
+      token,
+      body: { session_id: sessionId },
+    });
+    return { ok: true, error: null };
+  } catch (error) {
+    const message =
+      error instanceof ApiError
+        ? error.message
+        : i18n.t("memberPortal:errors.loginError");
+    return { ok: false, error: message };
+  }
+}
+
+export async function cancelPortalBooking(bookingId: number): Promise<boolean> {
+  const token = loadPortalToken();
+  if (!token) return false;
+  try {
+    await portalCall(`/portal/bookings/${bookingId}/cancel`, {
+      method: "POST",
+      token,
+    });
+    return true;
+  } catch {
+    return false;
   }
 }
 

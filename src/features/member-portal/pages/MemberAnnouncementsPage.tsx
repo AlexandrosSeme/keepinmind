@@ -2,10 +2,8 @@ import React, { useEffect, useState } from "react";
 import { Megaphone } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { intlLocale } from "@/shared/i18n";
-import {
-  fetchAnnouncements,
-  type Announcement,
-} from "@/features/announcements";
+import { fetchPortalAnnouncements } from "../api";
+import type { Announcement } from "@/features/announcements";
 
 const MemberAnnouncements: React.FC = () => {
   const { t } = useTranslation(["memberPortal", "common"]);
@@ -15,7 +13,7 @@ const MemberAnnouncements: React.FC = () => {
   useEffect(() => {
     (async () => {
       setLoading(true);
-      const data = await fetchAnnouncements();
+      const data = await fetchPortalAnnouncements();
       setItems(data);
       setLoading(false);
     })();

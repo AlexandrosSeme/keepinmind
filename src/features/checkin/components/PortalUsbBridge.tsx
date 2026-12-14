@@ -37,7 +37,6 @@ const PortalUsbBridge: React.FC = () => {
       autoCapitalize="off"
       spellCheck={false}
       tabIndex={-1}
-      aria-hidden="true"
       onBlur={handleBlur}
     />
   );

@@ -3,11 +3,8 @@ import { Bookmark } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { intlLocale } from "@/shared/i18n";
 import { StatusBadge } from "@/shared/ui";
-import {
-  cancelMemberBooking,
-  fetchMemberBookings,
-  type Booking,
-} from "@/features/bookings";
+import { cancelPortalBooking, fetchPortalBookings } from "../api";
+import type { Booking } from "@/features/bookings";
 import { useMemberSession } from "../session/useMemberSession";
 
 const MemberBookings: React.FC = () => {
@@ -20,7 +17,7 @@ const MemberBookings: React.FC = () => {
   const reload = useCallback(async () => {
     if (!member) return;
     setLoading(true);
-    const data = await fetchMemberBookings(member.id);
+    const data = await fetchPortalBookings(member.id);
     setBookings(
       data.sort(
         (a, b) =>
@@ -38,7 +35,7 @@ const MemberBookings: React.FC = () => {
     if (!member) return;
     if (!window.confirm(t("bookings.confirmCancel"))) return;
     setBusyId(id);
-    await cancelMemberBooking(id, member.id);
+    await cancelPortalBooking(id);
     setBusyId(null);
     await reload();
   };

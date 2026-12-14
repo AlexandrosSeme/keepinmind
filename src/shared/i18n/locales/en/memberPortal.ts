@@ -96,7 +96,7 @@ const memberPortal: LocaleShape<typeof el> = {
   },
   qr: {
     title: "Entry QR",
-    subtitle: "Show this at the entrance. It refreshes on its own. A photo or a printout will not get in.",
+    subtitle: "Show this at the entrance to enter the gym.",
     loading: "Preparing the QR...",
     refreshesIn: "Refreshes in {{seconds}}s",
     unavailable: "The QR could not load. Check the connection and try again.",

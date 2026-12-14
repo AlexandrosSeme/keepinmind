@@ -3,12 +3,11 @@ import { Calendar, Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { intlLocale } from "@/shared/i18n";
 import {
-  bookClassForMember,
-  fetchClassSessions,
-  fetchMemberBookings,
-  type Booking,
-  type ClassSession,
-} from "@/features/bookings";
+  fetchPortalBookings,
+  fetchPortalSchedule,
+  bookPortalSession,
+} from "../api";
+import type { Booking, ClassSession } from "@/features/bookings";
 import { useMemberSession } from "../session/useMemberSession";
 
 function buildDemoSessions(): ClassSession[] {
@@ -62,12 +61,9 @@ const MemberSchedule: React.FC = () => {
   const reload = useCallback(async () => {
     if (!member) return;
     setLoading(true);
-    const from = new Date();
-    const to = new Date();
-    to.setDate(to.getDate() + 14);
     const [sess, mine] = await Promise.all([
-      fetchClassSessions(from, to),
-      fetchMemberBookings(member.id),
+      fetchPortalSchedule(),
+      fetchPortalBookings(member.id),
     ]);
     if (sess.length === 0) {
       setSessions(buildDemoSessions());
@@ -99,13 +95,11 @@ const MemberSchedule: React.FC = () => {
       setMessage({ text: t("schedule.expired"), ok: false });
       return;
     }
+    const sessionId = session.templateId;
+    if (!sessionId) return;
     setBusyKey(session.key);
     setMessage(null);
-    const { error } = await bookClassForMember(session, {
-      id: member.id,
-      name: member.name,
-      phone: member.phone,
-    });
+    const { error } = await bookPortalSession(sessionId);
     setBusyKey(null);
     if (error) {
       setMessage({ text: error, ok: false });

@@ -75,6 +75,7 @@ const MemberQRPage: React.FC = () => {
   return (
     <div>
       <h1 className="mp-page-title">{t("qr.title")}</h1>
+      <p className="mp-page-sub">{t("qr.subtitle")}</p>
       <div className="mp-qr-wrap">
         {loading && !token ? (
           <p className="text-muted mb-0">{t("qr.loading")}</p>
