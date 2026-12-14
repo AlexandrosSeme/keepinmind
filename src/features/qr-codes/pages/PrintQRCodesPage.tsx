@@ -194,6 +194,9 @@ const PrintQRCodesPage: React.FC = () => {
             </>
           }
         />
+        <div className="alert alert-info mb-3" role="status">
+          {t("print.notEntry")}
+        </div>
 
         <div className="card border-0 shadow-sm mb-3 km-toolbar-card">
           <div className="card-body">

@@ -21,7 +21,7 @@ class CheckInRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'code' => ['required', 'string', 'max:100'],
+            'code' => ['required', 'string', 'max:255'],
             'method' => ['required', Rule::enum(VisitMethod::class)],
         ];
     }

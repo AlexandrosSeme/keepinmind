@@ -36,6 +36,11 @@ const checkin: LocaleShape<typeof el> = {
     invalidData: "The QR code does not contain valid data",
     readError: "Could not read the QR code",
     invalidMemberId: "Please enter a valid member ID",
+    staticQr: "This QR does not open the door",
+    staticQrReason: "Ask the member to open the app and show the QR that refreshes.",
+    expiredQr: "The QR has expired",
+    expiredQrReason: "Ask the member to reopen the app. The QR changes every 2 minutes.",
+    alreadyIn: "Already checked in",
   },
   camera: {
     label: "Select Camera",

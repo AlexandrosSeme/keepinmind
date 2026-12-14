@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { recordEntrance, validateMemberEntry } from "../api";
-import { extractMemberId } from "../lib/parseScan";
+import { scanEntryCode } from "../api";
 import { isDesktopScannerHost } from "../lib/scanHost";
 import { subscribeUsbScans } from "../scanBus";
 import { useKeyboardScanner } from "../hooks/useKeyboardScanner";
@@ -18,10 +17,7 @@ const GlobalQRScanner: React.FC = () => {
 
   const handleScan = async (data: string) => {
     try {
-      const memberId = extractMemberId(data);
-      if (!memberId) return;
-      const result = await validateMemberEntry(memberId);
-      await recordEntrance(result, "qr_scan");
+      await scanEntryCode(data);
     } catch {
       // Background scanner: failures surface in the entrance logs.
     } finally {

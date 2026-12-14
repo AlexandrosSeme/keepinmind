@@ -59,7 +59,7 @@ final class AttendanceTest extends TestCase
         $this->actingAs($this->adminUser(), 'sanctum')
             ->postJson('/api/v1/attendance/check-in', [
                 'code' => $this->member->code,
-                'method' => 'qr',
+                'method' => 'manual',
             ])
             ->assertCreated()
             ->assertJsonPath('data.member.name', 'Ελένη Δοκιμή')
@@ -140,11 +140,11 @@ final class AttendanceTest extends TestCase
         $this->grantActiveMembership();
 
         $this->actingAs($this->adminUser(), 'sanctum')
-            ->postJson('/api/v1/attendance/check-in', ['code' => 'M-0001', 'method' => 'qr'])
+            ->postJson('/api/v1/attendance/check-in', ['code' => 'M-0001', 'method' => 'manual'])
             ->assertCreated();
 
         $this->actingAs($this->adminUser(), 'sanctum')
-            ->postJson('/api/v1/attendance/check-in', ['code' => 'M-0001', 'method' => 'qr'])
+            ->postJson('/api/v1/attendance/check-in', ['code' => 'M-0001', 'method' => 'manual'])
             ->assertStatus(422);
     }
 
@@ -154,7 +154,7 @@ final class AttendanceTest extends TestCase
         $this->grantActiveMembership();
 
         $this->actingAs($this->adminUser(), 'sanctum')
-            ->postJson('/api/v1/attendance/check-in', ['code' => 'M-0001', 'method' => 'qr'])
+            ->postJson('/api/v1/attendance/check-in', ['code' => 'M-0001', 'method' => 'manual'])
             ->assertCreated();
 
         $this->actingAs($this->adminUser(), 'sanctum')
@@ -164,7 +164,7 @@ final class AttendanceTest extends TestCase
 
         // After checking out, the member can check in again.
         $this->actingAs($this->adminUser(), 'sanctum')
-            ->postJson('/api/v1/attendance/check-in', ['code' => 'M-0001', 'method' => 'qr'])
+            ->postJson('/api/v1/attendance/check-in', ['code' => 'M-0001', 'method' => 'manual'])
             ->assertCreated();
     }
 }

@@ -13,7 +13,7 @@ use Tests\TestCase;
 /**
  * Rotating entry QR tokens (portal only). A portal token is short-lived and
  * HMAC-signed, so a photo or screenshot of a member's QR screen stops working
- * within minutes — while printed cards (permanent member codes) keep working.
+ * within minutes. A door scan accepts only that token.
  */
 final class QrTokenTest extends TestCase
 {

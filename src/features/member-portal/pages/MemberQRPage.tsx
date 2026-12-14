@@ -1,35 +1,110 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { QRCodeSVG } from "qrcode.react";
 import { StatusBadge } from "@/shared/ui";
-import { MemberCode } from "@/features/qr-codes";
 import { surnameFirst } from "@/shared/lib/personName";
+import { fetchEntryQr } from "../api";
 import { useMemberSession } from "../session/useMemberSession";
+
+/** Refresh this many seconds before the token expires, while the page stays open. */
+const REFRESH_LEAD_SECONDS = 15;
 
 const MemberQRPage: React.FC = () => {
   const { t } = useTranslation("memberPortal");
   const { member } = useMemberSession();
+  const [token, setToken] = useState<string | null>(null);
+  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!member) return undefined;
+
+    let stopped = false;
+    let inFlight = false;
+    let expiresAt = 0;
+    let nextPullAt = 0;
+
+    const pull = async () => {
+      if (inFlight || Date.now() < nextPullAt) return;
+      inFlight = true;
+      try {
+        const next = await fetchEntryQr();
+        if (stopped) return;
+        setToken(next.token);
+        expiresAt = next.expiresAt;
+        nextPullAt = next.expiresAt - REFRESH_LEAD_SECONDS * 1000;
+        setSecondsLeft(Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000)));
+        setError(null);
+      } catch {
+        if (stopped) return;
+        nextPullAt = Date.now() + 5000;
+        setError(t("qr.unavailable"));
+      } finally {
+        inFlight = false;
+        if (!stopped) setLoading(false);
+      }
+    };
+
+    const tick = () => {
+      if (expiresAt) {
+        setSecondsLeft(Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000)));
+      }
+      if (Date.now() >= nextPullAt) void pull();
+    };
+
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      nextPullAt = 0;
+      void pull();
+    };
+
+    void pull();
+    const timer = window.setInterval(tick, 1000);
+    document.addEventListener("visibilitychange", onVisible);
+
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [member, t]);
+
   if (!member) return null;
 
   return (
     <div>
       <h1 className="mp-page-title">{t("qr.title")}</h1>
-      <p className="mp-page-sub">{t("qr.subtitle")}</p>
-
       <div className="mp-qr-wrap">
-        <MemberCode
-          member={member}
-          qrSize={220}
-          qrLevel="M"
-          barcodeHeight={80}
-        />
+        {loading && !token ? (
+          <p className="text-muted mb-0">{t("qr.loading")}</p>
+        ) : token ? (
+          <QRCodeSVG value={token} size={260} level="M" includeMargin />
+        ) : null}
+
         <div className="text-center">
           <div className="fw-bold">{surnameFirst(member.name)}</div>
-          <small className="text-muted">#{member.id}</small>
+          {secondsLeft !== null && token && (
+            <div className="mp-qr-timer">{t("qr.refreshesIn", { seconds: secondsLeft })}</div>
+          )}
           <div className="mt-2">
             <StatusBadge status={member.status} />
           </div>
         </div>
       </div>
+
+      {error && (
+        <div className="mp-card mp-card--danger mt-3">
+          <p className="mb-2 text-muted mp-text-sm">{error}</p>
+          <button
+            type="button"
+            className="mp-btn mp-btn-primary"
+            onClick={() => window.location.reload()}
+          >
+            {t("qr.retry")}
+          </button>
+        </div>
+      )}
 
       {member.card_lost && (
         <div className="mp-card mp-card--danger mt-3">

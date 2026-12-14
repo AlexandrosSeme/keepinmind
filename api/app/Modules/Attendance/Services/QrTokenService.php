@@ -19,8 +19,8 @@ use Illuminate\Support\Facades\Date;
  * with payload {"i":<member id>,"e":<expiry unix ts>}. Because the token is
  * signed with a server-side secret and carries an expiry, a photo or
  * screenshot of a member's QR screen becomes worthless within minutes —
- * there is no database row to revoke, the clock does it. Printed cards are
- * unaffected: they keep encoding the permanent member code.
+ * there is no database row to revoke, the clock does it. The door scan
+ * accepts only this token. A printed card or a bare member id does not.
  *
  * The gym-entrance code is the static counterpart posted at the door:
  *

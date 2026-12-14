@@ -424,6 +424,12 @@
   border: 2px solid var(--km-brand);
 }
 
+.mp-qr-timer {
+  margin-top: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--km-muted, #6c757d);
+}
+
 @media (min-width: 768px) {
   .mp-shell {
     border-left: 1px solid var(--km-border);

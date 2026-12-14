@@ -41,7 +41,9 @@ const CheckinFeed: React.FC<{ logs: EntranceLog[]; total?: number }> = ({ logs, 
             key={log.id}
             type="button"
             className="km-feed__row"
-            onClick={() => navigate(`/members/${log.memberId}`)}
+            onClick={() => {
+              if (log.memberId) navigate(`/members/${log.memberId}`);
+            }}
           >
             <span className="km-feed__time">{formatTime(new Date(log.timestamp))}</span>
             <span className="km-feed__icon">

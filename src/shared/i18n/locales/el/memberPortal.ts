@@ -13,6 +13,8 @@ const memberPortal = {
     dbUnavailable: "Η σύνδεση με τη βάση δεν είναι διαθέσιμη",
     lookupFailed: "Αποτυχία αναζήτησης μέλους",
     notFound: "Δεν βρέθηκε μέλος με αυτό το τηλέφωνο. Μίλησε στη reception.",
+    otpRequired: "Χρειάζεται κωδικός SMS για είσοδο. Μίλησε στη reception.",
+    phoneDisabled: "Η είσοδος με τηλέφωνο είναι κλειστή. Μίλησε στη reception.",
     loginError: "Σφάλμα κατά τη σύνδεση",
     loginFailed: "Αποτυχία σύνδεσης",
   },
@@ -91,7 +93,11 @@ const memberPortal = {
   },
   qr: {
     title: "QR εισόδου",
-    subtitle: "Δείξε αυτό στην είσοδο για check-in.",
+    subtitle: "Δείξε το στην είσοδο. Αλλάζει μόνο του. Φωτογραφία ή εκτύπωση δεν περνάει.",
+    loading: "Ετοιμάζεται το QR...",
+    refreshesIn: "Ανανέωση σε {{seconds}} δευτ.",
+    unavailable: "Το QR δεν φορτώνει. Έλεγξε τη σύνδεση και ξαναπροσπάθησε.",
+    retry: "Ξανά",
     cardLost: "Η κάρτα σου έχει ακυρωθεί. Πέρασε από reception για νέα κάρτα.",
   },
   profile: {

@@ -1,9 +1,10 @@
-import { api } from "@/shared/api/httpClient";
+import { ApiError, LARAVEL_API_URL } from "@/shared/api/httpClient";
 import i18n from "@/shared/i18n";
 import { normalizePhone } from "@/shared/lib/phone";
-import type { Member } from "@/features/members";
+import type { Member, MemberStatus } from "@/features/members";
 
 const SESSION_KEY = "melos_member_session";
+const PORTAL_TOKEN_KEY = "melos_portal_token";
 
 export interface MemberSession {
   memberId: number;
@@ -12,7 +13,12 @@ export interface MemberSession {
   loggedInAt: string;
 }
 
+export function loadPortalToken(): string | null {
+  return sessionStorage.getItem(PORTAL_TOKEN_KEY);
+}
+
 export function loadMemberSession(): MemberSession | null {
+  if (!loadPortalToken()) return null;
   try {
     const raw = sessionStorage.getItem(SESSION_KEY);
     if (!raw) return null;
@@ -28,9 +34,133 @@ export function saveMemberSession(session: MemberSession): void {
 
 export function clearMemberSession(): void {
   sessionStorage.removeItem(SESSION_KEY);
+  sessionStorage.removeItem(PORTAL_TOKEN_KEY);
 }
 
-/** Login by phone — must match an existing member record */
+function savePortalToken(token: string): void {
+  sessionStorage.setItem(PORTAL_TOKEN_KEY, token);
+}
+
+interface PortalMembership {
+  plan?: string;
+  ends_at?: string;
+}
+
+interface PortalMemberPayload {
+  id?: number;
+  code?: string;
+  name?: string;
+  first_name?: string;
+  last_name?: string;
+  phone?: string;
+  email?: string;
+  card_status?: string;
+  membership?: PortalMembership | null;
+}
+
+function isoToGR(value: unknown): string {
+  if (typeof value !== "string") return "";
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : "";
+}
+
+function membershipStatus(endsAt: string): MemberStatus {
+  if (!endsAt) return "expired";
+  const end = new Date(`${endsAt}T00:00:00`);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const days = Math.round((end.getTime() - today.getTime()) / 86_400_000);
+  if (days < 0) return "expired";
+  if (days <= 14) return "expiring_soon";
+  return "active";
+}
+
+function portalMemberToMember(raw: PortalMemberPayload, fallbackPhone = ""): Member {
+  const endsAt = raw.membership?.ends_at ?? "";
+  return {
+    id: Number(raw.id),
+    code: raw.code,
+    name: raw.name ?? "",
+    first_name: raw.first_name,
+    last_name: raw.last_name,
+    phone: raw.phone || fallbackPhone,
+    email: raw.email,
+    status: membershipStatus(endsAt),
+    expiry: isoToGR(endsAt),
+    package: raw.membership?.plan ?? "",
+    card_lost: raw.card_status === "lost",
+  };
+}
+
+async function portalCall<T>(
+  path: string,
+  options: { method?: string; body?: unknown; token?: string | null } = {},
+): Promise<T> {
+  if (!LARAVEL_API_URL) {
+    throw new ApiError(0, "VITE_LARAVEL_API_URL is not set in .env");
+  }
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (options.body !== undefined) headers["Content-Type"] = "application/json";
+  if (options.token) headers.Authorization = `Bearer ${options.token}`;
+
+  const response = await fetch(`${LARAVEL_API_URL}${path}`, {
+    method: options.method ?? "GET",
+    headers,
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+  });
+  const payload = (await response.json().catch(() => null)) as
+    | (T & { message?: string })
+    | null;
+  if (!response.ok) {
+    throw new ApiError(
+      response.status,
+      payload?.message ?? `${options.method ?? "GET"} ${path} failed (${response.status})`,
+    );
+  }
+  return payload as T;
+}
+
+export interface EntryQr {
+  token: string;
+  expiresAt: number;
+  ttlSeconds: number;
+}
+
+/** Live door QR for the signed-in member. A photo of it stops working when it expires. */
+export async function fetchEntryQr(): Promise<EntryQr> {
+  const token = loadPortalToken();
+  if (!token) throw new ApiError(401, "Not signed in");
+  const payload = await portalCall<{
+    data?: { token?: string; expires_at?: string; ttl_seconds?: number };
+  }>("/portal/qr-token", { token });
+  const data = payload.data;
+  if (!data?.token || !data.expires_at) {
+    throw new ApiError(502, "QR token missing");
+  }
+  return {
+    token: data.token,
+    expiresAt: Date.parse(data.expires_at),
+    ttlSeconds: data.ttl_seconds ?? 120,
+  };
+}
+
+export async function fetchPortalProfile(): Promise<Member | null> {
+  const token = loadPortalToken();
+  if (!token) return null;
+  try {
+    const payload = await portalCall<{ data?: { member?: PortalMemberPayload } }>(
+      "/portal/me",
+      { token },
+    );
+    const member = payload.data?.member;
+    if (!member?.id) return null;
+    return portalMemberToMember(member);
+  } catch {
+    return null;
+  }
+}
+
+/** Phone login against the member portal. Issues the token that mints a live QR. */
 export async function loginMemberByPhone(
   phoneInput: string,
 ): Promise<{ member: Member | null; error: string | null }> {
@@ -39,37 +169,40 @@ export async function loginMemberByPhone(
     return { member: null, error: i18n.t("memberPortal:errors.invalidPhone") };
   }
 
-  let data: Member[];
   try {
-    data = await api.get<Member[]>("/members");
-  } catch {
-    return {
-      member: null,
-      error: i18n.t("memberPortal:errors.dbUnavailable"),
-    };
-  }
+    const payload = await portalCall<{
+      data?: { token?: string; member?: PortalMemberPayload };
+    }>("/portal/login", { method: "POST", body: { phone: phoneInput.trim() } });
 
-  try {
-    const member = data.find(
-      (m) => normalizePhone(m.phone) === phone,
-    );
-
-    if (!member) {
-      return {
-        member: null,
-        error: i18n.t("memberPortal:errors.notFound"),
-      };
+    const token = payload.data?.token;
+    const raw = payload.data?.member;
+    if (!token || !raw?.id) {
+      return { member: null, error: i18n.t("memberPortal:errors.loginFailed") };
     }
 
+    const member = portalMemberToMember(raw, phone);
+    savePortalToken(token);
     saveMemberSession({
       memberId: member.id,
       name: member.name,
       phone: member.phone,
       loggedInAt: new Date().toISOString(),
     });
-
     return { member, error: null };
-  } catch {
+  } catch (error) {
+    if (error instanceof ApiError) {
+      const text = error.message.toLowerCase();
+      if (error.status === 401 && text.includes("sms")) {
+        return { member: null, error: i18n.t("memberPortal:errors.otpRequired") };
+      }
+      if (error.status === 401 && text.includes("disabled")) {
+        return { member: null, error: i18n.t("memberPortal:errors.phoneDisabled") };
+      }
+      if (error.status === 401) {
+        return { member: null, error: i18n.t("memberPortal:errors.notFound") };
+      }
+      return { member: null, error: i18n.t("memberPortal:errors.dbUnavailable") };
+    }
     return { member: null, error: i18n.t("memberPortal:errors.loginError") };
   }
 }

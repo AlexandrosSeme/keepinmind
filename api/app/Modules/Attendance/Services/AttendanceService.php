@@ -27,8 +27,9 @@ use Illuminate\Support\Collection;
 /**
  * Check-in / check-out orchestration. Entry is validated against the
  * membership rules (active status, grace window) and the gym capacity.
- * Scanned codes are either a permanent identifier (member code, uuid or
- * card number — printed cards) or a short-lived signed portal token.
+ * A door scan (method "qr") accepts only a short-lived signed portal
+ * token. Permanent identifiers (member code, uuid, card number) stay
+ * available for manual and card check-in at reception.
  */
 class AttendanceService
 {
@@ -63,8 +64,8 @@ class AttendanceService
     {
         $trimmed = trim($code);
 
-        // Rotating portal tokens are resolved (and their signature/expiry
-        // verified) server-side; everything else is a permanent identifier.
+        // Door scans accept only a rotating portal token. A photo of a
+        // member id, a printed card or an old link must not check anyone in.
         if ($this->qrTokens->isRotatingToken($trimmed)) {
             $member = $this->qrTokens->resolve($trimmed);
             $method = VisitMethod::Qr;
@@ -76,6 +77,11 @@ class AttendanceService
                 'This is the gym entrance code — members scan it in the %s app to check in.',
                 (string) config('app.name'),
             );
+            $this->recordEntrance(null, null, EntranceValidationStatus::Invalid, $message, $method);
+
+            throw DomainRuleViolationException::because($message);
+        } elseif ($method === VisitMethod::Qr) {
+            $message = 'This QR code is not an entry pass. Ask the member to open the app and show the live code.';
             $this->recordEntrance(null, null, EntranceValidationStatus::Invalid, $message, $method);
 
             throw DomainRuleViolationException::because($message);

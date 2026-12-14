@@ -25,10 +25,12 @@ const qrCodes: LocaleShape<typeof el> = {
     myBarcode: "My Barcode",
     myQr: "My QR Code",
     instructions: "📱 Instructions:",
-    showBarcodeGym: "Show this barcode to the staff to enter the gym",
-    showQrGym: "Show this QR code to the staff to enter the gym",
-    showBarcode: "Show this barcode to the staff to enter",
-    showQr: "Show this QR code to the staff to enter",
+    showBarcodeGym:
+      "This code does not open the door. Entry is the QR in the member app.",
+    showQrGym:
+      "This QR does not open the door. Entry is the QR in the member app, which changes every 2 minutes.",
+    showBarcode: "This code does not open the door. Entry is through the member app.",
+    showQr: "This QR does not open the door. Entry is through the member app.",
   },
   card: {
     status: {
@@ -48,6 +50,8 @@ const qrCodes: LocaleShape<typeof el> = {
   },
   print: {
     title: "Member Cards",
+    notEntry:
+      "A printed card does not open the door. Members enter with the app QR, which changes every 2 minutes. Without a phone, reception checks them in by hand.",
     selectAll: "Select All",
     deselect: "Deselect",
     printCount: "Print ({{count}})",

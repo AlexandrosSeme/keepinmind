@@ -1,9 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import i18n from "@/shared/i18n";
-import { recordEntrance, validateMemberEntry } from "../api";
+import { recordEntrance, scanEntryCode, validateMemberEntry } from "../api";
 import type { ValidationResult } from "../types";
-import { extractMemberId } from "../lib/parseScan";
 import { useKeyboardScanner } from "../hooks/useKeyboardScanner";
 import { useCaptureFocus } from "../hooks/useCaptureFocus";
 import { useCameraScanner } from "../hooks/useCameraScanner";
@@ -33,23 +32,16 @@ const QRScannerPage: React.FC = () => {
     true,
   );
 
-  const checkIn = async (memberId: number, type: "qr_scan" | "manual") => {
+  const checkIn = async (memberId: number) => {
     const validation = await validateMemberEntry(memberId);
-    setResult(await recordEntrance(validation, type));
+    setResult(await recordEntrance(validation, "manual"));
   };
 
   const handleUsbScan = async (data: string) => {
     setError(null);
     setResult(null);
     try {
-      const memberId = extractMemberId(data);
-      if (!memberId) {
-        setResult(
-          invalidCode(t("scan.noMemberId", { data: data.substring(0, 100) })),
-        );
-        return;
-      }
-      await checkIn(memberId, "qr_scan");
+      setResult(await scanEntryCode(data));
     } catch {
       setResult({
         valid: false,
@@ -63,13 +55,9 @@ const QRScannerPage: React.FC = () => {
   };
 
   const handleCameraDecode = async (text: string) => {
-    const memberId = extractMemberId(text);
-    if (!memberId) {
-      setResult(invalidCode(t("scan.invalidData")));
-      return;
-    }
+    setError(null);
     try {
-      await checkIn(memberId, "qr_scan");
+      setResult(await scanEntryCode(text));
     } catch {
       setResult(invalidCode(t("scan.readError")));
     }
@@ -92,7 +80,7 @@ const QRScannerPage: React.FC = () => {
       return;
     }
     setError(null);
-    await checkIn(id, "manual");
+    await checkIn(id);
   };
 
   return (

@@ -2,6 +2,7 @@ import { ApiError, getOrNull, LARAVEL_API_URL, laravelRequest } from "@/shared/a
 import i18n from "@/shared/i18n";
 import type { Member } from "@/features/members";
 import { logEntrance } from "@/features/attendance";
+import { extractRotatingToken } from "./lib/parseScan";
 import type { ValidationResult } from "./types";
 
 /** Looks up the member and decides whether they may enter. */
@@ -72,10 +73,124 @@ export async function validateMemberEntry(
   }
 }
 
+function explainCheckInError(apiMessage: string): Pick<ValidationResult, "message" | "reason"> {
+  const text = apiMessage.toLowerCase();
+  if (text.includes("expired")) {
+    return {
+      message: i18n.t("checkin:scan.expiredQr"),
+      reason: i18n.t("checkin:scan.expiredQrReason"),
+    };
+  }
+  if (text.includes("not an entry pass") || text.includes("failed verification")) {
+    return {
+      message: i18n.t("checkin:scan.staticQr"),
+      reason: i18n.t("checkin:scan.staticQrReason"),
+    };
+  }
+  if (text.includes("already checked in")) {
+    return {
+      message: i18n.t("checkin:scan.alreadyIn"),
+      reason: apiMessage,
+    };
+  }
+  return { message: apiMessage, reason: apiMessage };
+}
+
 /**
- * Persists the entrance. Laravel is the authority: a portal QR is only a
- * member id, so the local status must not skip POST /attendance/check-in.
- * Rejected attempts are still stored (the API writes the audit row, then 422).
+ * Door scan. Only a live portal token (`MEL1.…`) is sent. A member id, a
+ * printed card or a photo of an old QR is rejected here and by the API.
+ */
+export async function scanEntryCode(raw: string): Promise<ValidationResult> {
+  const token = extractRotatingToken(raw);
+  if (!token) {
+    const message = i18n.t("checkin:scan.staticQr");
+    const reason = i18n.t("checkin:scan.staticQrReason");
+    await logEntrance(0, message, "", "expired", "invalid", message, "qr_scan", reason);
+    return { valid: false, member: null, message, reason };
+  }
+
+  if (!LARAVEL_API_URL) {
+    return {
+      valid: false,
+      member: null,
+      message: i18n.t("checkin:validation.validationError"),
+      reason: i18n.t("checkin:validation.dbError"),
+    };
+  }
+
+  try {
+    const body = await laravelRequest<{
+      data?: {
+        member_id?: number;
+        member?: { id?: number; name?: string; phone?: string; code?: string };
+      };
+    }>("POST", "/attendance/check-in", { code: token, method: "qr" });
+
+    const summary = body.data?.member;
+    const memberId = summary?.id ?? body.data?.member_id;
+    let loaded: Member | null = null;
+    if (memberId) {
+      try {
+        loaded = await getOrNull<Member>(`/members/${memberId}`);
+      } catch {
+        loaded = null;
+      }
+    }
+    const member: Member | null =
+      loaded ??
+      (memberId
+        ? {
+            id: memberId,
+            code: summary?.code,
+            name: summary?.name ?? "",
+            phone: summary?.phone ?? "",
+            status: "active",
+            expiry: "",
+            package: "",
+          }
+        : null);
+
+    const message =
+      member?.status === "expiring_soon"
+        ? i18n.t("checkin:validation.expiringSoon")
+        : i18n.t("checkin:validation.active");
+
+    if (member) {
+      await logEntrance(
+        member.id,
+        member.name,
+        member.phone,
+        member.status,
+        member.status === "expiring_soon" ? "expiring_soon" : "valid",
+        message,
+        "qr_scan",
+      );
+    }
+
+    return { valid: true, member, message };
+  } catch (error) {
+    const apiMessage =
+      error instanceof ApiError
+        ? error.message
+        : i18n.t("checkin:validation.validationError");
+    const explained = explainCheckInError(apiMessage);
+    await logEntrance(
+      0,
+      explained.message,
+      "",
+      "expired",
+      "invalid",
+      explained.message,
+      "qr_scan",
+      explained.reason,
+    );
+    return { valid: false, member: null, ...explained };
+  }
+}
+
+/**
+ * Persists a manual entrance. The API is the authority: rejected attempts
+ * are stored there (it writes the audit row, then returns 422).
  */
 export async function recordEntrance(
   result: ValidationResult,
@@ -90,7 +205,7 @@ export async function recordEntrance(
     try {
       await laravelRequest("POST", "/attendance/check-in", {
         code: member.code,
-        method: entranceType === "qr_scan" ? "qr" : "manual",
+        method: "manual",
       });
       if (!result.valid) {
         outcome = {

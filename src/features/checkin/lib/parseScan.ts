@@ -46,6 +46,82 @@ function stripScannerPrefix(text: string): string {
   return text.replace(/^\uFEFF/, "").replace(/^\][A-Za-z]\d/, "").trim();
 }
 
+/**
+ * Greek keyboard output for the US key that produced each Latin character.
+ * USB wedge scanners type keycodes, so a Greek layout turns MEL1 tokens into
+ * Greek letters. Both cases are mapped back.
+ */
+const GREEK_KEY_TO_LATIN: Record<string, string> = {
+  ";": "q",
+  ":": "Q",
+  ς: "w",
+  "΅": "W",
+  ε: "e",
+  Ε: "E",
+  ρ: "r",
+  Ρ: "R",
+  τ: "t",
+  Τ: "T",
+  υ: "y",
+  Υ: "Y",
+  θ: "u",
+  Θ: "U",
+  ι: "i",
+  Ι: "I",
+  ο: "o",
+  Ο: "O",
+  π: "p",
+  Π: "P",
+  α: "a",
+  Α: "A",
+  σ: "s",
+  Σ: "S",
+  δ: "d",
+  Δ: "D",
+  φ: "f",
+  Φ: "F",
+  γ: "g",
+  Γ: "G",
+  η: "h",
+  Η: "H",
+  ξ: "j",
+  Ξ: "J",
+  κ: "k",
+  Κ: "K",
+  λ: "l",
+  Λ: "L",
+  ζ: "z",
+  Ζ: "Z",
+  χ: "x",
+  Χ: "X",
+  ψ: "c",
+  Ψ: "C",
+  ω: "v",
+  Ω: "V",
+  β: "b",
+  Β: "B",
+  ν: "n",
+  Ν: "N",
+  μ: "m",
+  Μ: "M",
+};
+
+const ROTATING_TOKEN = /MEL1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/;
+
+function recoverGreekLayout(text: string): string {
+  return [...text].map((char) => GREEK_KEY_TO_LATIN[char] ?? char).join("");
+}
+
+/** The live portal QR (`MEL1.…`). Photos of a member id are not tokens. */
+export function extractRotatingToken(raw: string): string | null {
+  const compact = stripScannerPrefix(raw).replace(/\s+/g, "");
+  return (
+    compact.match(ROTATING_TOKEN)?.[0] ??
+    recoverGreekLayout(compact).match(ROTATING_TOKEN)?.[0] ??
+    null
+  );
+}
+
 export function extractMemberId(raw: string): number | null {
   const trimmed = stripScannerPrefix(raw.trim());
   const undone = undoGreekLayout(trimmed);

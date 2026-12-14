@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { fetchMemberById, type Member } from "@/features/members";
+import type { Member } from "@/features/members";
 import i18n from "@/shared/i18n";
 import {
   clearMemberSession,
+  fetchPortalProfile,
   loadMemberSession,
   loginMemberByPhone,
   type MemberSession,
@@ -26,7 +27,13 @@ export default function MemberSessionProvider({
       return;
     }
     setSession(s);
-    const m = await fetchMemberById(s.memberId);
+    const m = await fetchPortalProfile();
+    if (!m) {
+      clearMemberSession();
+      setSession(null);
+      setMember(null);
+      return;
+    }
     setMember(m);
   };
 

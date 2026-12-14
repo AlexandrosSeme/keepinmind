@@ -16,6 +16,8 @@ const memberPortal: LocaleShape<typeof el> = {
     dbUnavailable: "The database connection is not available",
     lookupFailed: "Member lookup failed",
     notFound: "No member found with this phone. Please talk to reception.",
+    otpRequired: "An SMS code is required to sign in. Please talk to reception.",
+    phoneDisabled: "Phone sign-in is turned off. Please talk to reception.",
     loginError: "Error while signing in",
     loginFailed: "Sign-in failed",
   },
@@ -94,7 +96,11 @@ const memberPortal: LocaleShape<typeof el> = {
   },
   qr: {
     title: "Entry QR",
-    subtitle: "Show this at the entrance to check in.",
+    subtitle: "Show this at the entrance. It refreshes on its own. A photo or a printout will not get in.",
+    loading: "Preparing the QR...",
+    refreshesIn: "Refreshes in {{seconds}}s",
+    unavailable: "The QR could not load. Check the connection and try again.",
+    retry: "Try again",
     cardLost: "Your card has been cancelled. Stop by reception for a new card.",
   },
   profile: {
