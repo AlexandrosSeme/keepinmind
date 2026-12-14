@@ -9,6 +9,7 @@ import {
   getEntranceLogsByMember,
   type EntranceLog,
 } from "@/features/attendance";
+import { useMemberPhoto } from "@/features/members/hooks/useMemberPhoto";
 import { useMemberSession } from "../session/useMemberSession";
 import InstallAppButton from "../components/InstallAppButton";
 
@@ -25,6 +26,8 @@ const MemberProfile: React.FC = () => {
     );
   }, [member]);
 
+  const photoSrc = useMemberPhoto(member?.photo_url ? member.id : undefined);
+
   if (!member) return null;
 
   const handleLogout = () => {
@@ -39,8 +42,8 @@ const MemberProfile: React.FC = () => {
 
       <div className="mp-card">
         <div className="d-flex align-items-center gap-3 mb-3">
-          {member.photo_url ? (
-            <img src={member.photo_url} alt="" className="mp-profile-photo" />
+          {photoSrc ? (
+            <img src={photoSrc} alt="" className="mp-profile-photo" />
           ) : (
             <div className="km-avatar-soft mp-profile-initial">
               {surnameFirst(member.name).charAt(0)}

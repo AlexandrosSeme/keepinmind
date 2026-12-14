@@ -73,6 +73,7 @@ export function useCameraCapture(initialPhoto: string | null = null) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const removedRef = useRef(false);
 
   const fallbackToFileInput = (message: string) => {
     setCameraError(message);
@@ -165,11 +166,18 @@ export function useCameraCapture(initialPhoto: string | null = null) {
   };
 
   const removePhoto = () => {
+    removedRef.current = true;
     setPhoto(null);
     setPhotoFile(null);
     setCameraError(null);
     setUseFileInput(false);
   };
+
+  // Existing photos arrive after an authenticated fetch. A file the user just picked stays.
+  useEffect(() => {
+    if (removedRef.current || photoFile) return;
+    setPhoto(initialPhoto);
+  }, [initialPhoto, photoFile]);
 
   const openFileInput = () => fileInputRef.current?.click();
 

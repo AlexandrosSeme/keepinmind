@@ -235,32 +235,35 @@ export function visitsByDay(logs: EntranceLog[], days: number, now = new Date())
   return counts;
 }
 
-/** Admitted visits per hour (0-23) on `day`. */
+/** Half-hour slot for a visit: 0 = 00:00, 1 = 00:30, …, 47 = 23:30. */
+const halfHour = (d: Date) => d.getHours() * 2 + (d.getMinutes() >= 30 ? 1 : 0);
+
+/** Admitted visits per 30 minutes on `day`. Index 0 is 00:00. */
 export function visitsByHour(logs: EntranceLog[], day: Date) {
-  const hours = Array<number>(24).fill(0);
+  const slots = Array<number>(48).fill(0);
   logs.forEach((l) => {
     const d = logDate(l);
-    if (admitted(l) && sameDay(d, day)) hours[d.getHours()] += 1;
+    if (admitted(l) && sameDay(d, day)) slots[halfHour(d)] += 1;
   });
-  return hours;
+  return slots;
 }
 
-/** Average admitted visits per hour on the same weekday as `day`, over the previous `weeks` weeks. */
+/** Average admitted visits per 30 minutes on the same weekday as `day`, over the previous `weeks` weeks. */
 export function averageVisitsByHour(logs: EntranceLog[], day: Date, weeks: number) {
   const from = addDays(startOfDay(day), -weeks * 7);
   const to = startOfDay(day);
-  const hours = Array<number>(24).fill(0);
+  const slots = Array<number>(48).fill(0);
   const days = new Set<number>();
   logs.forEach((l) => {
     const d = logDate(l);
     if (admitted(l) && d >= from && d < to && d.getDay() === day.getDay()) {
-      hours[d.getHours()] += 1;
+      slots[halfHour(d)] += 1;
       days.add(startOfDay(d).getTime());
     }
   });
   // Divide by the days actually loaded (older days may be outside the fetched window).
   const count = Math.max(1, days.size);
-  return hours.map((h) => Math.round((h / count) * 10) / 10);
+  return slots.map((h) => Math.round((h / count) * 10) / 10);
 }
 
 /** Distinct members admitted in the last `minutes` (a proxy for "in the gym now"). */

@@ -1,114 +1,126 @@
-/**
- * Compresses an image file to reduce size
- * @param file - The image file to compress
- * @param quality - Compression quality (0.1 to 1.0, default 0.8)
- * @param maxWidth - Maximum width in pixels (default 800)
- * @param maxHeight - Maximum height in pixels (default 800)
- * @returns Compressed File object
- */
-export async function compressImage(
-  file: File,
-  quality: number = 0.8,
-  maxWidth: number = 800,
-  maxHeight: number = 800,
-): Promise<File> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
+import { ApiError } from "@/shared/api/apiError";
+import { LARAVEL_API_URL, LARAVEL_TOKEN_KEY } from "@/shared/api/httpClient";
 
-    reader.onload = (e) => {
-      const img = document.createElement("img");
-      img.src = e.target?.result as string;
-
-      img.onload = () => {
-        const canvas = document.createElement("canvas");
-        let width = img.width;
-        let height = img.height;
-
-        // Calculate new dimensions maintaining aspect ratio
-        if (width > height) {
-          if (width > maxWidth) {
-            height = (height * maxWidth) / width;
-            width = maxWidth;
-          }
-        } else {
-          if (height > maxHeight) {
-            width = (width * maxHeight) / height;
-            height = maxHeight;
-          }
-        }
-
-        canvas.width = width;
-        canvas.height = height;
-
-        const ctx = canvas.getContext("2d");
-        if (!ctx) {
-          reject(new Error("Could not get canvas context"));
-          return;
-        }
-
-        // Draw image with better quality settings
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = "high";
-        ctx.drawImage(img, 0, 0, width, height);
-
-        // Convert to blob with compression
-        canvas.toBlob(
-          (blob) => {
-            if (blob) {
-              const compressedFile = new File(
-                [blob],
-                file.name.replace(/\.[^/.]+$/, ".jpg"), // Change extension to .jpg
-                { type: "image/jpeg", lastModified: Date.now() },
-              );
-              resolve(compressedFile);
-            } else {
-              reject(new Error("Failed to compress image"));
-            }
-          },
-          "image/jpeg",
-          quality,
-        );
-      };
-
-      img.onerror = () => {
-        reject(new Error("Failed to load image"));
-      };
-    };
-
-    reader.onerror = () => {
-      reject(new Error("Failed to read file"));
-    };
-
-    reader.readAsDataURL(file);
-  });
+function authHeaders(): Headers {
+  const headers = new Headers({ Accept: "application/json" });
+  const token = localStorage.getItem(LARAVEL_TOKEN_KEY);
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  return headers;
 }
 
-function readAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
+async function photoResponse(memberId: number, init: RequestInit): Promise<Response> {
+  if (!LARAVEL_API_URL) {
+    throw new ApiError(0, "VITE_LARAVEL_API_URL is not set in .env");
+  }
+  const response = await fetch(`${LARAVEL_API_URL}/members/${memberId}/photo`, init);
+  if (!response.ok && response.status !== 404) {
+    const payload = (await response.json().catch(() => null)) as { message?: string } | null;
+    throw new ApiError(
+      response.status,
+      payload?.message ?? `Photo request failed (${response.status})`,
+    );
+  }
+  return response;
+}
+
+/** Shrinks a photo in the browser before upload. The server shrinks it again. */
+async function compressImage(file: File): Promise<File> {
+  const dataUrl = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
+    reader.onload = () => resolve(String(reader.result));
     reader.onerror = () => reject(new Error("Failed to read file"));
     reader.readAsDataURL(file);
   });
+
+  const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = document.createElement("img");
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("Failed to load image"));
+    img.src = dataUrl;
+  });
+
+  const maxSide = 480;
+  const scale = Math.min(1, maxSide / Math.max(image.width, image.height, 1));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(image.width * scale));
+  canvas.height = Math.max(1, Math.round(image.height * scale));
+  const context = canvas.getContext("2d");
+  if (!context) return file;
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, "image/jpeg", 0.75),
+  );
+  if (!blob) return file;
+  return new File([blob], "photo.jpg", { type: "image/jpeg" });
 }
 
-/**
- * Prepares a member photo for storage. The local JSON API has no file storage,
- * so the compressed image is returned as a data URL and saved in `photo_url`.
- * @param _memberId - Kept for API compatibility with a future file-storage backend
- * @param file - The image file to store
- * @returns The data URL of the compressed photo, or null if processing failed
- */
-export async function uploadMemberPhoto(
-  _memberId: number,
-  file: File,
-): Promise<string | null> {
+/** Stores the file on the member. Returns true when the server accepted it. */
+export async function uploadMemberPhoto(memberId: number, file: File): Promise<boolean> {
+  let payload = file;
   try {
-    // Small enough to keep db.json manageable, large enough for the profile view.
-    const compressedFile = await compressImage(file, 0.75, 480, 480);
-    return await readAsDataUrl(compressedFile);
-  } catch (error) {
-    console.error("[PhotoService] Error processing photo:", error);
-    return null;
+    payload = await compressImage(file);
+  } catch {
+    payload = file;
   }
+  const body = new FormData();
+  body.append("photo", payload);
+  const response = await photoResponse(memberId, {
+    method: "POST",
+    headers: authHeaders(),
+    body,
+  });
+  dropMemberPhoto(memberId);
+  return response.ok;
+}
+
+/** Removes the stored photo. */
+export async function deleteMemberPhoto(memberId: number): Promise<boolean> {
+  const response = await photoResponse(memberId, {
+    method: "DELETE",
+    headers: authHeaders(),
+  });
+  dropMemberPhoto(memberId);
+  return response.ok;
+}
+
+const photoUrls = new Map<number, Promise<string | null>>();
+const photoListeners = new Map<number, Set<() => void>>();
+
+/** Downloads the private photo with the login token and caches a blob URL. */
+export function loadMemberPhotoUrl(memberId: number): Promise<string | null> {
+  const cached = photoUrls.get(memberId);
+  if (cached) return cached;
+
+  const pending = photoResponse(memberId, { headers: authHeaders() })
+    .then(async (response) => {
+      if (!response.ok) return null;
+      const blob = await response.blob();
+      return blob.size > 0 ? URL.createObjectURL(blob) : null;
+    })
+    .catch(() => null)
+    .then((url) => {
+      if (!url) photoUrls.delete(memberId);
+      return url;
+    });
+
+  photoUrls.set(memberId, pending);
+  return pending;
+}
+
+export function subscribeMemberPhoto(memberId: number, listener: () => void): () => void {
+  const set = photoListeners.get(memberId) ?? new Set();
+  set.add(listener);
+  photoListeners.set(memberId, set);
+  return () => set.delete(listener);
+}
+
+/** Drops the cached blob so the next view fetches the new file. */
+export function dropMemberPhoto(memberId: number): void {
+  const pending = photoUrls.get(memberId);
+  photoUrls.delete(memberId);
+  pending?.then((url) => {
+    if (url) URL.revokeObjectURL(url);
+  });
+  photoListeners.get(memberId)?.forEach((listener) => listener());
 }

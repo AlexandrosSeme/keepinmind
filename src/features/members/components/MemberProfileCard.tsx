@@ -4,6 +4,7 @@ import { User } from "lucide-react";
 import { StatusBadge } from "@/shared/ui";
 import { surnameFirst } from "@/shared/lib/personName";
 import { stripAccents } from "@/shared/lib/text";
+import { useMemberPhoto } from "../hooks/useMemberPhoto";
 import type { Member } from "../types";
 
 interface MemberProfileCardProps {
@@ -18,6 +19,7 @@ const MemberProfileCard: React.FC<MemberProfileCardProps> = ({
   onPhotoClick,
 }) => {
   const { t } = useTranslation("members");
+  const photoSrc = useMemberPhoto(member.photo_url ? member.id : undefined);
   const fields = [
     { label: t("fields.phone"), value: member.phone },
     {
@@ -36,9 +38,9 @@ const MemberProfileCard: React.FC<MemberProfileCardProps> = ({
     <div className="card border-0 shadow-sm">
       <div className="card-body p-3">
         <div className="km-member__profile">
-          {member.photo_url ? (
+          {photoSrc ? (
             <img
-              src={member.photo_url}
+              src={photoSrc}
               alt={stripAccents(surnameFirst(member.name))}
               className="km-member__photo"
               onClick={onPhotoClick}

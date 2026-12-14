@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ScanLine, XCircle } from "lucide-react";
 import { surnameFirst } from "@/shared/lib/personName";
+import { useMemberPhoto } from "@/features/members/hooks/useMemberPhoto";
 import { isBarcodeMember } from "../lib";
 import { useMemberLookup } from "../hooks/useMemberLookup";
 import { getMemberStatusInfo } from "../components/memberStatusInfo";
@@ -18,6 +19,7 @@ const PublicQRPage: React.FC = () => {
     id: searchParams.get("id"),
     phone: searchParams.get("phone"),
   });
+  const photoSrc = useMemberPhoto(member?.photo_url ? member.id : undefined);
 
   if (loading) return <QrLoading className="km-public-qr" />;
 
@@ -44,6 +46,7 @@ const PublicQRPage: React.FC = () => {
   const statusInfo = getMemberStatusInfo(member.status, 24);
   const isBarcode = isBarcodeMember(member.id);
 
+
   return (
     <div className="d-flex justify-content-center align-items-center vh-100 km-public-qr">
       <div className="container">
@@ -56,9 +59,9 @@ const PublicQRPage: React.FC = () => {
                     {isBarcode ? t("myCode.myBarcode") : t("myCode.myQr")}
                   </h2>
                   <div className="d-flex justify-content-center mb-3">
-                    {member.photo_url ? (
+                    {photoSrc ? (
                       <img
-                        src={member.photo_url}
+                        src={photoSrc}
                         alt={surnameFirst(member.name)}
                         className="rounded-circle km-public-qr__photo"
                       />

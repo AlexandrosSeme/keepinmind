@@ -6,4 +6,6 @@
 .km-member-avatar--photo {
   object-fit: cover;
   cursor: pointer;
+  border: 3px solid var(--km-brand);
+  padding: 4px;
 }

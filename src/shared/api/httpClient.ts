@@ -14,7 +14,7 @@ import {
 export { ApiError };
 
 /** Sanctum bearer token saved by staff login. */
-export const LARAVEL_TOKEN_KEY = "km.token";
+export const LARAVEL_TOKEN_KEY = "token";
 
 /** Empty when `.env` has no VITE_LARAVEL_API_URL. */
 export const LARAVEL_API_URL = (import.meta.env.VITE_LARAVEL_API_URL ?? "").replace(
@@ -201,7 +201,6 @@ export async function pingApi(): Promise<number> {
 }
 
 export const API_BASE_URL = API_BASE;
-
 export async function laravelRequest<T>(
   method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
   path: string,
@@ -231,3 +230,4 @@ export async function laravelRequest<T>(
   }
   return payload as T;
 }
+

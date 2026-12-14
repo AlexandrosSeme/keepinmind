@@ -83,7 +83,7 @@ const dateValue = (value?: string) => parseGRDate(value ?? "")?.getTime() ?? 0;
 
 const textCell = (value: string | undefined, wide = false) => (
   <span
-    className={`text-muted text-truncate d-inline-block km-cell-clip${wide ? " is-wide" : ""}`}
+    className={`text-muted text-truncate d-inline-block km-cell-clip ${wide ? " is-wide" : ""}`}
     title={value || undefined}
   >
     {value || "—"}

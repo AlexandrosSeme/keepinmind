@@ -394,6 +394,7 @@ small,
 .km-member-name {
   font-weight: 600;
   color: var(--km-text);
+  font-size: 12px;
 }
 
 @media (min-width: 768px) {
@@ -441,6 +442,7 @@ small,
 .km-cell-clip {
   max-width: 7.5rem;
   vertical-align: bottom;
+  font-size: 12px
 }
 
 .km-cell-clip.is-wide {

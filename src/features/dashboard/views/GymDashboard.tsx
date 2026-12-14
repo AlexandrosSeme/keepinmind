@@ -47,10 +47,18 @@ import TrainerSelect from "../components/gym/TrainerSelect";
 import TrainersOverview from "../components/gym/TrainersOverview";
 import { useTrainerDirectory } from "../components/gym/useTrainerDirectory";
 
-/** Hours (start of each slot) the gym is open: Mon–Fri 07–23, Sat 09–20, Sun 09–17. */
+/** 30-minute slots while the gym is open: Mon–Fri 07:00–23:00, Sat 09:00–20:00, Sun 09:00–17:00. */
 const openingHours = (day: Date) => {
   const [open, close] = day.getDay() === 0 ? [9, 17] : day.getDay() === 6 ? [9, 20] : [7, 23];
-  return Array.from({ length: close - open }, (_, i) => open + i);
+  const start = open * 2;
+  const end = close * 2;
+  return Array.from({ length: end - start }, (_, i) => start + i);
+};
+
+const slotLabel = (slot: number) => {
+  const hour = Math.floor(slot / 2);
+  const minute = slot % 2 === 0 ? "00" : "30";
+  return `${String(hour).padStart(2, "0")}:${minute}`;
 };
 const WINDOW_DAYS = 7;
 
@@ -132,16 +140,16 @@ const GymView: React.FC<GymViewProps> = ({
   const hourActual = visitsByHour(logs, peakDay);
   const hourAvg = averageVisitsByHour(logs, peakDay, 4);
   const openHours = openingHours(peakDay);
-  const currentHour = isToday ? now.getHours() : 24;
+  const currentSlot = isToday ? now.getHours() * 2 + (now.getMinutes() >= 30 ? 1 : 0) : 48;
   const peakData: ChartData<"bar" | "line", (number | null)[], string> = {
-    labels: openHours.map((h) => `${String(h).padStart(2, "0")}:00`),
+    labels: openHours.map(slotLabel),
     datasets: [
       {
         type: "bar",
         label: isToday ? t("trainer.peak.today") : t("trainer.peak.actual"),
-        // Hours that have not started yet have no actual value (not 0).
-        data: openHours.map((h) => (h <= currentHour ? hourActual[h] : null)),
-        backgroundColor: openHours.map((h) => (h === currentHour ? BRAND.yellow : BRAND.ink)),
+        // Slots that have not started yet have no actual value (not 0).
+        data: openHours.map((h) => (h <= currentSlot ? hourActual[h] : null)),
+        backgroundColor: openHours.map((h) => (h === currentSlot ? BRAND.yellow : BRAND.ink)),
         borderRadius: 5,
         barPercentage: 0.75,
         grouped: false,
@@ -153,7 +161,7 @@ const GymView: React.FC<GymViewProps> = ({
               type: "bar" as const,
               label: t("trainer.peak.estimate"),
               // Rest of today, from the same-weekday average.
-              data: openHours.map((h) => (h > currentHour ? Math.round(hourAvg[h]) : null)),
+              data: openHours.map((h) => (h > currentSlot ? Math.round(hourAvg[h]) : null)),
               backgroundColor: "rgba(26, 26, 26, 0.14)",
               borderColor: "rgba(26, 26, 26, 0.35)",
               borderWidth: 1,
@@ -184,7 +192,7 @@ const GymView: React.FC<GymViewProps> = ({
   peakOptions.plugins!.tooltip!.callbacks!.label = (ctx) => {
     if (ctx.parsed.y === null) return "";
     const inProgress =
-      ctx.datasetIndex === 0 && openHours[ctx.dataIndex] === currentHour;
+      ctx.datasetIndex === 0 && openHours[ctx.dataIndex] === currentSlot;
     return ` ${ctx.dataset.label}${inProgress ? ` (${t("trainer.peak.inProgress")})` : ""}: ${ctx.parsed.y}`;
   };
   const peakDayOptions = Array.from({ length: 7 }, (_, i) => ({

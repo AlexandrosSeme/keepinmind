@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Modal, PhotoPicker } from "@/shared/ui";
 import { useCameraCapture } from "@/shared/hooks";
 import { usePackages } from "@/features/subscriptions";
+import { useMemberPhoto } from "../hooks/useMemberPhoto";
 import type { MemberInput } from "../types";
 
 const PASSWORD_MIN = 8;
@@ -10,6 +11,8 @@ const PASSWORD_MIN = 8;
 interface MemberFormModalProps {
   title: string;
   initialValues: MemberInput;
+  /** Set while editing so the current photo can be loaded with the login token. */
+  memberId?: number;
   mode: "create" | "edit";
   onClose: () => void;
   onSubmit: (
@@ -21,6 +24,7 @@ interface MemberFormModalProps {
 const MemberFormModal: React.FC<MemberFormModalProps> = ({
   title,
   initialValues,
+  memberId,
   mode,
   onClose,
   onSubmit,
@@ -28,7 +32,11 @@ const MemberFormModal: React.FC<MemberFormModalProps> = ({
   const { t } = useTranslation(["members", "common"]);
   const { packages } = usePackages();
   const [formData, setFormData] = useState<MemberInput>(initialValues);
-  const capture = useCameraCapture(initialValues.photo_url ?? null);
+  const [cleared, setCleared] = useState(false);
+  const existingPhoto = useMemberPhoto(
+    !cleared && initialValues.photo_url ? memberId : undefined,
+  );
+  const capture = useCameraCapture(existingPhoto);
 
   const setField = <K extends keyof MemberInput>(
     key: K,
@@ -73,7 +81,10 @@ const MemberFormModal: React.FC<MemberFormModalProps> = ({
       <PhotoPicker
         label={t("fields.photo")}
         capture={capture}
-        onRemove={() => setField("photo_url", undefined)}
+        onRemove={() => {
+          setCleared(true);
+          setField("photo_url", undefined);
+        }}
       />
 
       <div className="mb-3">

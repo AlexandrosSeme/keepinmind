@@ -19,6 +19,7 @@
   border-radius: 50%;
   object-fit: cover;
   border: 3px solid var(--km-brand);
+  padding: 5px;
   flex-shrink: 0;
   cursor: pointer;
 }
@@ -99,7 +100,7 @@
 }
 
 .km-member__log-time {
-  font-size: 0.85rem;
+  font-size: 12px;
 }
 
 .km-member__stats {

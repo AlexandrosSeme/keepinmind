@@ -70,7 +70,7 @@ const MemberEntranceLogs: React.FC<MemberEntranceLogsProps> = ({
           <SortableHeader column={column} label={t("logs.message")} />
         ),
         cell: ({ row }) => (
-          <small className="text-muted">
+          <small className="text-muted km-member__log-message">
             {stripAccents(row.original.validationMessage || "—")}
           </small>
         ),

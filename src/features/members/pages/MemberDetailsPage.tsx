@@ -8,8 +8,9 @@ import { stripAccents } from "@/shared/lib/text";
 import { memberToInput, type Member, type MemberInput } from "../types";
 import { useMemberMutations, useMembers } from "../queries";
 import { fetchMemberById } from "../api";
-import { uploadMemberPhoto } from "../photoApi";
+import { deleteMemberPhoto, uploadMemberPhoto } from "../photoApi";
 import { useMemberAttendance } from "../hooks/useMemberAttendance";
+import { useMemberPhoto } from "../hooks/useMemberPhoto";
 import MemberFormModal from "../components/MemberFormModal";
 import MemberProfileCard from "../components/MemberProfileCard";
 import MemberEntranceLogs from "../components/MemberEntranceLogs";
@@ -30,6 +31,7 @@ const MemberDetailsPage: React.FC = () => {
   const [showEditModal, setShowEditModal] = useState(false);
   const [showPhotoModal, setShowPhotoModal] = useState(false);
   const attendance = useMemberAttendance(member?.id);
+  const photoSrc = useMemberPhoto(member?.photo_url ? member.id : undefined);
 
   useEffect(() => {
     const loadMember = async () => {
@@ -77,20 +79,18 @@ const MemberDetailsPage: React.FC = () => {
   ) => {
     if (!member) return;
 
-    let photoUrl = values.photo_url;
+    const updated = await editMember(member.id, values);
+    if (!updated) return;
+
     if (photoFile) {
-      const uploadedUrl = await uploadMemberPhoto(member.id, photoFile);
-      if (uploadedUrl) photoUrl = uploadedUrl;
+      await uploadMemberPhoto(member.id, photoFile);
+    } else if (member.photo_url && values.photo_url === undefined) {
+      await deleteMemberPhoto(member.id);
     }
 
-    const updated = await editMember(member.id, {
-      ...values,
-      photo_url: photoUrl,
-    });
-    if (updated) {
-      setMember(updated);
-      setShowEditModal(false);
-    }
+    const fresh = await fetchMemberById(member.id);
+    setMember(fresh ?? updated);
+    setShowEditModal(false);
   };
 
   if (loading) return <PageLoader />;
@@ -175,16 +175,17 @@ const MemberDetailsPage: React.FC = () => {
         <MemberFormModal
           title={t("page.editTitle")}
           mode="edit"
+          memberId={member.id}
           initialValues={memberToInput(member)}
           onClose={() => setShowEditModal(false)}
           onSubmit={handleSubmitEdit}
         />
       )}
 
-      {showPhotoModal && member.photo_url && (
+      {showPhotoModal && photoSrc && (
         <ImageModal
           title={t("fields.photo")}
-          src={member.photo_url}
+          src={photoSrc}
           alt={t("fields.photo")}
           onClose={() => setShowPhotoModal(false)}
         />

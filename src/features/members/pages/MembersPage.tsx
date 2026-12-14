@@ -13,7 +13,7 @@ import {
 } from "../types";
 import { assignMembership } from "../api";
 import { memberKeys, useMemberMutations, useMembers } from "../queries";
-import { uploadMemberPhoto } from "../photoApi";
+import { deleteMemberPhoto, uploadMemberPhoto } from "../photoApi";
 import { useToggleCardLost } from "../hooks/useToggleCardLost";
 import MemberFormModal from "../components/MemberFormModal";
 import MembersTable from "../components/MembersTable";
@@ -44,19 +44,13 @@ const MembersPage: React.FC = () => {
     values: MemberInput,
     photoFile: File | null,
   ) => {
-    const created = await addMember({
-      ...values,
-      photo_url: photoFile ? undefined : values.photo_url,
-    });
+    const created = await addMember(values);
     if (!created) return;
-    if (photoFile) {
-      const uploadedUrl = await uploadMemberPhoto(created.id, photoFile);
-      if (uploadedUrl) {
-        await editMember(created.id, { photo_url: uploadedUrl });
-      }
-    }
+    if (photoFile) await uploadMemberPhoto(created.id, photoFile);
     if (values.plan_id) {
       await assignMembership(created.id, values.plan_id, values.expiry);
+    }
+    if (photoFile || values.plan_id) {
       await queryClient.invalidateQueries({ queryKey: memberKeys.all });
     }
     setForm(null);
@@ -67,17 +61,14 @@ const MembersPage: React.FC = () => {
     values: MemberInput,
     photoFile: File | null,
   ) => {
-    let photoUrl = values.photo_url;
-    if (photoFile) {
-      const uploadedUrl = await uploadMemberPhoto(member.id, photoFile);
-      if (uploadedUrl) photoUrl = uploadedUrl;
+    const updated = await editMember(member.id, values);
+    if (!updated) return;
+    if (photoFile) await uploadMemberPhoto(member.id, photoFile);
+    else if (member.photo_url && values.photo_url === undefined) {
+      await deleteMemberPhoto(member.id);
     }
-
-    const updated = await editMember(member.id, {
-      ...values,
-      photo_url: photoUrl,
-    });
-    if (updated) setForm(null);
+    await queryClient.invalidateQueries({ queryKey: memberKeys.all });
+    setForm(null);
   };
 
   const rowActions: MemberRowActions = {
@@ -167,6 +158,7 @@ const MembersPage: React.FC = () => {
         <MemberFormModal
           title={t("page.editTitle")}
           mode="edit"
+          memberId={form.member.id}
           initialValues={memberToInput(form.member)}
           onClose={() => setForm(null)}
           onSubmit={(values, photoFile) =>
