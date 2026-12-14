@@ -118,10 +118,20 @@ async function readLaravel(
   const payload = (await response.json().catch(() => null)) as {
     data?: unknown;
     message?: string;
+    errors?: Record<string, string[] | string>;
     meta?: { last_page?: number; total?: number };
   } | null;
   if (!response.ok) {
-    throw new ApiError(response.status, payload?.message ?? `${label} failed (${response.status})`);
+    const fieldErrors = payload?.errors
+      ? Object.entries(payload.errors)
+          .flatMap(([field, messages]) => {
+            const list = Array.isArray(messages) ? messages : [messages];
+            return list.map((message) => `${field}: ${message}`);
+          })
+          .join(" ")
+      : "";
+    const message = [payload?.message, fieldErrors].filter(Boolean).join(" ");
+    throw new ApiError(response.status, message || `${label} failed (${response.status})`);
   }
   const data = payload && "data" in payload ? payload.data : payload;
   return {

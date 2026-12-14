@@ -85,6 +85,9 @@ async function call<T>(action: () => Promise<T>): Promise<T> {
     if (error instanceof ApiError && error.status === 404) {
       throw new StaffAuthError("not_found");
     }
+    if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+      throw new StaffAuthError(error.status === 401 ? "not_signed_in" : "forbidden");
+    }
     throw new StaffAuthError("api_unavailable");
   }
 }
@@ -225,18 +228,30 @@ export const createStaff = (actor: StaffUser, input: NewStaffUser) =>
     const email = normalizeEmail(input.email);
     if (!EMAIL_RE.test(email)) throw new StaffAuthError("invalid_email");
     checkPassword(input.password);
-    if ((await findByEmail(email)).length > 0) {
-      throw new StaffAuthError("already_exists");
+    // GET /users ignores ?email= and returns every staff account. Match the
+    // address itself; an existing admin must not block a new email.
+    const taken = (await findByEmail(email)).some(
+      (record) => normalizeEmail(record.email) === email,
+    );
+    if (taken) throw new StaffAuthError("already_exists");
+    try {
+      const created = await api.post<StaffRecord>("/staff", {
+        email,
+        password: input.password,
+        fullName: input.fullName.trim() || null,
+        role: input.role,
+        createdAt: new Date().toISOString(),
+        lastSignInAt: null,
+      });
+      return toUser(created);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 422) {
+        const text = error.message.toLowerCase();
+        if (text.includes("email")) throw new StaffAuthError("already_exists");
+        if (text.includes("password")) throw new StaffAuthError("weak_password");
+      }
+      throw error;
     }
-    const created = await api.post<StaffRecord>("/staff", {
-      email,
-      password: input.password,
-      fullName: input.fullName.trim() || null,
-      role: input.role,
-      createdAt: new Date().toISOString(),
-      lastSignInAt: null,
-    });
-    return toUser(created);
   });
 
 export const updateStaff = (actor: StaffUser, update: StaffUserUpdate) =>

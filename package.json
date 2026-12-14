@@ -7,10 +7,6 @@
     "dev": "vite",
     "dev:server": "node server.js",
     "dev:all": "concurrently \"npm run dev\" \"npm run dev:server\"",
-    "api": "node scripts/ensure-db.mjs && json-server --watch db/db.json --port 3001",
-    "api:reset": "node scripts/ensure-db.mjs --reset",
-    "seed": "node scripts/generate-seed.mjs",
-    "dev:api": "concurrently \"npm run api\" \"npm run dev\"",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview"

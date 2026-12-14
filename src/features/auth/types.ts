@@ -47,4 +47,5 @@ export class StaffAuthError extends Error {
   }
 }
 
-export const MIN_PASSWORD_LENGTH = 6;
+/** Matches the Laravel rule on `POST /users` (`Password::min(8)`). */
+export const MIN_PASSWORD_LENGTH = 8;
