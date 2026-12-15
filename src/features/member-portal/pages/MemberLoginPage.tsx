@@ -41,7 +41,7 @@ const MemberLogin: React.FC = () => {
   };
 
   return (
-    <div className="mp-login">
+    <div className={joining ? "mp-login is-join" : "mp-login"}>
       <div className="mp-login-card">
         <LanguageSwitcher className="mp-lang mp-login-lang" />
         <div className="mp-login-hero">

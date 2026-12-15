@@ -391,67 +391,70 @@
 @media (max-width: 520px) {
   .mp-login {
     justify-content: safe center;
+  }
+
+  .mp-login.is-join {
     padding: calc(0.6rem + env(safe-area-inset-top)) 0.6rem 0.7rem;
   }
 
-  .mp-login-card {
+  .mp-login.is-join .mp-login-card {
     padding: 0.85rem 0.8rem 0.75rem;
   }
 
-  .mp-login-lang {
+  .mp-login.is-join .mp-login-lang {
     margin-bottom: 0.15rem;
   }
 
-  .mp-login-hero {
+  .mp-login.is-join .mp-login-hero {
     margin-bottom: 0.65rem;
   }
 
-  .mp-login-hero .mp-brand-mark {
+  .mp-login.is-join .mp-brand-mark {
     width: 44px;
     height: 44px;
     font-size: 1.2rem;
     margin-bottom: 0.3rem;
   }
 
-  .mp-login-hero .mp-page-title {
+  .mp-login.is-join .mp-page-title {
     font-size: 1.1rem;
     margin-bottom: 0.1rem;
   }
 
-  .mp-login-hero .mp-page-sub {
+  .mp-login.is-join .mp-page-sub {
     font-size: 0.8rem;
     line-height: 1.25;
   }
 
-  .mp-login .mp-field,
-  .mp-login .mp-field-row .mp-field {
+  .mp-login.is-join .mp-field,
+  .mp-login.is-join .mp-field-row .mp-field {
     margin-bottom: 0.45rem;
   }
 
-  .mp-login .mp-field-row {
+  .mp-login.is-join .mp-field-row {
     gap: 0.45rem;
   }
 
-  .mp-login .mp-field label {
+  .mp-login.is-join .mp-field label {
     margin-bottom: 0.12rem;
     font-size: 0.65rem;
     letter-spacing: 0.04em;
   }
 
-  .mp-login .mp-field input,
-  .mp-login .km-phone--portal .km-phone__prefix {
+  .mp-login.is-join .mp-field input,
+  .mp-login.is-join .km-phone--portal .km-phone__prefix {
     padding: 0.48rem 0.6rem;
     font-size: 16px;
   }
 
-  .mp-login .mp-btn {
+  .mp-login.is-join .mp-btn {
     padding: 0.55rem 0.7rem;
     font-size: 0.8rem;
   }
 
-  .mp-login-switch,
-  .mp-login-note,
-  .mp-login-install {
+  .mp-login.is-join .mp-login-switch,
+  .mp-login.is-join .mp-login-note,
+  .mp-login.is-join .mp-login-install {
     margin-top: 0.5rem;
   }
 }
