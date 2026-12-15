@@ -338,6 +338,23 @@
   font-size: 1.75rem;
 }
 
+.mp-field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+}
+
+.mp-field-row .mp-field {
+  min-width: 0;
+  margin-bottom: 1rem;
+}
+
+.mp-login-switch,
+.mp-login-note,
+.mp-login-install {
+  margin-top: 0.85rem;
+}
+
 .mp-field {
   margin-bottom: 1rem;
 }
@@ -369,6 +386,74 @@
   outline: none;
   border-color: var(--km-brand);
   box-shadow: 0 0 0 0.15rem rgba(245, 196, 0, 0.25);
+}
+
+@media (max-width: 520px) {
+  .mp-login {
+    justify-content: safe center;
+    padding: calc(0.6rem + env(safe-area-inset-top)) 0.6rem 0.7rem;
+  }
+
+  .mp-login-card {
+    padding: 0.85rem 0.8rem 0.75rem;
+  }
+
+  .mp-login-lang {
+    margin-bottom: 0.15rem;
+  }
+
+  .mp-login-hero {
+    margin-bottom: 0.65rem;
+  }
+
+  .mp-login-hero .mp-brand-mark {
+    width: 44px;
+    height: 44px;
+    font-size: 1.2rem;
+    margin-bottom: 0.3rem;
+  }
+
+  .mp-login-hero .mp-page-title {
+    font-size: 1.1rem;
+    margin-bottom: 0.1rem;
+  }
+
+  .mp-login-hero .mp-page-sub {
+    font-size: 0.8rem;
+    line-height: 1.25;
+  }
+
+  .mp-login .mp-field,
+  .mp-login .mp-field-row .mp-field {
+    margin-bottom: 0.45rem;
+  }
+
+  .mp-login .mp-field-row {
+    gap: 0.45rem;
+  }
+
+  .mp-login .mp-field label {
+    margin-bottom: 0.12rem;
+    font-size: 0.65rem;
+    letter-spacing: 0.04em;
+  }
+
+  .mp-login .mp-field input,
+  .mp-login .km-phone--portal .km-phone__prefix {
+    padding: 0.48rem 0.6rem;
+    font-size: 16px;
+  }
+
+  .mp-login .mp-btn {
+    padding: 0.55rem 0.7rem;
+    font-size: 0.8rem;
+  }
+
+  .mp-login-switch,
+  .mp-login-note,
+  .mp-login-install {
+    margin-top: 0.5rem;
+  }
 }
 
 .mp-error {

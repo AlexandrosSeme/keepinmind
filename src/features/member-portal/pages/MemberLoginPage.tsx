@@ -55,25 +55,27 @@ const MemberLogin: React.FC = () => {
         {joining ? (
           <form onSubmit={handleJoin}>
             {error && <div className="mp-error">{error}</div>}
-            <div className="mp-field">
-              <label htmlFor="member-first-name">{t("login.firstName")}</label>
-              <input
-                id="member-first-name"
-                autoComplete="given-name"
-                value={firstName}
-                onChange={(e) => setFirstName(e.target.value)}
-                required
-              />
-            </div>
-            <div className="mp-field">
-              <label htmlFor="member-last-name">{t("login.lastName")}</label>
-              <input
-                id="member-last-name"
-                autoComplete="family-name"
-                value={lastName}
-                onChange={(e) => setLastName(e.target.value)}
-                required
-              />
+            <div className="mp-field-row">
+              <div className="mp-field">
+                <label htmlFor="member-first-name">{t("login.firstName")}</label>
+                <input
+                  id="member-first-name"
+                  autoComplete="given-name"
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="mp-field">
+                <label htmlFor="member-last-name">{t("login.lastName")}</label>
+                <input
+                  id="member-last-name"
+                  autoComplete="family-name"
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                  required
+                />
+              </div>
             </div>
             <div className="mp-field">
               <label htmlFor="member-birth-date">{t("login.birthDate")}</label>
@@ -136,7 +138,7 @@ const MemberLogin: React.FC = () => {
 
         <button
           type="button"
-          className="mp-btn mp-btn-ghost mt-3"
+          className="mp-btn mp-btn-ghost mp-login-switch"
           onClick={() => {
             setJoining((value) => !value);
             setError(null);
@@ -145,10 +147,10 @@ const MemberLogin: React.FC = () => {
           {joining ? t("login.back") : t("login.notOnList")}
         </button>
 
-        <p className="text-muted text-center mt-3 mb-0 mp-text-xs">
+        <p className="text-muted text-center mb-0 mp-text-xs mp-login-note">
           {t("login.help")}
         </p>
-        <div className="mt-3">
+        <div className="mp-login-install">
           <InstallAppButton />
         </div>
       </div>
