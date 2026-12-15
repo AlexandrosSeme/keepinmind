@@ -361,6 +361,10 @@
   font-size: 1rem;
 }
 
+.mp-field input::placeholder {
+  color: #9aa0a6;
+}
+
 .mp-field input:focus {
   outline: none;
   border-color: var(--km-brand);

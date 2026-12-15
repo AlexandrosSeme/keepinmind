@@ -2,11 +2,10 @@ import React, { useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { flexRender } from "@tanstack/react-table";
 import {
-  AlertTriangle,
   CheckCircle2,
   Clock,
-  CreditCard,
   Edit,
+  UserPlus,
   XCircle,
 } from "lucide-react";
 import { Pagination, SortableHeader, ariaSort } from "@/shared/ui";
@@ -18,9 +17,10 @@ import {
   type ClientColumnDef,
   type ClientFilterFn,
 } from "@/shared/table/useClientTable";
-import { parseGRDate } from "@/shared/lib/date";
+import { ageInYears, daysUntil, parseGRDate } from "@/shared/lib/date";
+import { nationalPhone, normalizePhone } from "@/shared/lib/phone";
 import { personNameMatches, surnameFirst } from "@/shared/lib/personName";
-import type { Member, MemberStatus } from "../types";
+import { isSignupRequest, type Member, type MemberStatus } from "../types";
 import type { MemberRowActions } from "./memberActions";
 import MemberAvatar from "./MemberAvatar";
 
@@ -30,22 +30,26 @@ const PAGE_SIZES = [10, 20, 50];
 const WIDTH: Record<string, string> = {
   name: "km-w-name",
   dateRegistered: "km-w-date",
+  packageStart: "km-w-date",
+  expiry: "km-w-date",
+  daysLeft: "km-w-num",
   package: "km-w-pack",
-  dateBirth: "km-w-date",
+  age: "km-w-num",
   phone: "km-w-phone",
   email: "km-w-email",
-  expiry: "km-w-date",
   territory: "km-w-area",
 };
 
 /** Hidden until this breakpoint. Mobile keeps name and actions only. */
 const HIDE: Record<string, string> = {
   dateRegistered: "d-none d-xxl-table-cell",
+  packageStart: "d-none d-xxl-table-cell",
+  expiry: "d-none d-md-table-cell",
+  daysLeft: "d-none d-lg-table-cell",
   package: "d-none d-lg-table-cell",
-  dateBirth: "d-none d-xxl-table-cell",
+  age: "d-none d-xl-table-cell",
   phone: "d-none d-md-table-cell",
   email: "d-none d-xl-table-cell",
-  expiry: "d-none d-md-table-cell",
   territory: "d-none d-xxl-table-cell",
 };
 
@@ -66,20 +70,32 @@ interface MembersTableProps extends MemberRowActions {
   members: Member[];
   searchTerm: string;
   statusFilter: MemberStatus | "";
+  signupOnly?: boolean;
 }
 
 const memberSearch: ClientFilterFn<Member> = (row, _columnId, filterValue) => {
   const query = String(filterValue).trim().toLowerCase();
   if (!query) return true;
   const member = row.original;
+  const digits = normalizePhone(String(filterValue));
   return (
     personNameMatches(member.name, query) ||
-    member.phone.includes(String(filterValue).trim()) ||
+    (digits.length > 0 && nationalPhone(member.phone).includes(digits)) ||
     (member.email ?? "").toLowerCase().includes(query)
   );
 };
 
 const dateValue = (value?: string) => parseGRDate(value ?? "")?.getTime() ?? 0;
+
+const numberCell = (
+  value: number | null,
+  unit: string,
+  tone?: "danger" | "warning",
+) => (
+  <span className={`km-num ${tone ? `text-${tone}` : "text-muted"}`}>
+    {value == null ? "—" : `${value} ${unit}`}
+  </span>
+);
 
 const textCell = (value: string | undefined, wide = false) => (
   <span
@@ -94,6 +110,7 @@ const MembersTable: React.FC<MembersTableProps> = ({
   members,
   searchTerm,
   statusFilter,
+  signupOnly = false,
   onView,
   onEdit,
   onToggleCardLost,
@@ -104,8 +121,13 @@ const MembersTable: React.FC<MembersTableProps> = ({
   actionsRef.current = { onView, onEdit, onToggleCardLost, onPhotoClick };
 
   const rows = useMemo(
-    () => (statusFilter ? members.filter((member) => member.status === statusFilter) : members),
-    [members, statusFilter],
+    () =>
+      members.filter((member) => {
+        if (statusFilter && member.status !== statusFilter) return false;
+        if (signupOnly && !isSignupRequest(member)) return false;
+        return true;
+      }),
+    [members, statusFilter, signupOnly],
   );
 
   const columns = useMemo<ClientColumnDef<Member>[]>(
@@ -135,6 +157,7 @@ const MembersTable: React.FC<MembersTableProps> = ({
                   <div className="km-member-name" title={surnameFirst(member.name)}>
                     {surnameFirst(member.name)}
                   </div>
+                  {/* Physical cards are paused.
                   {member.card_lost === true && (
                     <AlertTriangle
                       size={14}
@@ -142,13 +165,14 @@ const MembersTable: React.FC<MembersTableProps> = ({
                       aria-label={t("common:status.card_lost")}
                     />
                   )}
+                  */}
                 </div>
                 <div className="d-md-none km-member-meta">
                   <span
                     className="text-muted text-truncate"
-                    title={`${member.phone} · ${member.package} · ${member.expiry}`}
+                    title={`${nationalPhone(member.phone)} · ${member.package} · ${member.expiry}`}
                   >
-                    {member.phone} · {member.package} · {member.expiry}
+                    {nationalPhone(member.phone)} · {member.package} · {member.expiry}
                   </span>
                 </div>
               </div>
@@ -165,34 +189,12 @@ const MembersTable: React.FC<MembersTableProps> = ({
         cell: ({ row }) => textCell(row.original.dateRegistered),
       },
       {
-        accessorKey: "package",
+        accessorKey: "packageStart",
         header: ({ column }) => (
-          <SortableHeader column={column} label={t("fields.package")} />
+          <SortableHeader column={column} label={t("fields.packageStart")} />
         ),
-        cell: ({ row }) => textCell(row.original.package),
-      },
-      {
-        accessorKey: "dateBirth",
-        header: ({ column }) => (
-          <SortableHeader column={column} label={t("fields.dateBirth")} />
-        ),
-        sortFn: byNumber<Member>((member) => dateValue(member.dateBirth)),
-        cell: ({ row }) => textCell(row.original.dateBirth),
-      },
-      {
-        accessorKey: "phone",
-        header: ({ column }) => (
-          <SortableHeader column={column} label={t("fields.phone")} />
-        ),
-        cell: ({ row }) => textCell(row.original.phone),
-      },
-      {
-        accessorKey: "email",
-        header: ({ column }) => (
-          <SortableHeader column={column} label={t("fields.email")} />
-        ),
-        sortFn: byText<Member>((member) => member.email ?? ""),
-        cell: ({ row }) => textCell(row.original.email, true),
+        sortFn: byNumber<Member>((member) => dateValue(member.packageStart)),
+        cell: ({ row }) => textCell(row.original.packageStart),
       },
       {
         accessorKey: "expiry",
@@ -201,6 +203,54 @@ const MembersTable: React.FC<MembersTableProps> = ({
         ),
         sortFn: byNumber<Member>((member) => dateValue(member.expiry)),
         cell: ({ row }) => textCell(row.original.expiry),
+      },
+      {
+        id: "daysLeft",
+        accessorFn: (member) => daysUntil(member.expiry) ?? Number.NEGATIVE_INFINITY,
+        header: ({ column }) => (
+          <SortableHeader column={column} label={t("fields.daysLeft")} />
+        ),
+        sortFn: byNumber<Member>((member) => daysUntil(member.expiry) ?? Number.NEGATIVE_INFINITY),
+        cell: ({ row }) => {
+          const days = daysUntil(row.original.expiry);
+          const tone = days == null ? undefined : days <= 0 ? "danger" : days <= 14 ? "warning" : undefined;
+          return numberCell(days, t("fields.daysUnit"), tone);
+        },
+      },
+      {
+        accessorKey: "package",
+        header: ({ column }) => (
+          <SortableHeader column={column} label={t("fields.package")} />
+        ),
+        cell: ({ row }) => textCell(row.original.package),
+      },
+      {
+        id: "age",
+        accessorFn: (member) => ageInYears(member.dateBirth) ?? Number.NEGATIVE_INFINITY,
+        header: ({ column }) => (
+          <SortableHeader column={column} label={t("fields.age")} />
+        ),
+        sortFn: byNumber<Member>((member) => ageInYears(member.dateBirth) ?? Number.NEGATIVE_INFINITY),
+        cell: ({ row }) => numberCell(ageInYears(row.original.dateBirth), t("fields.ageUnit")),
+      },
+      {
+        accessorKey: "phone",
+        header: ({ column }) => (
+          <SortableHeader column={column} label={t("fields.phone")} />
+        ),
+        cell: ({ row }) => textCell(nationalPhone(row.original.phone)),
+      },
+      {
+        accessorKey: "email",
+        header: ({ column }) => (
+          <SortableHeader column={column} label={t("fields.email")} />
+        ),
+        sortFn: byText<Member>((member) => member.email ?? ""),
+        cell: ({ row }) => (
+          <span className="km-cell-email" title={row.original.email || undefined}>
+            {row.original.email || "—"}
+          </span>
+        ),
       },
       {
         id: "actions",
@@ -218,6 +268,15 @@ const MembersTable: React.FC<MembersTableProps> = ({
               role="group"
               onClick={(event) => event.stopPropagation()}
             >
+              {isSignupRequest(member) && (
+                <span
+                  className="text-warning"
+                  title={t("actions.signupRequest")}
+                  aria-label={t("actions.signupRequest")}
+                >
+                  <UserPlus size={16} />
+                </span>
+              )}
               <span title={label}>
                 <StatusMark status={member.status} label={label} />
               </span>
@@ -230,6 +289,7 @@ const MembersTable: React.FC<MembersTableProps> = ({
               >
                 <Edit size={16} />
               </button>
+              {/* Physical cards are paused.
               <button
                 type="button"
                 className={`btn btn-link btn-sm km-action-link p-0${
@@ -249,6 +309,7 @@ const MembersTable: React.FC<MembersTableProps> = ({
               >
                 <CreditCard size={16} />
               </button>
+              */}
             </div>
           );
         },

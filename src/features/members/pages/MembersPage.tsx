@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Download, FileSpreadsheet, Plus, QrCode, Search } from "lucide-react";
+import { Download, FileSpreadsheet, Plus, QrCode, Search, UserPlus } from "lucide-react";
 import { ImageModal, PageHeader, Select } from "@/shared/ui";
 import {
   EMPTY_MEMBER_INPUT,
@@ -10,12 +10,14 @@ import {
   type Member,
   type MemberInput,
   type MemberStatus,
+  isSignupRequest,
 } from "../types";
-import { assignMembership, importMembers, type MemberImportResult } from "../api";
+import { applyMemberAccess, importMembers, type MemberImportResult } from "../api";
 import { memberKeys, useMemberMutations, useMembers } from "../queries";
 import { deleteMemberPhoto, uploadMemberPhoto } from "../photoApi";
 import { useToggleCardLost } from "../hooks/useToggleCardLost";
 import MemberFormModal from "../components/MemberFormModal";
+import { memberAccessError } from "../components/MemberAccessFields";
 import MembersTable from "../components/MembersTable";
 import type { MemberRowActions } from "../components/memberActions";
 
@@ -29,11 +31,14 @@ const MembersPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<MemberStatus | "">("");
+  const [signupOnly, setSignupOnly] = useState(false);
+  const signupCount = members.filter(isSignupRequest).length;
   const [form, setForm] = useState<FormState>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState<MemberImportResult | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const handleDelete = async (member: Member) => {
     if (window.confirm(t("confirmDelete"))) {
@@ -50,12 +55,18 @@ const MembersPage: React.FC = () => {
     const created = await addMember(values);
     if (!created) return;
     if (photoFile) await uploadMemberPhoto(created.id, photoFile);
-    if (values.plan_id) {
-      await assignMembership(created.id, values.plan_id, values.expiry);
-    }
-    if (photoFile || values.plan_id) {
+    try {
+      await applyMemberAccess(
+        { id: created.id, membershipId: undefined, expiry: "" },
+        values,
+      );
+    } catch (error) {
+      setFormError(t(`access.${memberAccessError(error)}`));
       await queryClient.invalidateQueries({ queryKey: memberKeys.all });
+      return;
     }
+    await queryClient.invalidateQueries({ queryKey: memberKeys.all });
+    setFormError(null);
     setForm(null);
   };
 
@@ -70,7 +81,14 @@ const MembersPage: React.FC = () => {
     else if (member.photo_url && values.photo_url === undefined) {
       await deleteMemberPhoto(member.id);
     }
+    try {
+      await applyMemberAccess(member, values);
+    } catch (error) {
+      setFormError(t(`access.${memberAccessError(error)}`));
+      return;
+    }
     await queryClient.invalidateQueries({ queryKey: memberKeys.all });
+    setFormError(null);
     setForm(null);
   };
 
@@ -105,6 +123,15 @@ const MembersPage: React.FC = () => {
         title={t("page.title")}
         actions={
           <div className="d-flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={`btn ${signupOnly ? "btn-warning" : "btn-outline-warning"}`}
+              aria-pressed={signupOnly}
+              onClick={() => setSignupOnly((on) => !on)}
+            >
+              <UserPlus size={16} className="me-2" />
+              {t("page.signupRequests", { count: signupCount })}
+            </button>
             <button
               type="button"
               className="btn btn-outline-secondary"
@@ -215,6 +242,7 @@ const MembersPage: React.FC = () => {
         members={members}
         searchTerm={searchTerm}
         statusFilter={statusFilter}
+        signupOnly={signupOnly}
         {...rowActions}
       />
 
@@ -222,8 +250,12 @@ const MembersPage: React.FC = () => {
         <MemberFormModal
           title={t("page.addTitle")}
           mode="create"
+          error={formError}
           initialValues={EMPTY_MEMBER_INPUT}
-          onClose={() => setForm(null)}
+          onClose={() => {
+            setFormError(null);
+            setForm(null);
+          }}
           onSubmit={handleSubmitAdd}
         />
       )}
@@ -232,9 +264,13 @@ const MembersPage: React.FC = () => {
         <MemberFormModal
           title={t("page.editTitle")}
           mode="edit"
+          error={formError}
           memberId={form.member.id}
           initialValues={memberToInput(form.member)}
-          onClose={() => setForm(null)}
+          onClose={() => {
+            setFormError(null);
+            setForm(null);
+          }}
           onSubmit={(values, photoFile) =>
             handleSubmitEdit(form.member, values, photoFile)
           }

@@ -84,6 +84,15 @@ export function toLaravelSearch(search: URLSearchParams): URLSearchParams {
   return next;
 }
 
+function greekOrIsoDate(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  const greek = trimmed.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (greek) return `${greek[3]}-${greek[2]}-${greek[1]}`;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+  return undefined;
+}
+
 function isoToGR(value: unknown): string {
   if (typeof value !== "string" || value.length < 10) return "";
   const [year, month, day] = value.slice(0, 10).split("-");
@@ -125,12 +134,16 @@ function mapMember(raw: Row): Row {
     status,
     expiry: isoToGR(membership?.ends_at),
     package: typeof plan?.name === "string" ? plan.name : "",
+    membershipId: typeof membership?.id === "number" ? membership.id : undefined,
+    planId: typeof plan?.id === "number" ? plan.id : undefined,
     dateRegistered: isoToGR(raw.joined_at) || undefined,
+    packageStart: isoToGR(membership?.starts_at) || undefined,
     dateExpired: isoToGR(membership?.ends_at) || undefined,
     dateBirth: isoToGR(raw.birth_date) || undefined,
     territory: typeof raw.address === "string" ? raw.address : undefined,
     photo_url: typeof raw.photo_url === "string" ? raw.photo_url : undefined,
     card_lost: raw.card_status === "lost",
+    notes: typeof raw.notes === "string" ? raw.notes : undefined,
   };
 }
 
@@ -339,6 +352,8 @@ export function adaptOutgoing(pathname: string, body: unknown, roleId?: number):
     if (typeof body.password === "string" && body.password !== "") {
       payload.password = body.password;
     }
+    const joined = greekOrIsoDate(body.dateRegistered);
+    if (joined) payload.joined_at = joined;
     return payload;
   }
 

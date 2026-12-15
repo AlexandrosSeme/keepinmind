@@ -1,6 +1,6 @@
 import { ApiError, LARAVEL_API_URL } from "@/shared/api/httpClient";
 import i18n from "@/shared/i18n";
-import { normalizePhone } from "@/shared/lib/phone";
+import { NATIONAL_LENGTH, nationalPhone } from "@/shared/lib/phone";
 import type { Member, MemberStatus } from "@/features/members";
 import type { Announcement } from "@/features/announcements";
 import type { Booking, ClassSession } from "@/features/bookings";
@@ -315,8 +315,8 @@ export async function cancelPortalBooking(bookingId: number): Promise<boolean> {
 export async function loginMemberByPhone(
   phoneInput: string,
 ): Promise<{ member: Member | null; error: string | null }> {
-  const phone = normalizePhone(phoneInput);
-  if (phone.length < 10) {
+  const phone = nationalPhone(phoneInput);
+  if (phone.length !== NATIONAL_LENGTH) {
     return { member: null, error: i18n.t("memberPortal:errors.invalidPhone") };
   }
 
@@ -362,18 +362,24 @@ export interface WalkInInput {
   firstName: string;
   lastName: string;
   phone: string;
+  /** yyyy-mm-dd */
+  birthDate: string;
+  email?: string;
 }
 
 /** Opens a portal account for someone who is not on the imported list. */
 export async function registerWalkIn(
   input: WalkInInput,
 ): Promise<{ member: Member | null; error: string | null }> {
-  const phone = normalizePhone(input.phone);
-  if (phone.length < 10) {
+  const phone = nationalPhone(input.phone);
+  if (phone.length !== NATIONAL_LENGTH) {
     return { member: null, error: i18n.t("memberPortal:errors.invalidPhone") };
   }
   if (!input.firstName.trim() || !input.lastName.trim()) {
     return { member: null, error: i18n.t("memberPortal:errors.nameRequired") };
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.birthDate)) {
+    return { member: null, error: i18n.t("memberPortal:errors.birthRequired") };
   }
 
   try {
@@ -385,6 +391,8 @@ export async function registerWalkIn(
         first_name: input.firstName.trim(),
         last_name: input.lastName.trim(),
         phone: input.phone.trim(),
+        birth_date: input.birthDate,
+        email: input.email?.trim() || null,
       },
     });
 

@@ -120,12 +120,14 @@ const MemberQRPage: React.FC = () => {
         </div>
       )}
 
+      {/* Physical cards are paused.
       {member.card_lost && (
         <div className="mp-card mp-card--danger mt-3">
           <StatusBadge status="card_lost" />
           <p className="mb-0 mt-2 text-muted mp-text-sm">{t("qr.cardLost")}</p>
         </div>
       )}
+      */}
     </div>
   );
 };

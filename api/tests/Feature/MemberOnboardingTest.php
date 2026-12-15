@@ -95,8 +95,11 @@ final class MemberOnboardingTest extends TestCase
             'first_name' => 'Άννα',
             'last_name' => 'Γεωργίου',
             'phone' => '6940007788',
+            'birth_date' => '2001-04-12',
         ])->assertCreated()
             ->assertJsonPath('data.member.first_name', 'Άννα');
+
+        $this->assertSame('2001-04-12', Member::query()->first()?->birth_date?->toDateString());
 
         $this->assertSame(0, Membership::query()->count());
 
@@ -115,6 +118,7 @@ final class MemberOnboardingTest extends TestCase
             'first_name' => 'Άννα',
             'last_name' => 'Γεωργίου',
             'phone' => '6940007788',
+            'birth_date' => '2001-04-12',
         ])->assertStatus(409)
             ->assertJsonPath('code', 'already_registered');
 

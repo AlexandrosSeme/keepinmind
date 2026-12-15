@@ -3,6 +3,7 @@ import { LogOut } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { intlLocale } from "@/shared/i18n";
+import { nationalPhone } from "@/shared/lib/phone";
 import { surnameFirst } from "@/shared/lib/personName";
 import { StatusBadge } from "@/shared/ui";
 import {
@@ -58,7 +59,7 @@ const MemberProfile: React.FC = () => {
         <div className="row g-2">
           <div className="col-6">
             <div className="mp-stat-label">{t("profile.phone")}</div>
-            <div className="fw-semibold">{member.phone}</div>
+            <div className="fw-semibold">{nationalPhone(member.phone) || "—"}</div>
           </div>
           <div className="col-6">
             <div className="mp-stat-label">{t("profile.email")}</div>

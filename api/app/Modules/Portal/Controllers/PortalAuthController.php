@@ -21,6 +21,7 @@ use App\Modules\Portal\Resources\PortalMemberResource;
 use App\Modules\Portal\Services\PortalAuthService;
 use App\Modules\Portal\Services\PortalOtpService;
 use App\Modules\Portal\Services\PortalService;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -50,6 +51,8 @@ class PortalAuthController extends Controller
                 $request->string('first_name')->toString(),
                 $request->string('last_name')->toString(),
                 $request->string('phone')->toString(),
+                CarbonImmutable::parse($request->string('birth_date')->toString()),
+                $request->filled('email') ? $request->string('email')->toString() : null,
             );
         } catch (DomainRuleViolationException $exception) {
             return response()->json([

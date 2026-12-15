@@ -87,11 +87,13 @@ const MemberHome: React.FC = () => {
         <div className="fw-semibold">
           {member.package || t("home.noPackage")}
         </div>
+        {/* Physical cards are paused.
         {member.card_lost && (
           <div className="mt-2">
             <StatusBadge status="card_lost" />
           </div>
         )}
+        */}
       </div>
 
       {debts.length > 0 && (

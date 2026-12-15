@@ -30,3 +30,26 @@ export function parseGRDate(value: string): Date | null {
   const d = new Date(yyyy, mm - 1, dd);
   return Number.isNaN(d.getTime()) ? null : d;
 }
+
+const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
+
+/** Whole years from a DD/MM/YYYY birth date. Missing or future dates return null. */
+export function ageInYears(value: string | undefined, today = new Date()): number | null {
+  const born = parseGRDate(value ?? "");
+  if (!born) return null;
+  const now = startOfDay(today);
+  const birth = startOfDay(born);
+  if (birth > now) return null;
+  let age = now.getFullYear() - birth.getFullYear();
+  const month = now.getMonth() - birth.getMonth();
+  if (month < 0 || (month === 0 && now.getDate() < birth.getDate())) age -= 1;
+  return age;
+}
+
+/** Calendar days from today until a DD/MM/YYYY date. Negative when that day has passed. */
+export function daysUntil(value: string | undefined, today = new Date()): number | null {
+  const target = parseGRDate(value ?? "");
+  if (!target) return null;
+  const ms = startOfDay(target).getTime() - startOfDay(today).getTime();
+  return Math.round(ms / 86_400_000);
+}

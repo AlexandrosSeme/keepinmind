@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { LanguageSwitcher } from "@/shared/ui";
+import { LanguageSwitcher, PhoneField } from "@/shared/ui";
 import InstallAppButton from "../components/InstallAppButton";
 import { useMemberSession } from "../session/useMemberSession";
 import "../styles/memberPortal.scss";
@@ -12,6 +12,8 @@ const MemberLogin: React.FC = () => {
   const [phone, setPhone] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
+  const [birthDate, setBirthDate] = useState("");
+  const [email, setEmail] = useState("");
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -33,7 +35,7 @@ const MemberLogin: React.FC = () => {
     e.preventDefault();
     setError(null);
     setSubmitting(true);
-    const err = await join({ firstName, lastName, phone });
+    const err = await join({ firstName, lastName, phone, birthDate, email });
     setSubmitting(false);
     if (err) setError(err);
   };
@@ -74,15 +76,37 @@ const MemberLogin: React.FC = () => {
               />
             </div>
             <div className="mp-field">
-              <label htmlFor="member-phone">{t("login.phone")}</label>
+              <label htmlFor="member-birth-date">{t("login.birthDate")}</label>
               <input
-                id="member-phone"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                placeholder="69xxxxxxxx"
+                id="member-birth-date"
+                type="date"
+                autoComplete="bday"
+                max={new Date().toISOString().slice(0, 10)}
+                value={birthDate}
+                onChange={(e) => setBirthDate(e.target.value)}
+                required
+              />
+            </div>
+            <div className="mp-field">
+              <label htmlFor="member-email">{t("login.email")}</label>
+              <input
+                id="member-email"
+                type="email"
+                autoComplete="email"
+                inputMode="email"
+                placeholder={t("login.emailPlaceholder")}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+            <div className="mp-field">
+              <label htmlFor="member-join-phone">{t("login.phone")} *</label>
+              <PhoneField
+                id="member-join-phone"
+                variant="portal"
+                placeholder={t("login.phonePlaceholder")}
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={setPhone}
                 required
               />
             </div>
@@ -94,15 +118,13 @@ const MemberLogin: React.FC = () => {
           <form onSubmit={handleSubmit}>
             {error && <div className="mp-error">{error}</div>}
             <div className="mp-field">
-              <label htmlFor="member-phone">{t("login.phone")}</label>
-              <input
+              <label htmlFor="member-phone">{t("login.phone")} *</label>
+              <PhoneField
                 id="member-phone"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                placeholder="69xxxxxxxx"
+                variant="portal"
+                placeholder={t("login.phonePlaceholder")}
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={setPhone}
                 required
               />
             </div>

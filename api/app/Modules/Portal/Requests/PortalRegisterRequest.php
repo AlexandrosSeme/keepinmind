@@ -28,6 +28,8 @@ class PortalRegisterRequest extends FormRequest
                     $fail('Enter a valid phone number.');
                 }
             }],
+            'birth_date' => ['required', 'date', 'before:today'],
+            'email' => ['nullable', 'email', 'max:255', 'unique:users,email'],
             'device_id' => ['nullable', 'string', 'max:64'],
         ];
     }

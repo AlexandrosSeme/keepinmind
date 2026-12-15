@@ -89,8 +89,13 @@ class MemberService
      * SMS and no email — they can open the portal, and the door stays shut
      * until reception assigns dates.
      */
-    public function registerWalkIn(string $firstName, string $lastName, string $phone): Member
-    {
+    public function registerWalkIn(
+        string $firstName,
+        string $lastName,
+        string $phone,
+        ?CarbonImmutable $birthDate = null,
+        ?string $email = null,
+    ): Member {
         if ($this->members->findByPhone($phone) !== null) {
             throw DomainRuleViolationException::because('This phone number is already on the member list. Sign in with it.');
         }
@@ -99,6 +104,8 @@ class MemberService
             firstName: trim($firstName),
             lastName: trim($lastName),
             phone: trim($phone),
+            email: $email !== null && trim($email) !== '' ? trim($email) : null,
+            birthDate: $birthDate,
             joinedAt: CarbonImmutable::today(),
             notes: 'Signed up from the portal. No package yet.',
         ), null, false);

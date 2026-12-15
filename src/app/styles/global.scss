@@ -423,11 +423,32 @@ small,
 @media (min-width: 768px) {
   .km-members .km-w-name { min-width: 190px; }
   .km-members .km-w-date { min-width: 96px; }
-  .km-members .km-w-pack { min-width: 112px; }
+  .km-members .km-w-num { width: 5.25rem; text-align: right; }
+  .km-members .km-w-pack { min-width: 11.5rem; }
   .km-members .km-w-phone { min-width: 118px; }
-  .km-members .km-w-email { min-width: 100px; }
+  .km-members .km-w-email { min-width: 16rem; }
   .km-members .km-w-area { min-width: 88px; }
-  .km-members .km-col-actions { width: 72px; }
+  .km-members .km-col-actions {
+    width: 7.5rem;
+    text-align: center;
+  }
+
+  .km-members .km-row-actions {
+    justify-content: center;
+    gap: 0.55rem;
+  }
+
+  .km-members .km-row-actions > span,
+  .km-members .km-row-actions .km-action-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    min-width: 0;
+    padding: 0 !important;
+    line-height: 1;
+  }
 }
 
 .km-members th,
@@ -447,6 +468,17 @@ small,
 
 .km-cell-clip.is-wide {
   max-width: 8rem;
+}
+
+.km-cell-email {
+  color: var(--km-text-muted, #6c757d);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.km-num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .table.km-table-rows > tbody > tr {

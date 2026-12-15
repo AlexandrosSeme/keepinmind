@@ -39,22 +39,32 @@
 
 .km-member__meta {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 1fr;
   gap: 0.65rem 1.25rem;
   flex: 1 1 220px;
   min-width: 0;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 576px) {
+  .km-member__meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 992px) {
   .km-member__meta {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-@media (min-width: 1200px) {
+@media (min-width: 1400px) {
   .km-member__meta {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+}
+
+.km-member__field--wide {
+  grid-column: 1 / -1;
 }
 
 .km-member__field-label {

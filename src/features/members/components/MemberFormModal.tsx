@@ -1,12 +1,11 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Modal, PhotoPicker } from "@/shared/ui";
+import { Modal, PhoneField, PhotoPicker } from "@/shared/ui";
 import { useCameraCapture } from "@/shared/hooks";
-import { usePackages } from "@/features/subscriptions";
+import { toDateInput } from "../api";
 import { useMemberPhoto } from "../hooks/useMemberPhoto";
 import type { MemberInput } from "../types";
-
-const PASSWORD_MIN = 8;
+import MemberAccessFields from "./MemberAccessFields";
 
 interface MemberFormModalProps {
   title: string;
@@ -14,6 +13,7 @@ interface MemberFormModalProps {
   /** Set while editing so the current photo can be loaded with the login token. */
   memberId?: number;
   mode: "create" | "edit";
+  error?: string | null;
   onClose: () => void;
   onSubmit: (
     values: MemberInput,
@@ -25,13 +25,16 @@ const MemberFormModal: React.FC<MemberFormModalProps> = ({
   title,
   initialValues,
   memberId,
-  mode,
+  error,
   onClose,
   onSubmit,
 }) => {
   const { t } = useTranslation(["members", "common"]);
-  const { packages } = usePackages();
-  const [formData, setFormData] = useState<MemberInput>(initialValues);
+  const [formData, setFormData] = useState<MemberInput>({
+    ...initialValues,
+    dateRegistered: toDateInput(initialValues.dateRegistered),
+    expiry: toDateInput(initialValues.expiry),
+  });
   const [cleared, setCleared] = useState(false);
   const existingPhoto = useMemberPhoto(
     !cleared && initialValues.photo_url ? memberId : undefined,
@@ -48,7 +51,6 @@ const MemberFormModal: React.FC<MemberFormModalProps> = ({
     const first = formData.first_name?.trim() ?? "";
     const last = formData.last_name?.trim() ?? "";
     const email = formData.email?.trim() ?? "";
-    const password = formData.password?.trim() ?? "";
     onSubmit(
       {
         ...formData,
@@ -56,7 +58,7 @@ const MemberFormModal: React.FC<MemberFormModalProps> = ({
         last_name: last,
         name: `${first} ${last}`.trim(),
         email,
-        password: password || undefined,
+        password: undefined,
       },
       capture.photoFile,
     );
@@ -108,12 +110,13 @@ const MemberFormModal: React.FC<MemberFormModalProps> = ({
         />
       </div>
       <div className="mb-3">
-        <label className="form-label">{t("fields.phone")}</label>
-        <input
-          type="text"
-          className="form-control"
+        <label className="form-label" htmlFor="member-phone">
+          {t("fields.phone")}
+        </label>
+        <PhoneField
+          id="member-phone"
           value={formData.phone}
-          onChange={(e) => setField("phone", e.target.value)}
+          onChange={(phone) => setField("phone", phone)}
           required
         />
       </div>
@@ -126,50 +129,18 @@ const MemberFormModal: React.FC<MemberFormModalProps> = ({
           onChange={(e) => setField("email", e.target.value)}
         />
       </div>
-      <div className="mb-3">
-        <label className="form-label">{t("fields.password")}</label>
-        <input
-          type="password"
-          className="form-control"
-          autoComplete="new-password"
-          minLength={PASSWORD_MIN}
-          value={formData.password ?? ""}
-          onChange={(e) => setField("password", e.target.value)}
-        />
-        <div className="form-text">{t("fields.passwordHint", { min: PASSWORD_MIN })}</div>
+      {error && <div className="alert alert-danger py-2">{error}</div>}
+      <div className="mt-3">
+      <MemberAccessFields
+        idPrefix="modal"
+        registered={formData.dateRegistered ?? ""}
+        expiry={formData.expiry}
+        planId={formData.plan_id}
+        onRegistered={(value) => setField("dateRegistered", value)}
+        onExpiry={(value) => setField("expiry", value)}
+        onPlan={(planId) => setField("plan_id", planId)}
+      />
       </div>
-      {mode === "create" && (
-        <>
-          <div className="mb-3">
-            <label className="form-label">{t("fields.package")}</label>
-            <select
-              className="form-select"
-              value={formData.plan_id ?? ""}
-              onChange={(e) =>
-                setField("plan_id", e.target.value ? Number(e.target.value) : undefined)
-              }
-              required={packages.length > 0}
-            >
-              <option value="">{t("fields.noPlan")}</option>
-              {packages.map((pkg) => (
-                <option key={pkg.id} value={pkg.id}>
-                  {pkg.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="mb-3">
-            <label className="form-label">{t("fields.expiryDate")}</label>
-            <input
-              type="text"
-              className="form-control"
-              placeholder="DD/MM/YYYY"
-              value={formData.expiry}
-              onChange={(e) => setField("expiry", e.target.value)}
-            />
-          </div>
-        </>
-      )}
     </Modal>
   );
 };

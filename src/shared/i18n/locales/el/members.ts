@@ -11,6 +11,7 @@ const members = {
     empty: "Δεν βρέθηκαν μέλη",
     import: "Εισαγωγή Excel",
     portalQr: "QR υποδοχής",
+    signupRequests: "Αιτήσεις εγγραφής ({{count}})",
     importing: "Εισαγωγή...",
     importHint:
       "Στήλες: Όνομα, Επώνυμο, Τηλέφωνο, Ημ. εγγραφής, Ημ. έναρξης πακέτου, Ημ. λήξης πακέτου. Όποιο τηλέφωνο υπάρχει ήδη μένει ως έχει.",
@@ -40,7 +41,12 @@ const members = {
     expiry: "Λήξη",
     expiryDate: "Ημερομηνία Λήξης",
     dateRegistered: "Εγγραφή",
+    packageStart: "Έναρξη",
     dateExpired: "Λήξη πακέτου",
+    daysLeft: "Ημέρες",
+    daysUnit: "ημ.",
+    age: "Ηλικία",
+    ageUnit: "ετ.",
     dateBirth: "Γέννηση",
     territory: "Περιοχή",
     photo: "Φωτογραφία Προφίλ",
@@ -54,6 +60,12 @@ const members = {
     printNewCard: "Εκτύπωση Νέας Κάρτας",
     cancelCard: "Ακύρωση Κάρτας",
     cancelCardLost: "Ακύρωση Κάρτας (Χαμένη)",
+    signupRequest: "Αίτηση εγγραφής",
+  },
+  access: {
+    needPackage: "Διάλεξε πακέτο για να μπει η ημερομηνία λήξης.",
+    failed: "Δεν αποθηκεύτηκε.",
+    save: "Αποθήκευση",
   },
   cardLost: {
     confirmActivate:

@@ -1,0 +1,100 @@
+.km-phone {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 0.4rem;
+}
+
+.km-phone__prefix,
+.km-phone__option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid var(--km-border);
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.km-phone__prefix {
+  flex: 0 0 auto;
+  padding: 0 0.65rem;
+  border-radius: 4px;
+  line-height: 1;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--km-brand);
+    outline-offset: 2px;
+  }
+}
+
+.km-phone--staff .km-phone__prefix {
+  min-height: calc(1.5em + 0.75rem + 2px);
+  border-radius: var(--bs-border-radius, 0.375rem);
+}
+
+.km-phone--portal .km-phone__prefix {
+  padding: 0.75rem 0.7rem;
+  border-radius: 4px;
+}
+
+.km-phone__flag {
+  display: block;
+  width: 1.35rem;
+  height: 0.9rem;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+
+.km-phone__menu {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  min-width: 16rem;
+  max-height: 16rem;
+  margin: 0;
+  padding: 0.25rem;
+  overflow: auto;
+  list-style: none;
+  background: #fff;
+  border: 1px solid var(--km-border);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.km-phone__option {
+  width: 100%;
+  padding: 0.4rem 0.5rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover,
+  &.is-active {
+    background: rgba(245, 196, 0, 0.18);
+  }
+}
+
+.km-phone__name {
+  flex: 1;
+}
+
+.km-phone__dial {
+  color: var(--km-text-muted);
+}
+
+.km-phone--staff input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+
+.mp-field .km-phone--portal input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}

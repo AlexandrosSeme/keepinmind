@@ -12,15 +12,26 @@ export interface Member {
   status: MemberStatus;
   expiry: string;
   package: string;
+  /** Live or latest membership, when the member has one. */
+  membershipId?: number;
+  planId?: number;
   /** DD/MM/YYYY, the day the member joined. */
   dateRegistered?: string;
+  /** DD/MM/YYYY, the day the current package starts. */
+  packageStart?: string;
   /** DD/MM/YYYY, end of the current package. */
   dateExpired?: string;
-  /** DD/MM/YYYY. */
+  /** DD/MM/YYYY. Age in the members table is calculated from this. */
   dateBirth?: string;
   territory?: string;
   photo_url?: string;
   card_lost?: boolean;
+  notes?: string;
+}
+
+/** Portal walk-in who still has no package. Staff assigns dates from the member card. */
+export function isSignupRequest(member: Member): boolean {
+  return (member.notes ?? "").includes("Signed up from the portal") && !member.package.trim();
 }
 
 export type MemberInput = Omit<Member, "id"> & {
@@ -55,6 +66,8 @@ export function memberToInput(member: Member): MemberInput {
     status: member.status,
     expiry: member.expiry,
     package: member.package,
+    dateRegistered: member.dateRegistered ?? "",
+    plan_id: member.planId,
     photo_url: member.photo_url,
   };
 }

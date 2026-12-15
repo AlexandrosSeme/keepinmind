@@ -30,8 +30,9 @@ const AnnouncementsPage = lazy(() => import("@/features/announcements/pages/Anno
 const SettingsPage = lazy(() => import("@/features/settings/pages/SettingsPage"));
 const QRScannerPage = lazy(() => import("@/features/checkin/pages/QRScannerPage"));
 const UserQRCodePage = lazy(() => import("@/features/qr-codes/pages/UserQRCodePage"));
-const ViewQRCodePage = lazy(() => import("@/features/qr-codes/pages/ViewQRCodePage"));
-const PrintQRCodesPage = lazy(() => import("@/features/qr-codes/pages/PrintQRCodesPage"));
+// Physical member cards are paused.
+// const ViewQRCodePage = lazy(() => import("@/features/qr-codes/pages/ViewQRCodePage"));
+// const PrintQRCodesPage = lazy(() => import("@/features/qr-codes/pages/PrintQRCodesPage"));
 const PortalQrPage = lazy(() => import("@/features/qr-codes/pages/PortalQrPage"));
 const StaffPage = lazy(() => import("@/features/staff/pages/StaffPage"));
 
@@ -80,8 +81,9 @@ export const staffPages: StaffPage[] = [
   { id: "calendar", path: "calendar", icon: Calendar, element: <CalendarPage /> },
   { id: "attendance", path: "attendance", icon: ClipboardCheck, element: <AttendancePage /> },
   { id: "qr-scanner", path: "qr-scanner", icon: QrCode, element: <QRScannerPage /> },
-  { id: "view-qr", path: "view-qr", icon: Smartphone, element: <ViewQRCodePage /> },
-  { id: "print-qr-codes", path: "print-qr-codes", icon: QrCode, element: <PrintQRCodesPage /> },
+  // Physical member cards are paused. Restore these two rows when printing cards is needed.
+  // { id: "view-qr", path: "view-qr", icon: Smartphone, element: <ViewQRCodePage /> },
+  // { id: "print-qr-codes", path: "print-qr-codes", icon: QrCode, element: <PrintQRCodesPage /> },
   { id: "portal-qr", path: "portal-qr", icon: Smartphone, element: <PortalQrPage /> },
   { id: "notifications", path: "notifications", icon: Bell, element: <NotificationsPage /> },
   { id: "announcements", path: "announcements", icon: Megaphone, element: <AnnouncementsPage /> },

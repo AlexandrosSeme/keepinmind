@@ -14,6 +14,7 @@ const members: LocaleShape<typeof el> = {
     empty: "No members found",
     import: "Import Excel",
     portalQr: "Reception QR",
+    signupRequests: "Signup requests ({{count}})",
     importing: "Importing...",
     importHint:
       "Columns: first name, last name, phone, registration date, package start, package end. A phone that is already on the list is left as it is.",
@@ -43,7 +44,12 @@ const members: LocaleShape<typeof el> = {
     expiry: "Expiry",
     expiryDate: "Expiry Date",
     dateRegistered: "Registered",
+    packageStart: "Start",
     dateExpired: "Package end",
+    daysLeft: "Days",
+    daysUnit: "d",
+    age: "Age",
+    ageUnit: "y",
     dateBirth: "Birth date",
     territory: "Area",
     photo: "Profile Photo",
@@ -57,6 +63,12 @@ const members: LocaleShape<typeof el> = {
     printNewCard: "Print New Card",
     cancelCard: "Cancel Card",
     cancelCardLost: "Cancel Card (Lost)",
+    signupRequest: "Signup request",
+  },
+  access: {
+    needPackage: "Choose a package so the end date can be saved.",
+    failed: "It was not saved.",
+    save: "Save",
   },
   cardLost: {
     confirmActivate: "Are you sure you want to activate {{name}}'s card?",
