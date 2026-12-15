@@ -102,6 +102,14 @@ const qrCodes: LocaleShape<typeof el> = {
     or: "or",
     linkHelp: "Send this link to users so they can see their QR code",
   },
+  portalPoster: {
+    title: "Reception QR",
+    subtitle: "One static QR. Members scan it once to open the portal on their phone.",
+    steps:
+      "After that they sign in with their phone and stay signed in. Each visit they show the portal QR to the door scanner.",
+    print: "Print",
+    door: "The door scanner does not read this QR. It only opens the portal.",
+  },
 };
 
 export default qrCodes;

@@ -1,0 +1,123 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Modules\Attendance\Services\QrTokenService;
+use App\Modules\Members\Models\Member;
+use App\Modules\Memberships\Models\Membership;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\TestCase;
+
+final class MemberOnboardingTest extends TestCase
+{
+    use RefreshDatabase;
+
+    #[Test]
+    public function a_spreadsheet_creates_members_who_sign_in_with_their_phone(): void
+    {
+        $start = now()->subDays(10)->format('d/m/Y');
+        $end = now()->addDays(20)->format('d/m/Y');
+        $csv = implode("\n", [
+            'Όνομα;Επώνυμο;Τηλέφωνο;Ημ. εγγραφής;Ημ. έναρξης πακέτου;Ημ. λήξης πακέτου',
+            "Μαρία;Παπαδοπούλου;6971112233;01/01/2024;{$start};{$end}",
+            'Γιάννης;Νικολάου;6971112233;01/01/2024;01/01/2020;01/06/2020',
+            'Ελένη;Αλεξίου;6955551212;;;',
+        ]);
+
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->post('/api/v1/members/import', [
+                'file' => UploadedFile::fake()->createWithContent('members.csv', $csv),
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.created', 2)
+            ->assertJsonPath('data.skipped', 1);
+
+        $this->assertDatabaseHas('users', ['phone' => '6971112233']);
+        $this->assertSame(1, Membership::query()->count());
+
+        $this->app['auth']->forgetGuards();
+
+        $token = $this->postJson('/api/v1/portal/login', ['phone' => '6971112233'])
+            ->assertOk()
+            ->json('data.token');
+
+        $entry = $this->withToken($token)
+            ->getJson('/api/v1/portal/qr-token')
+            ->assertOk()
+            ->json('data.token');
+
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->postJson('/api/v1/attendance/check-in', ['code' => $entry, 'method' => 'qr'])
+            ->assertCreated();
+    }
+
+    #[Test]
+    public function an_expired_imported_package_does_not_open_the_door(): void
+    {
+        $start = now()->subYear()->format('d/m/Y');
+        $end = now()->subMonths(6)->format('d/m/Y');
+        $csv = implode("\n", [
+            'first name,last name,phone,start,end',
+            "Nikos,Pappas,6980001122,{$start},{$end}",
+        ]);
+
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->post('/api/v1/members/import', [
+                'file' => UploadedFile::fake()->createWithContent('members.csv', $csv),
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.created', 1);
+
+        $this->app['auth']->forgetGuards();
+
+        $token = $this->postJson('/api/v1/portal/login', ['phone' => '6980001122'])
+            ->assertOk()
+            ->json('data.token');
+
+        $entry = $this->withToken($token)
+            ->getJson('/api/v1/portal/qr-token')
+            ->assertOk()
+            ->json('data.token');
+
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->postJson('/api/v1/attendance/check-in', ['code' => $entry, 'method' => 'qr'])
+            ->assertStatus(422);
+    }
+
+    #[Test]
+    public function someone_missing_from_the_list_can_open_the_portal_but_not_the_door(): void
+    {
+        $this->postJson('/api/v1/portal/register', [
+            'first_name' => 'Άννα',
+            'last_name' => 'Γεωργίου',
+            'phone' => '6940007788',
+        ])->assertCreated()
+            ->assertJsonPath('data.member.first_name', 'Άννα');
+
+        $this->assertSame(0, Membership::query()->count());
+
+        $token = $this->postJson('/api/v1/portal/login', ['phone' => '6940007788'])
+            ->assertOk()
+            ->json('data.token');
+
+        $entry = $this->withToken($token)->getJson('/api/v1/portal/qr-token')->assertOk()->json('data.token');
+        $this->assertTrue(app(QrTokenService::class)->isRotatingToken($entry));
+
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->postJson('/api/v1/attendance/check-in', ['code' => $entry, 'method' => 'qr'])
+            ->assertStatus(422);
+
+        $this->postJson('/api/v1/portal/register', [
+            'first_name' => 'Άννα',
+            'last_name' => 'Γεωργίου',
+            'phone' => '6940007788',
+        ])->assertStatus(409)
+            ->assertJsonPath('code', 'already_registered');
+
+        $this->assertSame(1, Member::query()->count());
+    }
+}

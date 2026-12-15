@@ -1,4 +1,4 @@
-import { api } from "@/shared/api/httpClient";
+import { ApiError, LARAVEL_API_URL, LARAVEL_TOKEN_KEY, api } from "@/shared/api/httpClient";
 import { createCollection } from "@/shared/api/collection";
 import { logger } from "@/shared/lib/logger";
 import { withoutUndefined } from "@/shared/lib/object";
@@ -60,3 +60,40 @@ export const updateMember = (
 
 export const deleteMember = (id: number): Promise<boolean> =>
   members.remove(id);
+
+export interface MemberImportError {
+  row: number;
+  code: string;
+}
+
+export interface MemberImportResult {
+  created: number;
+  skipped: number;
+  errors: MemberImportError[];
+}
+
+/** Uploads the reception spreadsheet. Phones already on the list are skipped. */
+export async function importMembers(file: File): Promise<MemberImportResult> {
+  if (!LARAVEL_API_URL) {
+    throw new ApiError(0, "VITE_LARAVEL_API_URL is not set in .env");
+  }
+  const token = localStorage.getItem(LARAVEL_TOKEN_KEY);
+  const body = new FormData();
+  body.append("file", file);
+  const response = await fetch(`${LARAVEL_API_URL}/members/import`, {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body,
+  });
+  const payload = (await response.json().catch(() => null)) as {
+    data?: MemberImportResult;
+    message?: string;
+  } | null;
+  if (!response.ok || !payload?.data) {
+    throw new ApiError(response.status, payload?.message ?? "Import failed");
+  }
+  return payload.data;
+}

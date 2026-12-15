@@ -6,6 +6,7 @@ import {
   fetchPortalProfile,
   loadMemberSession,
   loginMemberByPhone,
+  registerWalkIn,
   type MemberSession,
 } from "../api";
 import { MemberSessionContext } from "./context";
@@ -53,6 +54,14 @@ export default function MemberSessionProvider({
     return null;
   };
 
+  const join = async (input: { firstName: string; lastName: string; phone: string }) => {
+    const { member: m, error } = await registerWalkIn(input);
+    if (error || !m) return error || i18n.t("memberPortal:errors.loginFailed");
+    setSession(loadMemberSession());
+    setMember(m);
+    return null;
+  };
+
   const logout = () => {
     clearMemberSession();
     setSession(null);
@@ -61,7 +70,7 @@ export default function MemberSessionProvider({
 
   return (
     <MemberSessionContext.Provider
-      value={{ session, member, loading, login, logout, refreshMember }}
+      value={{ session, member, loading, login, join, logout, refreshMember }}
     >
       {children}
     </MemberSessionContext.Provider>

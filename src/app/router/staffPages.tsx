@@ -32,6 +32,7 @@ const QRScannerPage = lazy(() => import("@/features/checkin/pages/QRScannerPage"
 const UserQRCodePage = lazy(() => import("@/features/qr-codes/pages/UserQRCodePage"));
 const ViewQRCodePage = lazy(() => import("@/features/qr-codes/pages/ViewQRCodePage"));
 const PrintQRCodesPage = lazy(() => import("@/features/qr-codes/pages/PrintQRCodesPage"));
+const PortalQrPage = lazy(() => import("@/features/qr-codes/pages/PortalQrPage"));
 const StaffPage = lazy(() => import("@/features/staff/pages/StaffPage"));
 
 export type StaffNavId =
@@ -43,6 +44,7 @@ export type StaffNavId =
   | "qr-scanner"
   | "view-qr"
   | "print-qr-codes"
+  | "portal-qr"
   | "notifications"
   | "announcements"
   | "settings"
@@ -80,6 +82,7 @@ export const staffPages: StaffPage[] = [
   { id: "qr-scanner", path: "qr-scanner", icon: QrCode, element: <QRScannerPage /> },
   { id: "view-qr", path: "view-qr", icon: Smartphone, element: <ViewQRCodePage /> },
   { id: "print-qr-codes", path: "print-qr-codes", icon: QrCode, element: <PrintQRCodesPage /> },
+  { id: "portal-qr", path: "portal-qr", icon: Smartphone, element: <PortalQrPage /> },
   { id: "notifications", path: "notifications", icon: Bell, element: <NotificationsPage /> },
   { id: "announcements", path: "announcements", icon: Megaphone, element: <AnnouncementsPage /> },
   {

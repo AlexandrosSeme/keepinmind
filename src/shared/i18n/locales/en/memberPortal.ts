@@ -15,7 +15,9 @@ const memberPortal: LocaleShape<typeof el> = {
     invalidPhone: "Enter a valid phone number",
     dbUnavailable: "The database connection is not available",
     lookupFailed: "Member lookup failed",
-    notFound: "No member found with this phone. Please talk to reception.",
+    notFound: "No member found with this phone. If you are not on the list, tap “I’m not on the list”.",
+    alreadyOnList: "This phone is already on the list. Sign in with it.",
+    nameRequired: "Enter your first and last name",
     otpRequired: "An SMS code is required to sign in. Please talk to reception.",
     phoneDisabled: "Phone sign-in is turned off. Please talk to reception.",
     loginError: "Error while signing in",
@@ -26,7 +28,13 @@ const memberPortal: LocaleShape<typeof el> = {
     phone: "Phone",
     submitting: "Signing in...",
     submit: "Sign in",
-    help: "Trouble signing in? Stop by reception.",
+    notOnList: "I’m not on the list",
+    back: "I’m already on the list",
+    firstName: "First name",
+    lastName: "Last name",
+    joinSubmit: "Register",
+    joinSubmitting: "Registering...",
+    help: "Scan the reception QR the first time. After that, sign in with your phone.",
   },
   install: {
     button: "Install",
@@ -51,6 +59,8 @@ const memberPortal: LocaleShape<typeof el> = {
     expiry: "Expiry",
     package: "Package",
     noPackage: "Not set",
+    noPackageNote:
+      "Your account is open. The door opens once reception adds a package to your profile.",
     debts: "Outstanding balance",
     debtsHint: "Stop by reception to settle up.",
     latestAnnouncement: "Latest announcement",
@@ -102,6 +112,8 @@ const memberPortal: LocaleShape<typeof el> = {
     unavailable: "The QR could not load. Check the connection and try again.",
     retry: "Try again",
     cardLost: "Your card has been cancelled. Stop by reception for a new card.",
+    noPackage:
+      "You don’t have an active package, so the door stays closed. The entry QR appears here once reception adds the dates.",
   },
   profile: {
     title: "Profile",

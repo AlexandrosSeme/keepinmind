@@ -67,6 +67,7 @@ Route::prefix('v1')->name('api.')->group(function (): void {
 
     Route::middleware('throttle:auth')->group(function (): void {
         Route::post('/portal/login', [PortalAuthController::class, 'login'])->name('portal.login');
+        Route::post('/portal/register', [PortalAuthController::class, 'register'])->name('portal.register');
         Route::post('/portal/login/email', [PortalAuthController::class, 'loginEmail'])->name('portal.login.email');
 
         // Phone sign-in: request a 6-digit SMS code, then verify it.
@@ -142,8 +143,10 @@ Route::prefix('v1')->name('api.')->group(function (): void {
             Route::get('/members', [MemberController::class, 'index'])->name('members.index');
             Route::get('/members/{member}', [MemberController::class, 'show'])->name('members.show');
         });
-        Route::middleware('permission:members.create')
-            ->post('/members', [MemberController::class, 'store'])->name('members.store');
+        Route::middleware('permission:members.create')->group(function (): void {
+            Route::post('/members/import', [MemberController::class, 'import'])->name('members.import');
+            Route::post('/members', [MemberController::class, 'store'])->name('members.store');
+        });
         Route::middleware('permission:members.update')
             ->put('/members/{member}', [MemberController::class, 'update'])->name('members.update');
         Route::middleware('permission:members.delete')

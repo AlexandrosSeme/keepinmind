@@ -58,6 +58,19 @@ final class PortalAuthService
     }
 
     /**
+     * Opens a portal session for a member who just signed up at the door.
+     * Skips the SMS check: walk-in signup does not send a message.
+     *
+     * @return array{member: Member, user: User, token: string, expires_at: ?string, token_model: \Laravel\Sanctum\PersonalAccessToken}
+     *
+     * @throws PortalLoginException
+     */
+    public function startSession(Member $member): array
+    {
+        return $this->issueForMember($member, 'member-portal-phone');
+    }
+
+    /**
      * @return array{member: Member, user: User, token: string, expires_at: ?string, token_model: \Laravel\Sanctum\PersonalAccessToken}
      *
      * @throws PortalLoginException

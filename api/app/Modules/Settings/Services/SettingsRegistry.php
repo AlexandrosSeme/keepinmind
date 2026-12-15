@@ -47,7 +47,7 @@ final class SettingsRegistry
             'attendance.max_concurrent_visits' => ['type' => self::TYPE_INT, 'default' => 100, 'group' => 'attendance', 'label' => 'Max concurrent visits', 'validation' => ['required', 'integer', 'min:1', 'max:10000']],
 
             'portal.auth_methods' => ['type' => self::TYPE_STRING, 'default' => 'both', 'group' => 'portal', 'label' => 'Portal sign-in methods', 'validation' => ['required', 'string', 'in:phone,email,both']],
-            'portal.phone_otp' => ['type' => self::TYPE_BOOL, 'default' => true, 'group' => 'portal', 'label' => 'Require an SMS code for phone sign-in', 'validation' => ['boolean']],
+            'portal.phone_otp' => ['type' => self::TYPE_BOOL, 'default' => false, 'group' => 'portal', 'label' => 'Require an SMS code for phone sign-in', 'validation' => ['boolean']],
 
             'classes.cancel_min_hours' => ['type' => self::TYPE_INT, 'default' => 2, 'group' => 'classes', 'label' => 'Booking cancel cutoff (hours)', 'validation' => ['required', 'integer', 'min:0', 'max:48']],
             'classes.require_membership' => ['type' => self::TYPE_BOOL, 'default' => true, 'group' => 'classes', 'label' => 'Require active membership to book', 'validation' => ['boolean']],

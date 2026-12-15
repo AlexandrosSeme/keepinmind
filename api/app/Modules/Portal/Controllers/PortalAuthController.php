@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace App\Modules\Portal\Controllers;
 
+use App\Core\Domain\Exceptions\DomainRuleViolationException;
 use App\Core\Shared\Http\Controllers\Controller;
 use App\Modules\Identity\Models\User;
 use App\Modules\Members\Models\Member;
+use App\Modules\Members\Services\MemberService;
 use App\Modules\Portal\Requests\PortalCredentialsRequest;
 use App\Modules\Portal\Requests\PortalEmailLoginRequest;
 use App\Modules\Portal\Requests\PortalForgotPasswordRequest;
 use App\Modules\Portal\Requests\PortalLoginRequest;
 use App\Modules\Portal\Requests\PortalOtpRequestRequest;
 use App\Modules\Portal\Requests\PortalOtpVerifyRequest;
+use App\Modules\Portal\Requests\PortalRegisterRequest;
 use App\Modules\Portal\Requests\PortalResetPasswordRequest;
 use App\Modules\Portal\Resources\PortalMemberResource;
 use App\Modules\Portal\Services\PortalAuthService;
@@ -27,6 +30,7 @@ class PortalAuthController extends Controller
         private readonly PortalAuthService $auth,
         private readonly PortalService $portal,
         private readonly PortalOtpService $otp,
+        private readonly MemberService $members,
     ) {}
 
     /**
@@ -35,6 +39,31 @@ class PortalAuthController extends Controller
      *
      * @throws \App\Modules\Portal\Exceptions\PortalLoginException
      */
+    /**
+     * Door signup for a person who is not on the imported list. No SMS and
+     * no package: the portal opens, the scanner still refuses entry.
+     */
+    public function register(PortalRegisterRequest $request): JsonResponse
+    {
+        try {
+            $member = $this->members->registerWalkIn(
+                $request->string('first_name')->toString(),
+                $request->string('last_name')->toString(),
+                $request->string('phone')->toString(),
+            );
+        } catch (DomainRuleViolationException $exception) {
+            return response()->json([
+                'message' => $exception->getMessage(),
+                'code' => 'already_registered',
+            ], 409);
+        }
+
+        $result = $this->auth->startSession($member);
+        $this->auth->registerDevice($result['member'], $request->input('device_id'), $request, (int) $result['token_model']->id);
+
+        return response()->json(['data' => $this->loginPayload($result)], 201);
+    }
+
     public function login(PortalLoginRequest $request): JsonResponse
     {
         $result = $this->auth->login($request->string('phone')->toString());

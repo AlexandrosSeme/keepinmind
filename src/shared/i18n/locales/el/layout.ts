@@ -12,6 +12,7 @@ const layout = {
     "qr-scanner": "Σάρωση QR Code",
     "view-qr": "Προβολή QR Code",
     "print-qr-codes": "Κάρτες",
+    "portal-qr": "QR υποδοχής",
     notifications: "Ειδοποιήσεις",
     announcements: "Ανακοινώσεις",
     settings: "Ρυθμίσεις",

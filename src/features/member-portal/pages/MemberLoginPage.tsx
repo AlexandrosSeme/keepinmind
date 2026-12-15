@@ -8,8 +8,11 @@ import "../styles/memberPortal.scss";
 
 const MemberLogin: React.FC = () => {
   const { t } = useTranslation("memberPortal");
-  const { session, login, loading } = useMemberSession();
+  const { session, login, join, loading } = useMemberSession();
   const [phone, setPhone] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [joining, setJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -26,6 +29,15 @@ const MemberLogin: React.FC = () => {
     if (err) setError(err);
   };
 
+  const handleJoin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    const err = await join({ firstName, lastName, phone });
+    setSubmitting(false);
+    if (err) setError(err);
+  };
+
   return (
     <div className="mp-login">
       <div className="mp-login-card">
@@ -38,29 +50,78 @@ const MemberLogin: React.FC = () => {
           <p className="mp-page-sub mb-0">{t("login.subtitle")}</p>
         </div>
 
-        <form onSubmit={handleSubmit}>
-          {error && <div className="mp-error">{error}</div>}
-          <div className="mp-field">
-            <label htmlFor="member-phone">{t("login.phone")}</label>
-            <input
-              id="member-phone"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              placeholder="69xxxxxxxx"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              required
-            />
-          </div>
-          <button
-            type="submit"
-            className="mp-btn mp-btn-primary"
-            disabled={submitting}
-          >
-            {submitting ? t("login.submitting") : t("login.submit")}
-          </button>
-        </form>
+        {joining ? (
+          <form onSubmit={handleJoin}>
+            {error && <div className="mp-error">{error}</div>}
+            <div className="mp-field">
+              <label htmlFor="member-first-name">{t("login.firstName")}</label>
+              <input
+                id="member-first-name"
+                autoComplete="given-name"
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+                required
+              />
+            </div>
+            <div className="mp-field">
+              <label htmlFor="member-last-name">{t("login.lastName")}</label>
+              <input
+                id="member-last-name"
+                autoComplete="family-name"
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+                required
+              />
+            </div>
+            <div className="mp-field">
+              <label htmlFor="member-phone">{t("login.phone")}</label>
+              <input
+                id="member-phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                placeholder="69xxxxxxxx"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                required
+              />
+            </div>
+            <button type="submit" className="mp-btn mp-btn-primary" disabled={submitting}>
+              {submitting ? t("login.joinSubmitting") : t("login.joinSubmit")}
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={handleSubmit}>
+            {error && <div className="mp-error">{error}</div>}
+            <div className="mp-field">
+              <label htmlFor="member-phone">{t("login.phone")}</label>
+              <input
+                id="member-phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                placeholder="69xxxxxxxx"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                required
+              />
+            </div>
+            <button type="submit" className="mp-btn mp-btn-primary" disabled={submitting}>
+              {submitting ? t("login.submitting") : t("login.submit")}
+            </button>
+          </form>
+        )}
+
+        <button
+          type="button"
+          className="mp-btn mp-btn-ghost mt-3"
+          onClick={() => {
+            setJoining((value) => !value);
+            setError(null);
+          }}
+        >
+          {joining ? t("login.back") : t("login.notOnList")}
+        </button>
 
         <p className="text-muted text-center mt-3 mb-0 mp-text-xs">
           {t("login.help")}

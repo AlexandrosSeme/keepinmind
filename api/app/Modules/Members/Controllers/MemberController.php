@@ -9,9 +9,11 @@ use App\Core\Shared\Http\Controllers\Controller;
 use App\Core\Shared\Http\QueryParameters;
 use App\Modules\Members\DTOs\MemberData;
 use App\Modules\Members\Models\Member;
+use App\Modules\Members\Requests\ImportMembersRequest;
 use App\Modules\Members\Requests\StoreMemberRequest;
 use App\Modules\Members\Requests\UpdateMemberRequest;
 use App\Modules\Members\Resources\MemberResource;
+use App\Modules\Members\Services\MemberImportService;
 use App\Modules\Members\Services\MemberService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,6 +23,7 @@ class MemberController extends Controller
 {
     public function __construct(
         private readonly MemberService $members,
+        private readonly MemberImportService $imports,
         private readonly AuditTrail $audit,
     ) {}
 
@@ -29,6 +32,25 @@ class MemberController extends Controller
         $params = QueryParameters::fromRequest($request, 'created_at', ['status', 'membership', 'visited_this_week', 'unpaid']);
 
         return MemberResource::collection($this->members->paginate($params));
+    }
+
+    public function import(ImportMembersRequest $request): JsonResponse
+    {
+        $file = $request->file('file');
+
+        if ($file === null) {
+            return $this->message('Choose a spreadsheet to import.', 422);
+        }
+
+        $result = $this->imports->import(
+            (string) $file->getRealPath(),
+            (int) $request->user()->id,
+            $file->getClientOriginalExtension() ?: 'csv',
+        );
+
+        $this->audit->record('member.imported', Member::class, null, $result, $request);
+
+        return response()->json(['data' => $result]);
     }
 
     public function store(StoreMemberRequest $request): JsonResponse

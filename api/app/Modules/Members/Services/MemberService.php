@@ -13,6 +13,7 @@ use App\Modules\Members\Events\MemberRegistered;
 use App\Modules\Members\Models\Enums\CardStatus;
 use App\Modules\Members\Models\Member;
 use App\Modules\Members\Repositories\Contracts\MemberRepositoryContract;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -47,13 +48,13 @@ class MemberService
         return $this->members->findByCode($code);
     }
 
-    public function create(MemberData $data, int $createdBy): Member
+    public function create(MemberData $data, ?int $createdBy, bool $notify = true): Member
     {
         if ($data->cardNumber !== null && $this->members->cardNumberInUse($data->cardNumber)) {
             throw DomainRuleViolationException::because('This card number is already assigned to another member.');
         }
 
-        $member = DB::transaction(function () use ($data, $createdBy): Member {
+        $member = DB::transaction(function () use ($data, $createdBy, $notify): Member {
             $user = $this->createUser($data);
 
             $member = $this->members->create([
@@ -73,12 +74,34 @@ class MemberService
                 'created_by' => $createdBy,
             ]);
 
-            MemberRegistered::dispatch($member);
+            if ($notify) {
+                MemberRegistered::dispatch($member);
+            }
 
             return $member;
         });
 
         return $member->loadMissing(['user', 'currentMembership.plan']);
+    }
+
+    /**
+     * Someone at the door who is not on the imported list. No package, no
+     * SMS and no email — they can open the portal, and the door stays shut
+     * until reception assigns dates.
+     */
+    public function registerWalkIn(string $firstName, string $lastName, string $phone): Member
+    {
+        if ($this->members->findByPhone($phone) !== null) {
+            throw DomainRuleViolationException::because('This phone number is already on the member list. Sign in with it.');
+        }
+
+        return $this->create(new MemberData(
+            firstName: trim($firstName),
+            lastName: trim($lastName),
+            phone: trim($phone),
+            joinedAt: CarbonImmutable::today(),
+            notes: 'Signed up from the portal. No package yet.',
+        ), null, false);
     }
 
     public function update(Member $member, MemberData $data): Member

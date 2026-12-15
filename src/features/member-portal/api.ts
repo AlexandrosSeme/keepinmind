@@ -17,13 +17,13 @@ export interface MemberSession {
 }
 
 export function loadPortalToken(): string | null {
-  return sessionStorage.getItem(PORTAL_TOKEN_KEY);
+  return localStorage.getItem(PORTAL_TOKEN_KEY);
 }
 
 export function loadMemberSession(): MemberSession | null {
   if (!loadPortalToken()) return null;
   try {
-    const raw = sessionStorage.getItem(SESSION_KEY);
+    const raw = localStorage.getItem(SESSION_KEY);
     if (!raw) return null;
     return JSON.parse(raw) as MemberSession;
   } catch {
@@ -32,16 +32,16 @@ export function loadMemberSession(): MemberSession | null {
 }
 
 export function saveMemberSession(session: MemberSession): void {
-  sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  localStorage.setItem(SESSION_KEY, JSON.stringify(session));
 }
 
 export function clearMemberSession(): void {
-  sessionStorage.removeItem(SESSION_KEY);
-  sessionStorage.removeItem(PORTAL_TOKEN_KEY);
+  localStorage.removeItem(SESSION_KEY);
+  localStorage.removeItem(PORTAL_TOKEN_KEY);
 }
 
 function savePortalToken(token: string): void {
-  sessionStorage.setItem(PORTAL_TOKEN_KEY, token);
+  localStorage.setItem(PORTAL_TOKEN_KEY, token);
 }
 
 interface PortalMembership {
@@ -353,6 +353,62 @@ export async function loginMemberByPhone(
         return { member: null, error: i18n.t("memberPortal:errors.notFound") };
       }
       return { member: null, error: i18n.t("memberPortal:errors.dbUnavailable") };
+    }
+    return { member: null, error: i18n.t("memberPortal:errors.loginError") };
+  }
+}
+
+export interface WalkInInput {
+  firstName: string;
+  lastName: string;
+  phone: string;
+}
+
+/** Opens a portal account for someone who is not on the imported list. */
+export async function registerWalkIn(
+  input: WalkInInput,
+): Promise<{ member: Member | null; error: string | null }> {
+  const phone = normalizePhone(input.phone);
+  if (phone.length < 10) {
+    return { member: null, error: i18n.t("memberPortal:errors.invalidPhone") };
+  }
+  if (!input.firstName.trim() || !input.lastName.trim()) {
+    return { member: null, error: i18n.t("memberPortal:errors.nameRequired") };
+  }
+
+  try {
+    const payload = await portalCall<{
+      data?: { token?: string; member?: PortalMemberPayload };
+    }>("/portal/register", {
+      method: "POST",
+      body: {
+        first_name: input.firstName.trim(),
+        last_name: input.lastName.trim(),
+        phone: input.phone.trim(),
+      },
+    });
+
+    const token = payload.data?.token;
+    const raw = payload.data?.member;
+    if (!token || !raw?.id) {
+      return { member: null, error: i18n.t("memberPortal:errors.loginFailed") };
+    }
+
+    const member = portalMemberToMember(raw, phone);
+    savePortalToken(token);
+    saveMemberSession({
+      memberId: member.id,
+      name: member.name,
+      phone: member.phone,
+      loggedInAt: new Date().toISOString(),
+    });
+    return { member, error: null };
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 409) {
+      return { member: null, error: i18n.t("memberPortal:errors.alreadyOnList") };
+    }
+    if (error instanceof ApiError && error.status === 422) {
+      return { member: null, error: i18n.t("memberPortal:errors.invalidPhone") };
     }
     return { member: null, error: i18n.t("memberPortal:errors.loginError") };
   }

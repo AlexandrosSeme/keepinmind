@@ -12,13 +12,18 @@ const REFRESH_LEAD_SECONDS = 15;
 const MemberQRPage: React.FC = () => {
   const { t } = useTranslation("memberPortal");
   const { member } = useMemberSession();
+  const canEnter = member?.status === "active" || member?.status === "expiring_soon";
   const [token, setToken] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!member) return undefined;
+    if (!member || !canEnter) {
+      setLoading(false);
+      setToken(null);
+      return undefined;
+    }
 
     let stopped = false;
     let inFlight = false;
@@ -68,7 +73,7 @@ const MemberQRPage: React.FC = () => {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [member, t]);
+  }, [member, canEnter, t]);
 
   if (!member) return null;
 
@@ -76,6 +81,13 @@ const MemberQRPage: React.FC = () => {
     <div>
       <h1 className="mp-page-title">{t("qr.title")}</h1>
       <p className="mp-page-sub">{t("qr.subtitle")}</p>
+      {!canEnter && (
+        <div className="mp-card mp-card--danger mt-3">
+          <p className="mb-0 text-muted mp-text-sm">{t("qr.noPackage")}</p>
+        </div>
+      )}
+
+      {canEnter && (
       <div className="mp-qr-wrap">
         {loading && !token ? (
           <p className="text-muted mb-0">{t("qr.loading")}</p>
@@ -93,8 +105,9 @@ const MemberQRPage: React.FC = () => {
           </div>
         </div>
       </div>
+      )}
 
-      {error && (
+      {canEnter && error && (
         <div className="mp-card mp-card--danger mt-3">
           <p className="mb-2 text-muted mp-text-sm">{error}</p>
           <button

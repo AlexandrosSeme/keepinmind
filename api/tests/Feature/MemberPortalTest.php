@@ -114,6 +114,8 @@ final class MemberPortalTest extends TestCase
     #[Test]
     public function a_bare_phone_login_is_rejected_when_sms_is_configured(): void
     {
+        $this->app->make(\App\Modules\Settings\Services\SettingsService::class)->update(['portal.phone_otp' => true]);
+
         $this->postJson('/api/v1/portal/login', ['phone' => '6971234567'])
             ->assertStatus(401)
             ->assertJsonPath('code', 'portal_login_failed');

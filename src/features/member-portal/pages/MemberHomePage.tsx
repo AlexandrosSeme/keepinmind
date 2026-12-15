@@ -76,6 +76,12 @@ const MemberHome: React.FC = () => {
         </div>
       </div>
 
+      {member.status === "expired" && (
+        <div className="mp-card mp-card--danger mb-3">
+          <p className="mb-0 text-muted mp-text-sm">{t("home.noPackageNote")}</p>
+        </div>
+      )}
+
       <div className="mp-card">
         <div className="mp-card-title">{t("home.package")}</div>
         <div className="fw-semibold">
@@ -159,10 +165,12 @@ const MemberHome: React.FC = () => {
             <Calendar size={16} />
             {t("home.schedule")}
           </Link>
-          <Link to="/member/app/qr" className="mp-btn mp-btn-ghost">
-            <QrCode size={16} />
-            {t("home.entryQr")}
-          </Link>
+          {member.status !== "expired" && (
+            <Link to="/member/app/qr" className="mp-btn mp-btn-ghost">
+              <QrCode size={16} />
+              {t("home.entryQr")}
+            </Link>
+          )}
         </div>
       </div>
     </div>

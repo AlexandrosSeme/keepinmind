@@ -12,6 +12,21 @@ const members: LocaleShape<typeof el> = {
     addTitle: "Add New Member",
     editTitle: "Edit Member",
     empty: "No members found",
+    import: "Import Excel",
+    portalQr: "Reception QR",
+    importing: "Importing...",
+    importHint:
+      "Columns: first name, last name, phone, registration date, package start, package end. A phone that is already on the list is left as it is.",
+    importDone:
+      "Added {{created}}. Already on the list: {{skipped}}. Rows with a problem: {{errors}}.",
+    importErrorRow: "Row {{row}}: {{reason}}",
+    importFailed: "Import failed",
+    importReasons: {
+      missing_name: "missing first or last name",
+      missing_phone: "missing a valid phone",
+      bad_date: "invalid package date",
+      too_many_rows: "the file is over the limit",
+    },
   },
   confirmDelete: "Are you sure you want to delete this member?",
   fields: {

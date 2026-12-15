@@ -15,6 +15,7 @@ const layout: LocaleShape<typeof el> = {
     "qr-scanner": "Scan QR Code",
     "view-qr": "View QR Code",
     "print-qr-codes": "Cards",
+    "portal-qr": "Reception QR",
     notifications: "Notifications",
     announcements: "Announcements",
     settings: "Settings",
