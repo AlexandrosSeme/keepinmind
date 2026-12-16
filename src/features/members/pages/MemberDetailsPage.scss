@@ -566,12 +566,26 @@
   table-layout: fixed;
 }
 
-.km-member__log-when { width: 9.2rem; }
-.km-member__log-method { width: 8.4rem; }
-.km-member__log-status { width: 7.6rem; }
+.km-member__log-when { width: 8.8rem; }
+.km-member__log-method { width: 6.6rem; }
+.km-member__log-status { width: 6.4rem; }
 
 .km-member__logs .km-badge {
   max-width: none;
+  gap: 0.2rem;
+  padding: 0.04rem 0.38rem;
+  font-size: 0.66rem;
+  line-height: 1.2;
+}
+
+.km-member__logs .km-badge__dot {
+  width: 5px;
+  height: 5px;
+}
+
+.km-member__logs .km-badge__icon svg {
+  width: 10px;
+  height: 10px;
 }
 
 .km-member__log-time {
@@ -586,9 +600,45 @@
   white-space: nowrap;
 }
 
-.km-member__logs-pages {
-  padding: 0.25rem 0.65rem;
+.km-member__logs-pages.km-pagination {
+  gap: 0.35rem;
+  padding: 0.28rem 0.6rem;
   margin-top: auto;
+  flex-wrap: nowrap;
+
+  .km-pagination__info,
+  .km-pagination__size {
+    font-size: 0.7rem;
+    white-space: nowrap;
+  }
+
+  .km-pagination__btn {
+    min-width: 22px;
+    height: 22px;
+    padding: 0 0.2rem;
+    border-radius: 6px;
+    font-size: 0.7rem;
+
+    svg {
+      width: 13px;
+      height: 13px;
+    }
+  }
+
+  .km-pagination__size {
+    gap: 0.25rem;
+  }
+
+  .km-pagination__size .km-select {
+    width: 3.25rem;
+  }
+
+  .km-select__button.is-sm {
+    min-height: 22px;
+    height: 22px;
+    padding: 0 0.3rem;
+    font-size: 0.7rem;
+  }
 }
 
 .km-member__stats {

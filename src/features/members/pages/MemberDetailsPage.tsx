@@ -458,8 +458,6 @@ const MemberDetailsPage: React.FC = () => {
       <div className="km-member__grid">
         <MemberEntranceLogs
           logs={attendance.entranceLogs}
-          refreshing={attendance.refreshing}
-          onRefresh={() => attendance.reload(true)}
         />
         <MemberAttendanceChart
           stats={attendance.stats}

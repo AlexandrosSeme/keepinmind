@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { flexRender } from "@tanstack/react-table";
-import { LogIn, QrCode, RefreshCw } from "lucide-react";
+import { LogIn, QrCode } from "lucide-react";
 import { Pagination, PanelCard, SortableHeader, StatusBadge, ariaSort } from "@/shared/ui";
 import {
   byNumber,
@@ -17,14 +17,10 @@ const PAGE_SIZES = [10, 20, 50];
 
 interface MemberEntranceLogsProps {
   logs: EntranceLog[];
-  refreshing: boolean;
-  onRefresh: () => void;
 }
 
 const MemberEntranceLogs: React.FC<MemberEntranceLogsProps> = ({
-  logs,
-  refreshing,
-  onRefresh,
+  logs
 }) => {
   const { t } = useTranslation(["members", "common"]);
 
@@ -51,9 +47,9 @@ const MemberEntranceLogs: React.FC<MemberEntranceLogsProps> = ({
         sortFn: byText<EntranceLog>((log) => log.entranceType),
         cell: ({ row }) =>
           row.original.entranceType === "qr_scan" ? (
-            <StatusBadge status="qr_scan" icon={<QrCode size={12} />} showDot={false} />
+            <StatusBadge status="qr_scan" icon={<QrCode size={10} />} showDot={false} />
           ) : (
-            <StatusBadge status="manual" icon={<LogIn size={12} />} showDot={false} />
+            <StatusBadge status="manual" icon={<LogIn size={10} />} showDot={false} />
           ),
       },
       {
@@ -87,22 +83,6 @@ const MemberEntranceLogs: React.FC<MemberEntranceLogsProps> = ({
   return (
     <PanelCard
       title={t("attendance.title")}
-      badge={
-        logs.length > 0 && (
-          <StatusBadge tone="brand" label={logs.length} showDot={false} />
-        )
-      }
-      action={
-        <button
-          type="button"
-          className="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1"
-          onClick={onRefresh}
-          disabled={refreshing}
-        >
-          <RefreshCw size={14} className={refreshing ? "km-spin" : undefined} />
-          {refreshing ? "..." : t("common:actions.refresh")}
-        </button>
-      }
       className="km-member__panel km-table-card"
       bodyClassName="p-0"
     >
