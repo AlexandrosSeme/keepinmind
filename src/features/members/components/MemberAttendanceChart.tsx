@@ -63,6 +63,7 @@ const MemberAttendanceChart: React.FC<MemberAttendanceChartProps> = ({
 
   const options: ChartOptions<"bar"> = {
     responsive: true,
+    maintainAspectRatio: false,
     layout: { padding: { left: 4, right: 4, top: 16 } },
     plugins: {
       legend: { display: false },
@@ -113,7 +114,7 @@ const MemberAttendanceChart: React.FC<MemberAttendanceChartProps> = ({
         ))}
       </div>
 
-      <div style={{ height: 210 }}>
+      <div className="km-member__chart">
         <Bar data={chartData} options={options} plugins={[barValueLabels]} />
       </div>
     </PanelCard>

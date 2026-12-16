@@ -80,6 +80,9 @@ const members = {
   },
   details: {
     title: "Στοιχεία Μέλους",
+    profile: "Στοιχεία",
+    changePhoto: "Αλλαγή",
+    subscription: "Συνδρομή",
     backToList: "Επιστροφή στη Λίστα",
     errors: {
       noId: "Δεν βρέθηκε ID μέλους",

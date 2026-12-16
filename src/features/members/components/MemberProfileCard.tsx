@@ -1,104 +1,143 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { User, UserPlus } from "lucide-react";
+import { Camera, ImagePlus, Trash2, User, UserPlus } from "lucide-react";
 import { StatusBadge } from "@/shared/ui";
 import { ageInYears, daysUntil } from "@/shared/lib/date";
-import { nationalPhone } from "@/shared/lib/phone";
-import { surnameFirst } from "@/shared/lib/personName";
-import { stripAccents } from "@/shared/lib/text";
-import { useMemberPhoto } from "../hooks/useMemberPhoto";
 import { isSignupRequest, type Member } from "../types";
 
 interface MemberProfileCardProps {
   member: Member;
-  yearAttendance: number;
-  onPhotoClick: () => void;
+  /** Name shown in the heading. Updates as the fields are typed. */
+  displayName: string;
+  photoSrc: string | null;
+  packageLabel: string;
+  /** DD/MM/YYYY. Drives the expiry tile and the days count. */
+  expiryText: string;
+  /** DD/MM/YYYY. Drives the age tile while the birth field is edited. */
+  birthText: string;
+  onViewPhoto: () => void;
+  onTakePhoto: () => void;
+  onPickPhoto: () => void;
+  onRemovePhoto: () => void;
+}
+
+type Tone = "ok" | "soon" | "bad";
+
+function daysTone(days: number | null): Tone | undefined {
+  if (days == null) return undefined;
+  if (days < 0) return "bad";
+  if (days <= 3) return "soon";
+  return "ok";
 }
 
 const MemberProfileCard: React.FC<MemberProfileCardProps> = ({
   member,
-  yearAttendance,
-  onPhotoClick,
+  displayName,
+  photoSrc,
+  packageLabel,
+  expiryText,
+  birthText,
+  onViewPhoto,
+  onTakePhoto,
+  onPickPhoto,
+  onRemovePhoto,
 }) => {
-  const { t } = useTranslation("members");
-  const photoSrc = useMemberPhoto(member.photo_url ? member.id : undefined);
-  const age = ageInYears(member.dateBirth);
-  const days = daysUntil(member.expiry);
-  const daysTone =
-    days == null ? undefined : days <= 0 ? "text-danger" : days <= 14 ? "text-warning" : undefined;
-  const fields: { label: string; value: React.ReactNode; wide?: boolean }[] = [
-    { label: t("fields.phone"), value: nationalPhone(member.phone) || "—" },
+  const { t } = useTranslation(["members", "common"]);
+  const age = ageInYears(birthText);
+  const days = daysUntil(expiryText);
+  const tone = daysTone(days);
+
+  const stats: { label: string; value: React.ReactNode; tone?: Tone }[] = [
     {
-      label: t("fields.email"),
-      value: member.email ? stripAccents(member.email) : "—",
-      wide: true,
+      label: t("fields.daysLeft"),
+      value: days == null ? "—" : `${days} ${t("fields.daysUnit")}`,
+      tone,
     },
+    { label: t("fields.package"), value: packageLabel },
+    { label: t("fields.expiry"), value: expiryText || "—" },
     {
       label: t("fields.age"),
       value: age == null ? "—" : `${age} ${t("fields.ageUnit")}`,
     },
-    {
-      label: t("fields.daysLeft"),
-      value: days == null ? "—" : <span className={daysTone}>{`${days} ${t("fields.daysUnit")}`}</span>,
-    },
-    { label: t("fields.dateRegistered"), value: member.dateRegistered || "—" },
-    { label: t("fields.packageStart"), value: member.packageStart || "—" },
-    {
-      label: t("fields.package"),
-      value: member.package ? stripAccents(member.package) : t("fields.notSet"),
-    },
-    { label: t("fields.expiry"), value: member.expiry || "—" },
-    { label: t("fields.yearAttendance"), value: yearAttendance },
   ];
 
   return (
-    <div className="card border-0 shadow-sm">
-      <div className="card-body p-3">
-        <div className="km-member__profile">
-          {photoSrc ? (
-            <img
-              src={photoSrc}
-              alt={stripAccents(surnameFirst(member.name))}
-              className="km-member__photo"
-              onClick={onPhotoClick}
-            />
-          ) : (
-            <div className="km-member__photo-fallback">
-              <User size={36} />
-            </div>
-          )}
-
-          <div className="flex-grow-1 min-w-0">
-            <h3 className="km-member__name">{stripAccents(surnameFirst(member.name))}</h3>
-            <div className="mb-2">
-              <StatusBadge status={member.status} />
-              {isSignupRequest(member) && (
-                <span
-                  className="ms-2 text-warning"
-                  title={t("actions.signupRequest")}
-                  aria-label={t("actions.signupRequest")}
-                >
-                  <UserPlus size={16} />
-                </span>
-              )}
-              {/* Physical cards are paused.
-              {member.card_lost && (
-                <span className="ms-2">
-                  <StatusBadge status="card_lost" />
-                </span>
-              )}
-              */}
-            </div>
-            <div className="km-member__meta">
-              {fields.map((field) => (
-                <div key={field.label} className={field.wide ? "km-member__field--wide" : undefined}>
-                  <div className="km-member__field-label">{field.label}</div>
-                  <div className="km-member__field-value">{field.value}</div>
-                </div>
-              ))}
-            </div>
+    <div className="km-member__profile">
+      <div className="km-member__identity">
+        <div className="km-member__avatar">
+          <button
+            type="button"
+            className="km-member__avatar-open"
+            onClick={onViewPhoto}
+            disabled={!photoSrc}
+            aria-label={t("fields.photo")}
+          >
+            {photoSrc ? (
+              <img src={photoSrc} alt="" className="km-member__photo" />
+            ) : (
+              <span className="km-member__photo-fallback">
+                <User size={28} />
+              </span>
+            )}
+          </button>
+          <div className="km-member__avatar-tools">
+            <button
+              type="button"
+              className="km-member__avatar-tool"
+              onClick={onTakePhoto}
+              aria-label={t("common:photo.take")}
+              title={t("common:photo.take")}
+            >
+              <Camera size={14} />
+            </button>
+            <button
+              type="button"
+              className="km-member__avatar-tool"
+              onClick={onPickPhoto}
+              aria-label={t("common:photo.chooseFile")}
+              title={t("common:photo.chooseFile")}
+            >
+              <ImagePlus size={14} />
+            </button>
+            <button
+              type="button"
+              className="km-member__avatar-tool is-remove"
+              onClick={onRemovePhoto}
+              disabled={!photoSrc}
+              aria-label={t("common:actions.delete")}
+              title={t("common:actions.delete")}
+            >
+              <Trash2 size={14} />
+            </button>
           </div>
         </div>
+
+        <div className="km-member__identity-copy">
+          <h3 className="km-member__name">{displayName}</h3>
+          <div className="d-flex align-items-center gap-2 mt-1">
+            <StatusBadge status={member.status} />
+            {isSignupRequest(member) && (
+              <span
+                className="text-warning"
+                title={t("actions.signupRequest")}
+                aria-label={t("actions.signupRequest")}
+              >
+                <UserPlus size={16} />
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="km-member__kpis">
+        {stats.map((stat) => (
+          <div key={stat.label} className="km-member__stat">
+            <div className="km-member__field-label">{stat.label}</div>
+            <div className={`km-member__stat-value${stat.tone ? ` is-${stat.tone}` : ""}`}>
+              {stat.value}
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );

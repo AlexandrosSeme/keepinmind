@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import i18n from "@/shared/i18n";
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -173,6 +173,14 @@ export function useCameraCapture(initialPhoto: string | null = null) {
     setUseFileInput(false);
   };
 
+  /** Drop a picked file and show the stored photo again. */
+  const resetPhoto = useCallback(() => {
+    removedRef.current = false;
+    setPhotoFile(null);
+    setCameraError(null);
+    setUseFileInput(false);
+  }, []);
+
   // Existing photos arrive after an authenticated fetch. A file the user just picked stays.
   useEffect(() => {
     if (removedRef.current || photoFile) return;
@@ -237,6 +245,7 @@ export function useCameraCapture(initialPhoto: string | null = null) {
     stopCamera,
     capturePhoto,
     removePhoto,
+    resetPhoto,
     openFileInput,
     handleFileInputChange,
   };

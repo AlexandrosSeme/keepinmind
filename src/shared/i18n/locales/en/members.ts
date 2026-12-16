@@ -81,6 +81,9 @@ const members: LocaleShape<typeof el> = {
   },
   details: {
     title: "Member Details",
+    profile: "Details",
+    changePhoto: "Change",
+    subscription: "Membership",
     backToList: "Back to List",
     errors: {
       noId: "Member ID not found",

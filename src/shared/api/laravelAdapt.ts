@@ -355,6 +355,9 @@ export function adaptOutgoing(pathname: string, body: unknown, roleId?: number):
     }
     const joined = greekOrIsoDate(body.dateRegistered);
     if (joined) payload.joined_at = joined;
+    if ("dateBirth" in body) {
+      payload.birth_date = greekOrIsoDate(body.dateBirth) ?? null;
+    }
     return payload;
   }
 

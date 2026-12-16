@@ -1,9 +1,11 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Edit, Trash2, XCircle } from "lucide-react";
-import { ImageModal, PageHeader, PageLoader } from "@/shared/ui";
+import { ArrowLeft, Trash2, XCircle } from "lucide-react";
+import { CameraModal, ImageModal, PageHeader, PageLoader, PhoneField } from "@/shared/ui";
+import { usePackages } from "@/features/subscriptions";
+import { useCameraCapture } from "@/shared/hooks";
 import { surnameFirst } from "@/shared/lib/personName";
 import { stripAccents } from "@/shared/lib/text";
 import { memberToInput, type Member, type MemberInput } from "../types";
@@ -12,8 +14,7 @@ import { applyMemberAccess, fetchMemberById, toDateInput } from "../api";
 import { deleteMemberPhoto, uploadMemberPhoto } from "../photoApi";
 import { useMemberAttendance } from "../hooks/useMemberAttendance";
 import { useMemberPhoto } from "../hooks/useMemberPhoto";
-import MemberAccessFields, { memberAccessError } from "../components/MemberAccessFields";
-import MemberFormModal from "../components/MemberFormModal";
+import { memberAccessError } from "../components/MemberAccessFields";
 import MemberProfileCard from "../components/MemberProfileCard";
 import MemberEntranceLogs from "../components/MemberEntranceLogs";
 import MemberAttendanceChart from "../components/MemberAttendanceChart";
@@ -21,26 +22,59 @@ import "./MemberDetailsPage.scss";
 
 type LoadError = "noId" | "notFoundById" | "load";
 
+function Field({
+  id,
+  label,
+  children,
+}: {
+  id: string;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="km-member__field">
+      <label className="form-label" htmlFor={id}>
+        {label}
+      </label>
+      {children}
+    </div>
+  );
+}
+
+/** yyyy-mm-dd from a date input → DD/MM/YYYY. Empty when the value is incomplete. */
+function fromDateInput(value: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return "";
+  return `${match[3]}/${match[2]}/${match[1]}`;
+}
+
 const MemberDetailsPage: React.FC = () => {
   const { t } = useTranslation(["members", "common"]);
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { members } = useMembers();
+  const { packages } = usePackages();
   const { editMember, removeMember } = useMemberMutations();
   const [member, setMember] = useState<Member | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<LoadError | null>(null);
-  const [showEditModal, setShowEditModal] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [birth, setBirth] = useState("");
   const [registered, setRegistered] = useState("");
   const [expiry, setExpiry] = useState("");
   const [planId, setPlanId] = useState<number | undefined>();
-  const [accessError, setAccessError] = useState<string | null>(null);
-  const [savingAccess, setSavingAccess] = useState(false);
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [photoRemoved, setPhotoRemoved] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [showPhotoModal, setShowPhotoModal] = useState(false);
+  const seenMemberId = useRef<number | null>(null);
   const attendance = useMemberAttendance(member?.id);
   const photoSrc = useMemberPhoto(member?.photo_url ? member.id : undefined);
+  const capture = useCameraCapture(photoSrc);
 
   useEffect(() => {
     const loadMember = async () => {
@@ -75,11 +109,21 @@ const MemberDetailsPage: React.FC = () => {
   }, [id, members]);
 
   useEffect(() => {
-    if (!member) return;
+    if (!member || seenMemberId.current === member.id) return;
+    seenMemberId.current = member.id;
+    const base = memberToInput(member);
+    setFirstName(base.first_name ?? "");
+    setLastName(base.last_name ?? "");
+    setPhone(base.phone);
+    setEmail(base.email ?? "");
+    setBirth(toDateInput(member.dateBirth));
     setRegistered(toDateInput(member.dateRegistered));
     setExpiry(toDateInput(member.expiry));
     setPlanId(member.planId);
-  }, [member]);
+    setPhotoRemoved(false);
+    setSaveError(null);
+    capture.resetPhoto();
+  }, [member, capture.resetPhoto]);
 
   const handleDelete = async () => {
     if (!member) return;
@@ -89,65 +133,69 @@ const MemberDetailsPage: React.FC = () => {
     }
   };
 
-  const handleSubmitEdit = async (
-    values: MemberInput,
-    photoFile: File | null,
-  ) => {
+  const saveMember = async () => {
     if (!member) return;
-
-    const updated = await editMember(member.id, values);
-    if (!updated) return;
-
-    if (photoFile) {
-      await uploadMemberPhoto(member.id, photoFile);
-    } else if (member.photo_url && values.photo_url === undefined) {
-      await deleteMemberPhoto(member.id);
-    }
-
-    try {
-      await applyMemberAccess(member, values);
-    } catch (accessFailure) {
-      setFormError(t(`access.${memberAccessError(accessFailure)}`));
-      return;
-    }
-
-    await queryClient.invalidateQueries({ queryKey: memberKeys.all });
-    const fresh = await fetchMemberById(member.id);
-    setMember(fresh ?? updated);
-    setFormError(null);
-    setShowEditModal(false);
-  };
-
-  const saveAccess = async () => {
-    if (!member) return;
-    setSavingAccess(true);
-    setAccessError(null);
+    const first = firstName.trim();
+    const last = lastName.trim();
+    if (!first || !last) return;
+    setSaving(true);
+    setSaveError(null);
     const values: MemberInput = {
       ...memberToInput(member),
+      first_name: first,
+      last_name: last,
+      name: `${first} ${last}`.trim(),
+      phone,
+      email: email.trim(),
+      dateBirth: birth,
       dateRegistered: registered,
       expiry,
       plan_id: planId,
     };
     const updated = await editMember(member.id, values);
     if (!updated) {
-      setAccessError(t("access.failed"));
-      setSavingAccess(false);
+      setSaveError(t("access.failed"));
+      setSaving(false);
       return;
     }
+    if (capture.photoFile) await uploadMemberPhoto(member.id, capture.photoFile);
+    else if (photoRemoved && member.photo_url) await deleteMemberPhoto(member.id);
     try {
       await applyMemberAccess(member, values);
     } catch (accessFailure) {
-      setAccessError(t(`access.${memberAccessError(accessFailure)}`));
-      setSavingAccess(false);
+      setSaveError(t(`access.${memberAccessError(accessFailure)}`));
+      setSaving(false);
       return;
     }
     await queryClient.invalidateQueries({ queryKey: memberKeys.all });
     const fresh = await fetchMemberById(member.id);
     if (fresh) setMember(fresh);
-    setSavingAccess(false);
+    setPhotoRemoved(false);
+    capture.resetPhoto();
+    setSaving(false);
   };
 
   if (loading) return <PageLoader />;
+
+  const profileBase = member ? memberToInput(member) : null;
+  const profileDirty =
+    profileBase != null &&
+    (firstName.trim() !== (profileBase.first_name ?? "") ||
+      lastName.trim() !== (profileBase.last_name ?? "") ||
+      phone !== profileBase.phone ||
+      email.trim() !== (profileBase.email ?? "") ||
+      birth !== toDateInput(member?.dateBirth) ||
+      capture.photoFile != null ||
+      (photoRemoved && Boolean(member?.photo_url)));
+
+  const accessDirty =
+    member != null &&
+    (registered !== toDateInput(member.dateRegistered) ||
+      expiry !== toDateInput(member.expiry) ||
+      (planId ?? null) !== (member.planId ?? null));
+
+  const headerPhoto = photoRemoved ? null : capture.photo || photoSrc;
+  const dirty = profileDirty || accessDirty;
 
   if (error || !member) {
     return (
@@ -170,11 +218,17 @@ const MemberDetailsPage: React.FC = () => {
     );
   }
 
+  const draftName = `${firstName.trim()} ${lastName.trim()}`.trim();
+  const displayName = stripAccents(surnameFirst(draftName || member.name));
+  const expiryText = fromDateInput(expiry);
+  const packageLabel =
+    packages.find((pkg) => pkg.id === planId)?.name ?? t("fields.notSet");
+
   return (
     <div className="km-member">
       <PageHeader
         title={t("details.title")}
-        subtitle={`#${member.id} · ${stripAccents(surnameFirst(member.name))}`}
+        subtitle={`#${member.id} · ${displayName}`}
         leading={
           <button
             type="button"
@@ -186,55 +240,140 @@ const MemberDetailsPage: React.FC = () => {
           </button>
         }
         actions={
-          <>
-            <button
-              type="button"
-              className="btn btn-outline-secondary btn-sm"
-              onClick={() => setShowEditModal(true)}
-            >
-              <Edit size={14} className="me-1" />
-              {t("common:actions.edit")}
-            </button>
-            <button
-              type="button"
-              className="btn btn-outline-danger btn-sm"
-              onClick={handleDelete}
-            >
-              <Trash2 size={14} className="me-1" />
-              {t("common:actions.delete")}
-            </button>
-          </>
+          <button
+            type="button"
+            className="btn btn-outline-danger btn-sm"
+            onClick={handleDelete}
+          >
+            <Trash2 size={14} className="me-1" />
+            {t("common:actions.delete")}
+          </button>
         }
       />
 
-      <MemberProfileCard
-        member={member}
-        yearAttendance={attendance.stats.thisYear}
-        onPhotoClick={() => setShowPhotoModal(true)}
-      />
-
-      <div className="card border-0 shadow-sm">
-        <div className="card-body p-3">
-          {accessError && <div className="alert alert-danger py-2">{accessError}</div>}
-          <MemberAccessFields
-            idPrefix="page"
-            registered={registered}
-            expiry={expiry}
-            planId={planId}
-            onRegistered={setRegistered}
-            onExpiry={setExpiry}
-            onPlan={setPlanId}
+      <div className="card border-0 shadow-sm km-member__sheet">
+        <div className="card-body">
+          <MemberProfileCard
+            member={member}
+            displayName={displayName}
+            photoSrc={headerPhoto}
+            packageLabel={stripAccents(packageLabel)}
+            expiryText={expiryText}
+            birthText={fromDateInput(birth)}
+            onViewPhoto={() => {
+              if (headerPhoto) setShowPhotoModal(true);
+            }}
+            onTakePhoto={() => void capture.startCamera()}
+            onPickPhoto={() => capture.openFileInput()}
+            onRemovePhoto={() => {
+              setPhotoRemoved(true);
+              capture.removePhoto();
+            }}
           />
-          <div className="mt-3">
+
+          {saveError && <div className="alert alert-danger py-2 mb-0 mt-2">{saveError}</div>}
+          {capture.cameraError && (
+            <div className="alert alert-warning py-2 mb-0 mt-2">{capture.cameraError}</div>
+          )}
+
+          <div className="km-member__fields">
+            <Field id="page-first-name" label={t("fields.firstName")}>
+              <input
+                id="page-first-name"
+                className="form-control"
+                value={firstName}
+                title={firstName}
+                onChange={(event) => setFirstName(event.target.value)}
+              />
+            </Field>
+            <Field id="page-last-name" label={t("fields.lastName")}>
+              <input
+                id="page-last-name"
+                className="form-control"
+                value={lastName}
+                title={lastName}
+                onChange={(event) => setLastName(event.target.value)}
+              />
+            </Field>
+            <Field id="page-phone" label={t("fields.phone")}>
+              <PhoneField id="page-phone" value={phone} onChange={setPhone} />
+            </Field>
+            <Field id="page-email" label={t("fields.email")}>
+              <input
+                id="page-email"
+                type="email"
+                className="form-control"
+                value={email}
+                title={email}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+            </Field>
+            <Field id="page-birth" label={t("fields.dateBirth")}>
+              <input
+                id="page-birth"
+                type="date"
+                lang="el-GR"
+                className="form-control"
+                value={birth}
+                onChange={(event) => setBirth(event.target.value)}
+              />
+            </Field>
+            <Field id="page-registered" label={t("fields.dateRegistered")}>
+              <input
+                id="page-registered"
+                type="date"
+                lang="el-GR"
+                className="form-control"
+                value={registered}
+                onChange={(event) => setRegistered(event.target.value)}
+              />
+            </Field>
+            <Field id="page-plan" label={t("fields.package")}>
+              <select
+                id="page-plan"
+                className="form-select"
+                value={planId ?? ""}
+                onChange={(event) =>
+                  setPlanId(event.target.value ? Number(event.target.value) : undefined)
+                }
+              >
+                <option value="">{t("fields.noPlan")}</option>
+                {packages.map((pkg) => (
+                  <option key={pkg.id} value={pkg.id}>
+                    {pkg.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field id="page-expiry" label={t("fields.expiryDate")}>
+              <input
+                id="page-expiry"
+                type="date"
+                lang="el-GR"
+                className="form-control"
+                value={expiry}
+                onChange={(event) => setExpiry(event.target.value)}
+              />
+            </Field>
             <button
               type="button"
-              className="btn btn-primary"
-              disabled={savingAccess}
-              onClick={() => void saveAccess()}
+              className={`btn km-member__save btn-primary ${dirty ? "btn-primary" : "btn-outline-secondary"}`}
+              disabled={saving || !dirty || !firstName.trim() || !lastName.trim()}
+              onClick={() => void saveMember()}
             >
-              {t("access.save")}
+              {saving ? "..." : t("access.save")}
             </button>
           </div>
+          <input
+            ref={capture.fileInputRef}
+            type="file"
+            accept="image/*"
+            className="d-none"
+            onChange={(event) => {
+              setPhotoRemoved(false);
+              capture.handleFileInputChange(event);
+            }}
+          />
         </div>
       </div>
 
@@ -250,25 +389,20 @@ const MemberDetailsPage: React.FC = () => {
         />
       </div>
 
-      {showEditModal && (
-        <MemberFormModal
-          title={t("page.editTitle")}
-          mode="edit"
-          error={formError}
-          memberId={member.id}
-          initialValues={memberToInput(member)}
-          onClose={() => {
-            setFormError(null);
-            setShowEditModal(false);
-          }}
-          onSubmit={handleSubmitEdit}
+      {capture.showCamera && (
+        <CameraModal
+          videoRef={capture.videoRef}
+          canvasRef={capture.canvasRef}
+          cameraError={capture.cameraError}
+          stopCamera={capture.stopCamera}
+          capturePhoto={capture.capturePhoto}
         />
       )}
 
-      {showPhotoModal && photoSrc && (
+      {showPhotoModal && headerPhoto && (
         <ImageModal
           title={t("fields.photo")}
-          src={photoSrc}
+          src={headerPhoto}
           alt={t("fields.photo")}
           onClose={() => setShowPhotoModal(false)}
         />

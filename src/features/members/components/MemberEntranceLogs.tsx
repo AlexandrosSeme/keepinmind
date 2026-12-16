@@ -107,7 +107,7 @@ const MemberEntranceLogs: React.FC<MemberEntranceLogsProps> = ({
       bodyClassName="p-0"
     >
       {logs.length === 0 ? (
-        <div className="text-center text-muted py-5 px-3">
+        <div className="text-center text-muted km-member__empty">
           <LogIn size={28} className="mb-2 opacity-50" />
           <div>{t("logs.empty")}</div>
         </div>

@@ -18,6 +18,7 @@ export interface ModalProps {
   /** Blocks every close action, e.g. while saving. */
   closeDisabled?: boolean;
   bodyClassName?: string;
+  className?: string;
 }
 
 const Modal: React.FC<ModalProps> = ({
@@ -32,6 +33,7 @@ const Modal: React.FC<ModalProps> = ({
   closeOnBackdrop = true,
   closeDisabled = false,
   bodyClassName = "",
+  className = "",
 }) => {
   const { t } = useTranslation();
   const handleClose = () => {
@@ -61,7 +63,7 @@ const Modal: React.FC<ModalProps> = ({
 
   return createPortal(
     <div
-      className={`modal show d-block km-modal ${dark ? "km-modal--dark" : ""}`.trim()}
+      className={`modal show d-block km-modal ${dark ? "km-modal--dark" : ""} ${className}`.trim()}
       role="dialog"
       aria-modal="true"
       onClick={closeOnBackdrop ? handleClose : undefined}
