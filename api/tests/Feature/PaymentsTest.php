@@ -184,4 +184,72 @@ final class PaymentsTest extends TestCase
         $this->assertSame(4500, $response->json('data.summary.open_cents'));
         $this->assertSame(4500, $response->json('data.invoices.0.balance_cents'));
     }
+
+    #[Test]
+    public function a_charge_date_and_amount_can_be_corrected(): void
+    {
+        $admin = $this->adminUser();
+
+        $payment = Payment::query()->create([
+            'uuid' => fake()->uuid(),
+            'member_id' => $this->member->id,
+            'invoice_id' => $this->invoiceId,
+            'type' => 'charge',
+            'status' => 'completed',
+            'amount_cents' => 2000,
+            'method' => 'cash',
+            'paid_at' => today()->toDateString().' 10:00:00',
+            'received_by' => $admin->id,
+        ]);
+        Invoice::query()->whereKey($this->invoiceId)->update([
+            'paid_cents' => 2000,
+            'status' => 'partially_paid',
+        ]);
+
+        $this->actingAs($admin, 'sanctum')
+            ->putJson("/api/v1/payments/{$payment->id}", [
+                'amount' => 30,
+                'paid_at' => '2026-01-15',
+                'method' => 'card',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.amount', 30);
+
+        $this->assertDatabaseHas('payments', [
+            'id' => $payment->id,
+            'amount_cents' => 3000,
+            'method' => 'card',
+        ]);
+        $this->assertDatabaseHas('invoices', [
+            'id' => $this->invoiceId,
+            'paid_cents' => 3000,
+            'status' => 'partially_paid',
+        ]);
+    }
+
+    #[Test]
+    public function an_open_balance_can_be_given_a_due_date_and_amount(): void
+    {
+        $admin = $this->adminUser();
+
+        $this->actingAs($admin, 'sanctum')
+            ->putJson("/api/v1/invoices/{$this->invoiceId}", [
+                'due_date' => '2027-02-01',
+                'balance' => 20,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.balance', 20)
+            ->assertJsonPath('data.due_date', '2027-02-01');
+
+        $created = $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/v1/invoices', [
+                'member_id' => $this->member->id,
+                'due_date' => '2027-03-01',
+                'amount' => 15,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.balance', 15);
+
+        $this->assertSame('2027-03-01', $created->json('data.due_date'));
+    }
 }

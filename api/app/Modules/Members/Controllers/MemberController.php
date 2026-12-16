@@ -131,6 +131,10 @@ class MemberController extends Controller
             $payload['phone'] = $member->phone;
         }
 
+        if (! array_key_exists('home_phone', $payload)) {
+            $payload['home_phone'] = $member->home_phone;
+        }
+
         if (! array_key_exists('status', $payload)) {
             $payload['status'] = $member->status->value;
         }

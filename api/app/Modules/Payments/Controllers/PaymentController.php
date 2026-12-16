@@ -13,6 +13,7 @@ use App\Modules\Payments\Models\Enums\PaymentStatus;
 use App\Modules\Payments\Models\Payment;
 use App\Modules\Payments\Requests\RefundPaymentRequest;
 use App\Modules\Payments\Requests\StorePaymentRequest;
+use App\Modules\Payments\Requests\UpdatePaymentRequest;
 use App\Modules\Payments\DTOs\PaymentData;
 use App\Modules\Payments\Resources\PaymentResource;
 use App\Modules\Payments\Services\PaymentService;
@@ -62,6 +63,25 @@ class PaymentController extends Controller
         ], $request);
 
         return $this->created(new PaymentResource($payment));
+    }
+
+    public function update(UpdatePaymentRequest $request, Payment $payment): JsonResponse
+    {
+        $validated = $request->validated();
+
+        $payment = $this->payments->revise(
+            $payment,
+            Money::fromDecimal((string) $validated['amount'])->cents,
+            \Carbon\CarbonImmutable::parse($validated['paid_at']),
+            PaymentMethod::from($validated['method']),
+        );
+
+        $this->audit->record('payment.updated', Payment::class, (int) $payment->id, [
+            'amount' => $validated['amount'],
+            'paid_at' => $validated['paid_at'],
+        ], $request);
+
+        return $this->ok(new PaymentResource($payment));
     }
 
     public function show(Payment $payment): JsonResponse

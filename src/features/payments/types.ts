@@ -11,6 +11,8 @@ export interface Payment {
   method: string;
   /** Charge adds to the member total. A refund subtracts. */
   type?: "charge" | "refund";
+  /** Open invoice this charge settles, when the desk applies it to a balance. */
+  invoiceId?: number;
 }
 
 export type PaymentInput = Omit<Payment, "id">;

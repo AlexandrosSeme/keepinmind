@@ -38,6 +38,7 @@ class Member extends Model
         'gender',
         'address',
         'notes',
+        'home_phone',
         'status',
         'card_status',
         'joined_at',

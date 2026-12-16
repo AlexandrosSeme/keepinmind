@@ -27,6 +27,7 @@ class MemberResource extends JsonResource
             'email_enabled' => (bool) $this->email_enabled,
             'email_opted_out_at' => $this->email_opted_out_at?->toIso8601String(),
             'phone' => $this->phone,
+            'home_phone' => $this->home_phone,
             'birth_date' => $this->birth_date?->toDateString(),
             'gender' => $this->gender,
             'address' => $this->address,

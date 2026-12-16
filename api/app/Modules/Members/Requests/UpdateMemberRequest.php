@@ -30,6 +30,7 @@ class UpdateMemberRequest extends FormRequest
             'last_name' => ['sometimes', 'required', 'string', 'max:120'],
             'email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($userId)],
             'phone' => ['nullable', 'string', 'max:40', Rule::unique('users', 'phone')->ignore($userId)],
+            'home_phone' => ['nullable', 'string', 'max:40'],
             'birth_date' => ['nullable', 'date', 'before:today'],
             'gender' => ['nullable', 'string', 'in:male,female,other'],
             'address' => ['nullable', 'string', 'max:255'],

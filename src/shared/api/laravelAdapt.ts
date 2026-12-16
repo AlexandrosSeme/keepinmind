@@ -130,6 +130,7 @@ function mapMember(raw: Row): Row {
     last_name: typeof raw.last_name === "string" ? raw.last_name : "",
     name: typeof raw.name === "string" ? raw.name : "",
     phone: typeof raw.phone === "string" ? raw.phone : "",
+    homePhone: typeof raw.home_phone === "string" ? raw.home_phone : "",
     email: raw.email ?? undefined,
     status,
     expiry: isoToGR(membership?.ends_at),
@@ -167,6 +168,7 @@ function mapPayment(raw: Row): Row {
         ? (API_METHOD_TO_UI[raw.method] ?? raw.method)
         : "Μετρητα",
     type: raw.type === "refund" || raw.type === "charge" ? raw.type : undefined,
+    invoiceId: typeof raw.invoice_id === "number" ? raw.invoice_id : undefined,
   };
 }
 
@@ -192,6 +194,7 @@ function mapDebt(raw: Row): Row {
     memberId: raw.member_id,
     name: typeof member?.name === "string" ? member.name : "",
     amount: typeof raw.balance === "number" ? raw.balance : 0,
+    dueDate: isoToGR(raw.due_date) || undefined,
     daysOverdue: typeof raw.days_overdue === "number" ? raw.days_overdue : 0,
     status:
       severity === "warning" || severity === "critical" || severity === "overdue"
@@ -342,6 +345,10 @@ export function adaptOutgoing(pathname: string, body: unknown, roleId?: number):
       payload.phone =
         typeof body.phone === "string" && body.phone.trim() ? body.phone.trim() : null;
     }
+    if ("homePhone" in body) {
+      payload.home_phone =
+        typeof body.homePhone === "string" && body.homePhone.trim() ? body.homePhone.trim() : null;
+    }
     if ("territory" in body) {
       payload.address =
         typeof body.territory === "string" && body.territory.trim()
@@ -364,6 +371,7 @@ export function adaptOutgoing(pathname: string, body: unknown, roleId?: number):
   if (pathname.startsWith("/payments")) {
     const method = typeof body.method === "string" ? body.method : "cash";
     const status = body.status;
+    const paidAt = greekOrIsoDate(body.date);
     return {
       member_id: body.memberId,
       amount: body.amount,
@@ -372,6 +380,8 @@ export function adaptOutgoing(pathname: string, body: unknown, roleId?: number):
         status === "pending" || status === "failed" || status === "completed"
           ? status
           : "completed",
+      ...(paidAt ? { paid_at: paidAt } : {}),
+      ...(typeof body.invoiceId === "number" ? { invoice_id: body.invoiceId } : {}),
     };
   }
 

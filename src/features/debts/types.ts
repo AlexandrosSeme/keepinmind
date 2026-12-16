@@ -3,6 +3,8 @@ export interface Debt {
   memberId?: number;
   name: string;
   amount: number;
+  /** DD/MM/YYYY, the day this balance is due. */
+  dueDate?: string;
   daysOverdue: number;
   status: "overdue" | "warning" | "critical";
   lastContact?: string;

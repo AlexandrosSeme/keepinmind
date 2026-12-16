@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace App\Modules\Finance\Controllers;
 
+use App\Core\Domain\ValueObjects\Money;
 use App\Core\Shared\Http\Controllers\Controller;
 use App\Core\Shared\Http\QueryParameters;
 use App\Modules\Finance\Models\Invoice;
 use App\Modules\Finance\Repositories\Contracts\InvoiceRepositoryContract;
+use App\Modules\Finance\Requests\StoreInvoiceRequest;
 use App\Modules\Finance\Requests\UpdateInvoiceContactRequest;
+use App\Modules\Finance\Requests\UpdateInvoiceScheduleRequest;
 use App\Modules\Finance\Resources\InvoiceResource;
 use App\Modules\Finance\Services\InvoiceService;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -27,6 +31,33 @@ class InvoiceController extends Controller
         $params = QueryParameters::fromRequest($request, 'issue_date', ['status', 'member_id', 'from', 'to', 'open']);
 
         return InvoiceResource::collection($this->invoices->paginate($params));
+    }
+
+    public function store(StoreInvoiceRequest $request): JsonResponse
+    {
+        $validated = $request->validated();
+
+        $invoice = $this->invoiceService->issueBalance(
+            (int) $validated['member_id'],
+            CarbonImmutable::parse($validated['due_date']),
+            Money::fromDecimal((string) $validated['amount'])->cents,
+            (int) $request->user()->id,
+        );
+
+        return $this->created(new InvoiceResource($invoice));
+    }
+
+    public function update(UpdateInvoiceScheduleRequest $request, Invoice $invoice): JsonResponse
+    {
+        $validated = $request->validated();
+
+        $invoice = $this->invoiceService->reschedule(
+            $invoice,
+            CarbonImmutable::parse($validated['due_date']),
+            Money::fromDecimal((string) $validated['balance'])->cents,
+        );
+
+        return $this->ok(new InvoiceResource($invoice));
     }
 
     public function show(Invoice $invoice): JsonResponse

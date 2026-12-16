@@ -15,6 +15,12 @@ interface MemberProfileCardProps {
   expiryText: string;
   /** DD/MM/YYYY. Drives the age tile while the birth field is edited. */
   birthText: string;
+  paymentsText: string;
+  paymentsHint?: string;
+  debtsText: string;
+  debtsHint?: string;
+  /** False while the money totals are still loading. */
+  moneyReady: boolean;
   onViewPhoto: () => void;
   onTakePhoto: () => void;
   onPickPhoto: () => void;
@@ -37,6 +43,11 @@ const MemberProfileCard: React.FC<MemberProfileCardProps> = ({
   packageLabel,
   expiryText,
   birthText,
+  paymentsText,
+  paymentsHint,
+  debtsText,
+  debtsHint,
+  moneyReady,
   onViewPhoto,
   onTakePhoto,
   onPickPhoto,
@@ -47,7 +58,7 @@ const MemberProfileCard: React.FC<MemberProfileCardProps> = ({
   const days = daysUntil(expiryText);
   const tone = daysTone(days);
 
-  const stats: { label: string; value: React.ReactNode; tone?: Tone }[] = [
+  const stats: { label: string; value: React.ReactNode; hint?: string; tone?: Tone }[] = [
     {
       label: t("fields.daysLeft"),
       value: days == null ? "—" : `${days} ${t("fields.daysUnit")}`,
@@ -58,6 +69,18 @@ const MemberProfileCard: React.FC<MemberProfileCardProps> = ({
     {
       label: t("fields.age"),
       value: age == null ? "—" : `${age} ${t("fields.ageUnit")}`,
+    },
+    {
+      label: t("fields.payments"),
+      value: paymentsText,
+      hint: moneyReady ? paymentsHint : undefined,
+      tone: moneyReady ? "ok" : undefined,
+    },
+    {
+      label: t("fields.debts"),
+      value: debtsText,
+      hint: moneyReady ? debtsHint : undefined,
+      tone: moneyReady ? "bad" : undefined,
     },
   ];
 
@@ -136,6 +159,7 @@ const MemberProfileCard: React.FC<MemberProfileCardProps> = ({
             <div className={`km-member__stat-value${stat.tone ? ` is-${stat.tone}` : ""}`}>
               {stat.value}
             </div>
+            {stat.hint && <div className="km-member__stat-hint">{stat.hint}</div>}
           </div>
         ))}
       </div>

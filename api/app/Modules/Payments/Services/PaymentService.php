@@ -14,6 +14,7 @@ use App\Modules\Members\Repositories\Contracts\MemberRepositoryContract;
 use App\Modules\Payments\DTOs\PaymentData;
 use App\Modules\Payments\Events\PaymentRecorded;
 use App\Modules\Payments\Events\PaymentRefunded;
+use App\Modules\Payments\Models\Enums\PaymentMethod;
 use App\Modules\Payments\Models\Enums\PaymentType;
 use App\Modules\Payments\Models\Enums\PaymentStatus;
 use App\Modules\Payments\Models\Payment;
@@ -104,6 +105,47 @@ class PaymentService
         });
 
         return $payment->load(['member', 'invoice', 'membership.plan']);
+    }
+
+    /**
+     * Corrects the date, method and amount of a recorded charge. A completed
+     * charge that settled an invoice moves that invoice's paid balance with it.
+     */
+    public function revise(
+        Payment $payment,
+        int $amountCents,
+        CarbonImmutable $paidAt,
+        PaymentMethod $method,
+    ): Payment {
+        if ($amountCents <= 0) {
+            throw DomainRuleViolationException::because('The payment amount must be greater than zero.');
+        }
+
+        if ($payment->type !== PaymentType::Charge) {
+            throw DomainRuleViolationException::because('Only charges can be corrected. Refunds stay as they were recorded.');
+        }
+
+        $refunded = $this->payments->refundedCents($payment->id);
+        if ($amountCents < $refunded) {
+            throw DomainRuleViolationException::because('The amount cannot be lower than what has already been refunded.');
+        }
+
+        return DB::transaction(function () use ($payment, $amountCents, $paidAt, $method): Payment {
+            $payment->update([
+                'amount_cents' => $amountCents,
+                'paid_at' => $paidAt->toDateTimeString(),
+                'method' => $method->value,
+            ]);
+
+            if ($payment->invoice_id !== null && $payment->status === PaymentStatus::Completed) {
+                $invoice = Invoice::query()->find($payment->invoice_id);
+                if ($invoice !== null) {
+                    $this->invoiceService->syncPaidFromPayments($invoice);
+                }
+            }
+
+            return $payment->refresh()->load(['member.user', 'invoice', 'membership.plan']);
+        });
     }
 
     /**

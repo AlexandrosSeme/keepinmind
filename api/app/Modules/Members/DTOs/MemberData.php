@@ -16,6 +16,7 @@ final class MemberData extends DTO
         public readonly string $lastName,
         public readonly ?string $email = null,
         public readonly ?string $phone = null,
+        public readonly ?string $homePhone = null,
         public readonly ?CarbonImmutable $birthDate = null,
         public readonly ?string $gender = null,
         public readonly ?string $address = null,

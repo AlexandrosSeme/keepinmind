@@ -4,6 +4,8 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Trash2, XCircle } from "lucide-react";
 import { CameraModal, ImageModal, PageHeader, PageLoader, PhoneField } from "@/shared/ui";
+import { useDebts } from "@/features/debts";
+import { usePayments, type Payment } from "@/features/payments";
 import { usePackages } from "@/features/subscriptions";
 import { useCameraCapture } from "@/shared/hooks";
 import { surnameFirst } from "@/shared/lib/personName";
@@ -15,6 +17,11 @@ import { deleteMemberPhoto, uploadMemberPhoto } from "../photoApi";
 import { useMemberAttendance } from "../hooks/useMemberAttendance";
 import { useMemberPhoto } from "../hooks/useMemberPhoto";
 import { memberAccessError } from "../components/MemberAccessFields";
+import MemberLedger, {
+  memberCharges,
+  memberDebts,
+  nextOpenDebt,
+} from "../components/MemberLedger";
 import MemberProfileCard from "../components/MemberProfileCard";
 import MemberEntranceLogs from "../components/MemberEntranceLogs";
 import MemberAttendanceChart from "../components/MemberAttendanceChart";
@@ -41,6 +48,31 @@ function Field({
   );
 }
 
+function formatEuro(amount: number): string {
+  const rounded = Math.round((amount + Number.EPSILON) * 100) / 100;
+  const sign = rounded < 0 ? "-" : "";
+  const abs = Math.abs(rounded);
+  const text = Number.isInteger(abs) ? String(abs) : abs.toFixed(2);
+  return `${sign}€${text}`;
+}
+
+function signedPayment(payment: Payment): number {
+  if (payment.status !== "completed") return 0;
+  const amount = Number(payment.amount) || 0;
+  return payment.type === "refund" ? -amount : amount;
+}
+
+function sumForMember(
+  rows: { memberId?: number; name: string; amount: number }[],
+  member: Member,
+): number {
+  const name = member.name.trim().toLowerCase();
+  return rows.reduce((total, row) => {
+    if (row.memberId != null) return row.memberId === member.id ? total + row.amount : total;
+    return row.name.trim().toLowerCase() === name ? total + row.amount : total;
+  }, 0);
+}
+
 /** yyyy-mm-dd from a date input → DD/MM/YYYY. Empty when the value is incomplete. */
 function fromDateInput(value: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
@@ -55,6 +87,8 @@ const MemberDetailsPage: React.FC = () => {
   const queryClient = useQueryClient();
   const { members } = useMembers();
   const { packages } = usePackages();
+  const { payments, isLoading: paymentsLoading } = usePayments();
+  const { debts, isLoading: debtsLoading } = useDebts();
   const { editMember, removeMember } = useMemberMutations();
   const [member, setMember] = useState<Member | null>(null);
   const [loading, setLoading] = useState(true);
@@ -66,6 +100,7 @@ const MemberDetailsPage: React.FC = () => {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
+  const [homePhone, setHomePhone] = useState("");
   const [email, setEmail] = useState("");
   const [photoRemoved, setPhotoRemoved] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -115,6 +150,7 @@ const MemberDetailsPage: React.FC = () => {
     setFirstName(base.first_name ?? "");
     setLastName(base.last_name ?? "");
     setPhone(base.phone);
+    setHomePhone(base.homePhone ?? "");
     setEmail(base.email ?? "");
     setBirth(toDateInput(member.dateBirth));
     setRegistered(toDateInput(member.dateRegistered));
@@ -146,6 +182,7 @@ const MemberDetailsPage: React.FC = () => {
       last_name: last,
       name: `${first} ${last}`.trim(),
       phone,
+      homePhone,
       email: email.trim(),
       dateBirth: birth,
       dateRegistered: registered,
@@ -183,6 +220,7 @@ const MemberDetailsPage: React.FC = () => {
     (firstName.trim() !== (profileBase.first_name ?? "") ||
       lastName.trim() !== (profileBase.last_name ?? "") ||
       phone !== profileBase.phone ||
+      homePhone !== (profileBase.homePhone ?? "") ||
       email.trim() !== (profileBase.email ?? "") ||
       birth !== toDateInput(member?.dateBirth) ||
       capture.photoFile != null ||
@@ -260,6 +298,45 @@ const MemberDetailsPage: React.FC = () => {
             packageLabel={stripAccents(packageLabel)}
             expiryText={expiryText}
             birthText={fromDateInput(birth)}
+            paymentsText={
+              paymentsLoading
+                ? "…"
+                : formatEuro(
+                    sumForMember(
+                      payments.map((payment) => ({
+                        memberId: payment.memberId,
+                        name: payment.memberName,
+                        amount: signedPayment(payment),
+                      })),
+                      member,
+                    ),
+                  )
+            }
+            paymentsHint={
+              paymentsLoading
+                ? undefined
+                : t("details.paymentCount", { count: memberCharges(payments, member).length })
+            }
+            debtsText={
+              debtsLoading
+                ? "…"
+                : formatEuro(
+                    sumForMember(
+                      debts.map((debt) => ({
+                        memberId: debt.memberId,
+                        name: debt.name,
+                        amount: Number(debt.amount) || 0,
+                      })),
+                      member,
+                    ),
+                  )
+            }
+            debtsHint={(() => {
+              if (debtsLoading) return undefined;
+              const next = nextOpenDebt(memberDebts(debts, member));
+              return next?.dueDate ? `${next.dueDate} · ${formatEuro(next.amount)}` : undefined;
+            })()}
+            moneyReady={!paymentsLoading && !debtsLoading}
             onViewPhoto={() => {
               if (headerPhoto) setShowPhotoModal(true);
             }}
@@ -295,8 +372,16 @@ const MemberDetailsPage: React.FC = () => {
                 onChange={(event) => setLastName(event.target.value)}
               />
             </Field>
-            <Field id="page-phone" label={t("fields.phone")}>
+            <Field id="page-phone" label={t("fields.mobile")}>
               <PhoneField id="page-phone" value={phone} onChange={setPhone} />
+            </Field>
+            <Field id="page-home-phone" label={t("fields.homePhone")}>
+              <PhoneField
+                id="page-home-phone"
+                value={homePhone}
+                onChange={setHomePhone}
+                placeholder="210xxxxxxx"
+              />
             </Field>
             <Field id="page-email" label={t("fields.email")}>
               <input
@@ -376,6 +461,8 @@ const MemberDetailsPage: React.FC = () => {
           />
         </div>
       </div>
+
+      <MemberLedger member={member} payments={payments} debts={debts} />
 
       <div className="km-member__grid">
         <MemberEntranceLogs

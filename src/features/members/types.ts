@@ -8,6 +8,8 @@ export interface Member {
   first_name?: string;
   last_name?: string;
   phone: string;
+  /** Landline. Not used to sign in. */
+  homePhone?: string;
   email?: string;
   status: MemberStatus;
   expiry: string;
@@ -61,6 +63,7 @@ export function memberToInput(member: Member): MemberInput {
     first_name: member.first_name || parts[0] || "",
     last_name: member.last_name || parts.slice(1).join(" "),
     phone: member.phone,
+    homePhone: member.homePhone ?? "",
     email: member.email ?? "",
     password: "",
     status: member.status,

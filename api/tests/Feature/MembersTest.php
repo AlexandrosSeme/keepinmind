@@ -93,6 +93,16 @@ final class MembersTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.card_number', 'CARD-001');
 
+        $this->actingAs($admin, 'sanctum')
+            ->putJson("/api/v1/members/{$member->id}", [
+                ...$this->payload,
+                'email' => null,
+                'card_number' => 'CARD-001',
+                'home_phone' => '+302101234567',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.home_phone', '+302101234567');
+
         // The same card cannot be assigned twice.
         $this->actingAs($admin, 'sanctum')
             ->postJson('/api/v1/members', [
