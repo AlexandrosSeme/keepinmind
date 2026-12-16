@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Check, Plus } from "lucide-react";
+import { Check, Plus, Trash2 } from "lucide-react";
 import { debtKeys, type Debt } from "@/features/debts";
 import { paymentKeys, type Payment } from "@/features/payments";
 import { ApiError, api, laravelRequest } from "@/shared/api/httpClient";
@@ -204,6 +204,34 @@ const MemberLedger: React.FC<MemberLedgerProps> = ({ member, payments, debts }) 
     }
   };
 
+  const removePayment = async (payment: Payment) => {
+    if (!window.confirm(t("details.confirmDeletePayment"))) return;
+    setSaving(`payment-delete-${payment.id}`);
+    setError(null);
+    try {
+      await api.delete(`/payments/${payment.id}`);
+      await refresh();
+    } catch (reason) {
+      fail(reason);
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  const removeDebt = async (debt: Debt) => {
+    if (!window.confirm(t("details.confirmDeleteDebt"))) return;
+    setSaving(`debt-delete-${debt.id}`);
+    setError(null);
+    try {
+      await laravelRequest("DELETE", `/invoices/${debt.id}`);
+      await refresh();
+    } catch (reason) {
+      fail(reason);
+    } finally {
+      setSaving(null);
+    }
+  };
+
   const paymentDirty = (payment: Payment) => {
     const draft = paymentDrafts[payment.id];
     if (!draft) return false;
@@ -261,15 +289,28 @@ const MemberLedger: React.FC<MemberLedgerProps> = ({ member, payments, debts }) 
                     }))
                   }
                 />
-                <button
-                  type="button"
-                  className="btn btn-sm btn-primary"
-                  disabled={!paymentDirty(payment) || saving != null}
-                  aria-label={t("access.save")}
-                  onClick={() => void savePayment(payment)}
-                >
-                  <Check size={14} />
-                </button>
+                <span className="km-member__ledger-actions">
+                  {paymentDirty(payment) && (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-secondary"
+                      disabled={saving != null}
+                      aria-label={t("access.save")}
+                      onClick={() => void savePayment(payment)}
+                    >
+                      <Check size={15} />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn btn-sm km-member__ledger-delete"
+                    disabled={saving != null}
+                    aria-label={t("common:actions.delete")}
+                    onClick={() => void removePayment(payment)}
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </span>
               </div>
             );
           })}
@@ -277,7 +318,18 @@ const MemberLedger: React.FC<MemberLedgerProps> = ({ member, payments, debts }) 
             <div key={refund.id} className="km-member__ledger-row is-refund">
               <span>{refund.date}</span>
               <span>−€{moneyText(refund.amount)}</span>
-              <span className="km-member__ledger-tag">{t("details.refund")}</span>
+              <span className="km-member__ledger-actions">
+                <span className="km-member__ledger-tag">{t("details.refund")}</span>
+                <button
+                  type="button"
+                  className="btn btn-sm km-member__ledger-delete"
+                  disabled={saving != null}
+                  aria-label={t("common:actions.delete")}
+                  onClick={() => void removePayment(refund)}
+                >
+                  <Trash2 size={15} />
+                </button>
+              </span>
             </div>
           ))}
           <div className="km-member__ledger-row">
@@ -299,15 +351,17 @@ const MemberLedger: React.FC<MemberLedgerProps> = ({ member, payments, debts }) 
               value={newPayment.amount}
               onChange={(event) => setNewPayment((current) => ({ ...current, amount: event.target.value }))}
             />
-            <button
-              type="button"
-              className="btn btn-sm btn-outline-secondary"
-              disabled={saving != null || !newPayment.amount}
-              aria-label={t("payments:page.newPayment")}
-              onClick={() => void addPayment()}
-            >
-              <Plus size={14} />
-            </button>
+            <span className="km-member__ledger-actions">
+              <button
+                type="button"
+                className="btn btn-sm btn-primary km-member__ledger-add"
+                disabled={saving != null || !newPayment.amount}
+                aria-label={t("payments:page.newPayment")}
+                onClick={() => void addPayment()}
+              >
+                <Plus size={16} strokeWidth={2.75} />
+              </button>
+            </span>
           </div>
         </div>
       </section>
@@ -332,6 +386,7 @@ const MemberLedger: React.FC<MemberLedgerProps> = ({ member, payments, debts }) 
                 setDebtDrafts((current) => ({ ...current, [next.id]: draft }))
               }
               onSave={() => void saveDebt(next)}
+              onDelete={() => void removeDebt(next)}
             />
           ) : (
             <div className="km-member__ledger-row">
@@ -353,15 +408,17 @@ const MemberLedger: React.FC<MemberLedgerProps> = ({ member, payments, debts }) 
                 value={newDebt.amount}
                 onChange={(event) => setNewDebt((current) => ({ ...current, amount: event.target.value }))}
               />
-              <button
-                type="button"
-                className="btn btn-sm btn-outline-secondary"
-                disabled={saving != null || !newDebt.amount}
-                aria-label={t("details.nextPayment")}
-                onClick={() => void addDebt()}
-              >
-                <Plus size={14} />
-              </button>
+              <span className="km-member__ledger-actions">
+                <button
+                  type="button"
+                  className="btn btn-sm btn-primary km-member__ledger-add"
+                  disabled={saving != null || !newDebt.amount}
+                  aria-label={t("details.nextPayment")}
+                  onClick={() => void addDebt()}
+                >
+                  <Plus size={16} strokeWidth={2.75} />
+                </button>
+              </span>
             </div>
           )}
           {restDebts.map((debt) => (
@@ -379,6 +436,7 @@ const MemberLedger: React.FC<MemberLedgerProps> = ({ member, payments, debts }) 
                 setDebtDrafts((current) => ({ ...current, [debt.id]: draft }))
               }
               onSave={() => void saveDebt(debt)}
+              onDelete={() => void removeDebt(debt)}
             />
           ))}
         </div>
@@ -394,14 +452,16 @@ function DebtEditor({
   disabled,
   onChange,
   onSave,
+  onDelete,
 }: {
   draft: Draft;
   dirty: boolean;
   disabled: boolean;
   onChange: (draft: Draft) => void;
   onSave: () => void;
+  onDelete: () => void;
 }) {
-  const { t } = useTranslation(["members", "payments"]);
+  const { t } = useTranslation(["members", "payments", "common"]);
   return (
     <div className="km-member__ledger-row">
       <input
@@ -421,15 +481,28 @@ function DebtEditor({
         value={draft.amount}
         onChange={(event) => onChange({ ...draft, amount: event.target.value })}
       />
-      <button
-        type="button"
-        className="btn btn-sm btn-primary"
-        disabled={!dirty || disabled}
-        aria-label={t("access.save")}
-        onClick={onSave}
-      >
-        <Check size={14} />
-      </button>
+      <span className="km-member__ledger-actions">
+        {dirty && (
+          <button
+            type="button"
+            className="btn btn-sm btn-outline-secondary"
+            disabled={disabled}
+            aria-label={t("access.save")}
+            onClick={onSave}
+          >
+            <Check size={15} />
+          </button>
+        )}
+        <button
+          type="button"
+          className="btn btn-sm km-member__ledger-delete"
+          disabled={disabled}
+          aria-label={t("common:actions.delete")}
+          onClick={onDelete}
+        >
+          <Trash2 size={15} />
+        </button>
+      </span>
     </div>
   );
 }

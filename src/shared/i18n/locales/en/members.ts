@@ -91,6 +91,8 @@ const members: LocaleShape<typeof el> = {
     noPayments: "No payments yet",
     refund: "Refund",
     ledgerFailed: "Could not save.",
+    confirmDeletePayment: "Delete this payment?",
+    confirmDeleteDebt: "Delete this balance?",
     subscription: "Membership",
     backToList: "Back to List",
     errors: {

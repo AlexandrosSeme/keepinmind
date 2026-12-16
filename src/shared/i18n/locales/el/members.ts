@@ -90,6 +90,8 @@ const members = {
     noPayments: "Δεν υπάρχουν πληρωμές",
     refund: "Επιστροφή",
     ledgerFailed: "Δεν αποθηκεύτηκε.",
+    confirmDeletePayment: "Να διαγραφεί αυτή η πληρωμή;",
+    confirmDeleteDebt: "Να διαγραφεί αυτή η οφειλή;",
     subscription: "Συνδρομή",
     backToList: "Επιστροφή στη Λίστα",
     errors: {

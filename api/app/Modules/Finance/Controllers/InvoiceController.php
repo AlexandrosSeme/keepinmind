@@ -60,6 +60,13 @@ class InvoiceController extends Controller
         return $this->ok(new InvoiceResource($invoice));
     }
 
+    public function destroy(Invoice $invoice): JsonResponse
+    {
+        $this->invoiceService->discard($invoice);
+
+        return $this->noContent();
+    }
+
     public function show(Invoice $invoice): JsonResponse
     {
         return $this->ok(new InvoiceResource($invoice->loadMissing(['member.user', 'items.membership.plan'])));

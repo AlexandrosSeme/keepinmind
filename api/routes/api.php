@@ -201,6 +201,7 @@ Route::prefix('v1')->name('api.')->group(function (): void {
         Route::middleware('permission:payments.create')->group(function (): void {
             Route::post('/payments', [PaymentController::class, 'store'])->name('payments.store');
             Route::put('/payments/{payment}', [PaymentController::class, 'update'])->name('payments.update');
+            Route::delete('/payments/{payment}', [PaymentController::class, 'destroy'])->name('payments.destroy');
         });
         Route::middleware('permission:payments.refund')
             ->post('/payments/{payment}/refund', [PaymentController::class, 'refund'])->name('payments.refund');
@@ -220,6 +221,7 @@ Route::prefix('v1')->name('api.')->group(function (): void {
             Route::post('/expense-categories', [ExpenseController::class, 'storeCategory'])->name('expenses.categories.store');
             Route::post('/invoices', [InvoiceController::class, 'store'])->name('invoices.store');
             Route::put('/invoices/{invoice}', [InvoiceController::class, 'update'])->name('invoices.update');
+            Route::delete('/invoices/{invoice}', [InvoiceController::class, 'destroy'])->name('invoices.destroy');
             Route::post('/invoices/{invoice}/void', [InvoiceController::class, 'void'])->name('invoices.void');
             Route::put('/invoices/{invoice}/contact', [InvoiceController::class, 'updateContact'])->name('invoices.contact');
         });

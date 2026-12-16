@@ -121,6 +121,19 @@ class InvoiceService
     }
 
     /**
+     * Drops an open balance from the debts list. Payments already recorded
+     * stay on the member.
+     */
+    public function discard(Invoice $invoice): Invoice
+    {
+        if ($invoice->status === InvoiceStatus::Void) {
+            return $invoice;
+        }
+
+        return $this->invoices->update($invoice, ['status' => InvoiceStatus::Void->value]);
+    }
+
+    /**
      * Opens a balance the member still has to pay, with the date it is due.
      * The amount is the gross they will pay. No VAT is added on top.
      */

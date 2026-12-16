@@ -84,6 +84,20 @@ class PaymentController extends Controller
         return $this->ok(new PaymentResource($payment));
     }
 
+    public function destroy(Request $request, Payment $payment): JsonResponse
+    {
+        $context = [
+            'member_id' => (int) $payment->member_id,
+            'amount_cents' => (int) $payment->amount_cents,
+        ];
+        $id = (int) $payment->id;
+
+        $this->payments->forget($payment);
+        $this->audit->record('payment.deleted', Payment::class, $id, $context, $request);
+
+        return $this->noContent();
+    }
+
     public function show(Payment $payment): JsonResponse
     {
         return $this->ok(new PaymentResource($payment->loadMissing(['member.user', 'invoice', 'membership.plan', 'original'])));

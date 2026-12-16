@@ -430,7 +430,7 @@ const MemberDetailsPage: React.FC = () => {
                 ))}
               </select>
             </Field>
-            <Field id="page-expiry" label={t("fields.expiryDate")}>
+            <Field id="page-expiry" label={t("fields.expiry")}>
               <input
                 id="page-expiry"
                 type="date"

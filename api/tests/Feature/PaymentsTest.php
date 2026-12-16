@@ -252,4 +252,46 @@ final class PaymentsTest extends TestCase
 
         $this->assertSame('2027-03-01', $created->json('data.due_date'));
     }
+
+    #[Test]
+    public function a_payment_and_an_open_balance_can_be_removed(): void
+    {
+        $admin = $this->adminUser();
+
+        $payment = Payment::query()->create([
+            'uuid' => fake()->uuid(),
+            'member_id' => $this->member->id,
+            'invoice_id' => $this->invoiceId,
+            'type' => 'charge',
+            'status' => 'completed',
+            'amount_cents' => 2000,
+            'method' => 'cash',
+            'paid_at' => today()->toDateString().' 10:00:00',
+            'received_by' => $admin->id,
+        ]);
+        Invoice::query()->whereKey($this->invoiceId)->update([
+            'paid_cents' => 2000,
+            'status' => 'partially_paid',
+        ]);
+
+        $this->actingAs($admin, 'sanctum')
+            ->deleteJson("/api/v1/payments/{$payment->id}")
+            ->assertNoContent();
+
+        $this->assertDatabaseMissing('payments', ['id' => $payment->id]);
+        $this->assertDatabaseHas('invoices', [
+            'id' => $this->invoiceId,
+            'paid_cents' => 0,
+            'status' => 'issued',
+        ]);
+
+        $this->actingAs($admin, 'sanctum')
+            ->deleteJson("/api/v1/invoices/{$this->invoiceId}")
+            ->assertNoContent();
+
+        $this->assertDatabaseHas('invoices', [
+            'id' => $this->invoiceId,
+            'status' => 'void',
+        ]);
+    }
 }

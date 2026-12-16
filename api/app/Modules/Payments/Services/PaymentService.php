@@ -149,6 +149,32 @@ class PaymentService
     }
 
     /**
+     * Removes a payment. Refunds of a deleted charge go with it, and the
+     * linked invoice balance is recalculated from whatever payments remain.
+     */
+    public function forget(Payment $payment): void
+    {
+        DB::transaction(function () use ($payment): void {
+            $invoiceId = $payment->invoice_id;
+
+            if ($payment->type === PaymentType::Charge) {
+                Payment::query()->where('refund_of', $payment->id)->delete();
+            }
+
+            $payment->delete();
+
+            if ($invoiceId === null) {
+                return;
+            }
+
+            $invoice = Invoice::query()->find($invoiceId);
+            if ($invoice !== null && $invoice->status !== \App\Modules\Finance\Models\Enums\InvoiceStatus::Void) {
+                $this->invoiceService->syncPaidFromPayments($invoice);
+            }
+        });
+    }
+
+    /**
      * Refunds a payment (full or partial). The linked invoice settlement is
      * reversed by the refunded amount.
      */

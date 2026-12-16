@@ -284,13 +284,13 @@
   font-weight: 700;
 }
 
-@media (min-width: 1200px) {
+@media (min-width: 992px) {
   .km-member__fields {
-    grid-template-columns: repeat(4, minmax(0, 1fr)) 8.75rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 8.75rem;
   }
 
   .km-member__save {
-    grid-column: 5;
+    grid-column: 4;
     grid-row: 1 / span 3;
     align-self: stretch;
     width: 100%;
@@ -362,7 +362,7 @@
 
 .km-member__ledger-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.8fr) 2rem;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.8fr) auto;
   gap: 0.35rem;
   align-items: center;
 
@@ -383,12 +383,34 @@
   }
 
   &.is-refund {
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.8fr) auto;
     font-size: 0.82rem;
     font-weight: 700;
     color: var(--km-danger);
     padding: 0 0.15rem;
   }
+}
+
+.km-member__ledger-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+
+.km-member__ledger-add {
+  background: var(--km-brand) !important;
+  border-color: var(--km-brand) !important;
+  color: var(--km-on-brand) !important;
+
+  &:disabled {
+    opacity: 1;
+  }
+}
+
+.km-member__ledger-delete {
+  background: #fff !important;
+  border: 1px solid var(--km-border) !important;
+  color: var(--km-danger) !important;
 }
 
 .km-member__ledger-tag {
