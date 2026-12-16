@@ -38,7 +38,7 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [birthDate, setBirthDate] = useState("");
-  const [profession, setProfession] = useState("");
+  // const [profession, setProfession] = useState("");
   const [address, setAddress] = useState("");
   const [area, setArea] = useState("");
   const [homePhone, setHomePhone] = useState("");
@@ -120,7 +120,7 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
       phone,
       birthDate,
       email,
-      profession,
+      // profession,
       address,
       area,
       homePhone,
