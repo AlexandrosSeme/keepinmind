@@ -32,6 +32,7 @@ class MemberResource extends JsonResource
             'gender' => $this->gender,
             'address' => $this->address,
             'notes' => $this->notes,
+            'onboarding' => $this->onboarding,
             'status' => $this->status->value,
             'subscription_status' => $this->subscriptionStatus(),
             'card_number' => $this->card_number,

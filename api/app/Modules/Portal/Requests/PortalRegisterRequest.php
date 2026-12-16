@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Portal\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class PortalRegisterRequest extends FormRequest
 {
@@ -30,7 +31,39 @@ class PortalRegisterRequest extends FormRequest
             }],
             'birth_date' => ['required', 'date', 'before:today'],
             'email' => ['nullable', 'email', 'max:255', 'unique:users,email'],
+            'profession' => ['nullable', 'string', 'max:120'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'area' => ['nullable', 'string', 'max:120'],
+            'home_phone' => ['nullable', 'string', 'max:40'],
             'device_id' => ['nullable', 'string', 'max:64'],
+            'health' => ['required', 'array'],
+            'health.conditions' => ['nullable', 'string', 'max:1000'],
+            'health.chest' => ['required', 'boolean'],
+            'health.breathing' => ['required', 'boolean'],
+            'health.dizzy' => ['required', 'boolean'],
+            'health.cause' => [
+                'nullable',
+                'string',
+                'max:500',
+                Rule::requiredIf(fn (): bool => $this->boolean('health.chest')
+                    || $this->boolean('health.breathing')
+                    || $this->boolean('health.dizzy')),
+            ],
+            'health.musculoskeletal' => ['required', 'boolean'],
+            'health.medication' => ['required', 'boolean'],
+            'health.medication_note' => [
+                'nullable',
+                'string',
+                'max:500',
+                Rule::requiredIf(fn (): bool => $this->boolean('health.medication')),
+            ],
+            'health.hospital' => ['nullable', 'string', 'max:1000'],
+            'health.exercise_allowed' => ['required', 'boolean'],
+            'health.other_note' => ['nullable', 'string', 'max:1000'],
+            'consents' => ['required', 'array'],
+            'consents.rules' => ['required', 'accepted'],
+            'consents.declaration' => ['required', 'accepted'],
+            'consents.contact' => ['required', 'accepted'],
         ];
     }
 }

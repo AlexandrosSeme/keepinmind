@@ -112,12 +112,13 @@ async function portalCall<T>(
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
   });
   const payload = (await response.json().catch(() => null)) as
-    | (T & { message?: string })
+    | (T & { message?: string; errors?: Record<string, string[]> })
     | null;
   if (!response.ok) {
     throw new ApiError(
       response.status,
       payload?.message ?? `${options.method ?? "GET"} ${path} failed (${response.status})`,
+      payload?.errors ?? null,
     );
   }
   return payload as T;
@@ -358,6 +359,26 @@ export async function loginMemberByPhone(
   }
 }
 
+export interface WalkInHealth {
+  conditions: string;
+  chest: boolean;
+  breathing: boolean;
+  dizzy: boolean;
+  cause: string;
+  musculoskeletal: boolean;
+  medication: boolean;
+  medicationNote: string;
+  hospital: string;
+  exerciseAllowed: boolean;
+  otherNote: string;
+}
+
+export interface WalkInConsents {
+  rules: boolean;
+  declaration: boolean;
+  contact: boolean;
+}
+
 export interface WalkInInput {
   firstName: string;
   lastName: string;
@@ -365,6 +386,12 @@ export interface WalkInInput {
   /** yyyy-mm-dd */
   birthDate: string;
   email?: string;
+  profession?: string;
+  address?: string;
+  area?: string;
+  homePhone?: string;
+  health: WalkInHealth;
+  consents: WalkInConsents;
 }
 
 /** Opens a portal account for someone who is not on the imported list. */
@@ -393,6 +420,26 @@ export async function registerWalkIn(
         phone: input.phone.trim(),
         birth_date: input.birthDate,
         email: input.email?.trim() || null,
+        profession: input.profession?.trim() || null,
+        address: input.address?.trim() || null,
+        area: input.area?.trim() || null,
+        home_phone: input.homePhone?.trim() || null,
+        health: {
+          conditions: input.health.conditions.trim(),
+          chest: input.health.chest,
+          breathing: input.health.breathing,
+          dizzy: input.health.dizzy,
+          cause: input.health.chest || input.health.breathing || input.health.dizzy
+            ? input.health.cause.trim()
+            : "",
+          musculoskeletal: input.health.musculoskeletal,
+          medication: input.health.medication,
+          medication_note: input.health.medication ? input.health.medicationNote.trim() : "",
+          hospital: input.health.hospital.trim(),
+          exercise_allowed: input.health.exerciseAllowed,
+          other_note: input.health.otherNote.trim(),
+        },
+        consents: input.consents,
       },
     });
 
@@ -416,7 +463,13 @@ export async function registerWalkIn(
       return { member: null, error: i18n.t("memberPortal:errors.alreadyOnList") };
     }
     if (error instanceof ApiError && error.status === 422) {
-      return { member: null, error: i18n.t("memberPortal:errors.invalidPhone") };
+      if (error.errors?.email) {
+        return { member: null, error: i18n.t("memberPortal:errors.emailTaken") };
+      }
+      if (error.errors?.phone) {
+        return { member: null, error: i18n.t("memberPortal:errors.invalidPhone") };
+      }
+      return { member: null, error: i18n.t("memberPortal:errors.loginError") };
     }
     return { member: null, error: i18n.t("memberPortal:errors.loginError") };
   }

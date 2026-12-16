@@ -34,9 +34,18 @@
   border-radius: var(--bs-border-radius, 0.375rem);
 }
 
+.km-phone--portal {
+  gap: 0;
+}
+
 .km-phone--portal .km-phone__prefix {
   padding: 0.75rem 0.7rem;
-  border-radius: 4px;
+  border-radius: 4px 0 0 4px;
+  border-right: 0;
+}
+
+.mp-field .km-phone--portal input {
+  border-radius: 0 4px 4px 0;
 }
 
 .km-phone__flag {
@@ -97,4 +106,14 @@
   flex: 1 1 auto;
   min-width: 0;
   width: auto;
+}
+
+@media (max-width: 540px) {
+  .km-phone--portal .km-phone__menu {
+    right: 0;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    max-height: min(16rem, 50dvh);
+  }
 }

@@ -22,6 +22,7 @@ import MemberLedger, {
   memberDebts,
   nextOpenDebt,
 } from "../components/MemberLedger";
+import MemberOnboardingCard from "../components/MemberOnboardingCard";
 import MemberProfileCard from "../components/MemberProfileCard";
 import MemberEntranceLogs from "../components/MemberEntranceLogs";
 import MemberAttendanceChart from "../components/MemberAttendanceChart";
@@ -452,6 +453,8 @@ const MemberDetailsPage: React.FC = () => {
           />
         </div>
       </div>
+
+      <MemberOnboardingCard member={member} />
 
       <MemberLedger member={member} payments={payments} debts={debts} />
 

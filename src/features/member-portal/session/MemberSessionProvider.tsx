@@ -8,6 +8,7 @@ import {
   loginMemberByPhone,
   registerWalkIn,
   type MemberSession,
+  type WalkInInput,
 } from "../api";
 import { MemberSessionContext } from "./context";
 
@@ -54,13 +55,7 @@ export default function MemberSessionProvider({
     return null;
   };
 
-  const join = async (input: {
-    firstName: string;
-    lastName: string;
-    phone: string;
-    birthDate: string;
-    email?: string;
-  }) => {
+  const join = async (input: WalkInInput) => {
     const { member: m, error } = await registerWalkIn(input);
     if (error || !m) return error || i18n.t("memberPortal:errors.loginFailed");
     setSession(loadMemberSession());

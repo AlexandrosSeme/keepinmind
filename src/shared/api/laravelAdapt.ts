@@ -145,7 +145,16 @@ function mapMember(raw: Row): Row {
     photo_url: typeof raw.photo_url === "string" ? raw.photo_url : undefined,
     card_lost: raw.card_status === "lost",
     notes: typeof raw.notes === "string" ? raw.notes : undefined,
+    onboarding: mapOnboarding(raw.onboarding),
   };
+}
+
+function mapOnboarding(value: unknown): { health?: Row; consents?: Row } | undefined {
+  if (!isRow(value)) return undefined;
+  const health = isRow(value.health) ? value.health : undefined;
+  const consents = isRow(value.consents) ? value.consents : undefined;
+  if (!health && !consents) return undefined;
+  return { health, consents };
 }
 
 function mapPayment(raw: Row): Row {

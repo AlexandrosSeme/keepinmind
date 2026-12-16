@@ -2,6 +2,7 @@
   position: relative;
   width: 100%;
   min-width: 0;
+  overflow: clip;
 
   > input[type="text"] {
     width: 100%;
@@ -30,8 +31,15 @@
 
 .km-date__picker {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
   opacity: 0;
   pointer-events: none;
+  appearance: none;
 }

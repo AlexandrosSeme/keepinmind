@@ -47,12 +47,51 @@ class PortalAuthController extends Controller
     public function register(PortalRegisterRequest $request): JsonResponse
     {
         try {
+            /** @var array<string, mixed> $health */
+            $health = $request->validated('health');
+            $symptom = (bool) $health['chest'] || (bool) $health['breathing'] || (bool) $health['dizzy'];
+            $address = trim(implode(', ', array_filter([
+                $request->filled('address') ? $request->string('address')->toString() : null,
+                $request->filled('area') ? $request->string('area')->toString() : null,
+            ])));
             $member = $this->members->registerWalkIn(
                 $request->string('first_name')->toString(),
                 $request->string('last_name')->toString(),
                 $request->string('phone')->toString(),
                 CarbonImmutable::parse($request->string('birth_date')->toString()),
                 $request->filled('email') ? $request->string('email')->toString() : null,
+                [
+                    'profile' => [
+                        'profession' => $request->filled('profession')
+                            ? trim($request->string('profession')->toString())
+                            : '',
+                    ],
+                    'health' => [
+                        'conditions' => trim((string) ($health['conditions'] ?? '')),
+                        'chest' => (bool) $health['chest'],
+                        'breathing' => (bool) $health['breathing'],
+                        'dizzy' => (bool) $health['dizzy'],
+                        'cause' => $symptom ? trim((string) ($health['cause'] ?? '')) : '',
+                        'musculoskeletal' => (bool) $health['musculoskeletal'],
+                        'medication' => (bool) $health['medication'],
+                        'medication_note' => (bool) $health['medication']
+                            ? trim((string) ($health['medication_note'] ?? ''))
+                            : '',
+                        'hospital' => trim((string) ($health['hospital'] ?? '')),
+                        'exercise_allowed' => (bool) $health['exercise_allowed'],
+                        'other_note' => trim((string) ($health['other_note'] ?? '')),
+                        'answered_at' => now()->toIso8601String(),
+                    ],
+                    'consents' => [
+                        'rules' => true,
+                        'declaration' => true,
+                        'contact' => true,
+                        'accepted_at' => now()->toIso8601String(),
+                        'version' => 'colosseum-2026-12-16',
+                    ],
+                ],
+                $address !== '' ? $address : null,
+                $request->filled('home_phone') ? $request->string('home_phone')->toString() : null,
             );
         } catch (DomainRuleViolationException $exception) {
             return response()->json([

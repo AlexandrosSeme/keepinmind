@@ -1,29 +1,30 @@
-import React, { useState } from "react";
-import { Navigate } from "react-router-dom";
+import React, { useRef, useState } from "react";
+import { Navigate, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { DateField, LanguageSwitcher, PhoneField } from "@/shared/ui";
+import { Check } from "lucide-react";
+import { LanguageSwitcher, PhoneField } from "@/shared/ui";
 import InstallAppButton from "../components/InstallAppButton";
+import MemberJoinWizard from "../components/MemberJoinWizard";
 import { useMemberSession } from "../session/useMemberSession";
 import "../styles/memberPortal.scss";
 
 const MemberLogin: React.FC = () => {
   const { t } = useTranslation("memberPortal");
-  const { session, login, join, loading } = useMemberSession();
+  const navigate = useNavigate();
+  const { session, login, loading } = useMemberSession();
+  const [mode, setMode] = useState<"join" | "login">("join");
   const [phone, setPhone] = useState("");
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [birthDate, setBirthDate] = useState("");
-  const [email, setEmail] = useState("");
-  const [joining, setJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [welcome, setWelcome] = useState<string | null>(null);
+  const holdInstall = useRef(false);
 
-  if (!loading && session) {
+  if (!loading && session && !holdInstall.current) {
     return <Navigate to="/member/app" replace />;
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
     setError(null);
     setSubmitting(true);
     const err = await login(phone);
@@ -31,127 +32,90 @@ const MemberLogin: React.FC = () => {
     if (err) setError(err);
   };
 
-  const handleJoin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setSubmitting(true);
-    const err = await join({ firstName, lastName, phone, birthDate, email });
-    setSubmitting(false);
-    if (err) setError(err);
-  };
+  const tall = mode === "join" && !welcome;
 
   return (
-    <div className={joining ? "mp-login is-join" : "mp-login"}>
+    <div className={tall ? "mp-login is-join is-tall" : "mp-login"}>
       <div className="mp-login-card">
-        <LanguageSwitcher className="mp-lang mp-login-lang" />
-        <div className="mp-login-hero">
-          <div className="mp-brand-mark">
-            <span>M</span>
+        <div className={welcome ? "mp-login-head is-plain" : "mp-login-head"}>
+          <LanguageSwitcher className="mp-lang mp-login-lang" />
+          {!welcome && (
+            <div className="mp-join-brand">
+              <div className="mp-brand-mark" aria-hidden="true">
+                <span>M</span>
+              </div>
+              <div className="mp-join-brand__text">
+                <div className="mp-join-brand__name">Melos</div>
+                <div className="mp-join-brand__sub">Member</div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {welcome ? (
+          <div className="mp-done">
+            <div className="mp-done__mark" aria-hidden="true">
+              <Check size={28} strokeWidth={2.5} />
+            </div>
+            <h1 className="mp-join-title">{t("join.doneTitle", { name: welcome })}</h1>
+            <p className="mp-join-lead">{t("join.doneLead")}</p>
+            <p className="mp-done__install">{t("join.doneInstall")}</p>
+            <InstallAppButton />
+            <button
+              type="button"
+              className="mp-btn mp-btn-ghost mp-done__continue"
+              onClick={() => {
+                holdInstall.current = false;
+                navigate("/member/app");
+              }}
+            >
+              {t("join.doneContinue")}
+            </button>
           </div>
-          <h1 className="mp-page-title mb-1">Melos Member</h1>
-          <p className="mp-page-sub mb-0">{t("login.subtitle")}</p>
-        </div>
-
-        {joining ? (
-          <form onSubmit={handleJoin}>
-            {error && <div className="mp-error">{error}</div>}
-            <div className="mp-field-row">
+        ) : mode === "login" ? (
+          <>
+            <div className="mp-login-hero">
+              <p className="mp-page-sub mb-0">{t("login.subtitle")}</p>
+            </div>
+            <form onSubmit={handleSubmit}>
+              {error && <div className="mp-error">{error}</div>}
               <div className="mp-field">
-                <label htmlFor="member-first-name">{t("login.firstName")}</label>
-                <input
-                  id="member-first-name"
-                  autoComplete="given-name"
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
+                <label htmlFor="member-phone">{t("login.phone")} *</label>
+                <PhoneField
+                  id="member-phone"
+                  variant="portal"
+                  placeholder={t("login.phonePlaceholder")}
+                  value={phone}
+                  onChange={setPhone}
                   required
                 />
               </div>
-              <div className="mp-field">
-                <label htmlFor="member-last-name">{t("login.lastName")}</label>
-                <input
-                  id="member-last-name"
-                  autoComplete="family-name"
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  required
-                />
-              </div>
-            </div>
-            <div className="mp-field">
-              <label htmlFor="member-birth-date">{t("login.birthDate")}</label>
-              <DateField
-                id="member-birth-date"
-                className=""
-                max={new Date().toISOString().slice(0, 10)}
-                value={birthDate}
-                onChange={setBirthDate}
-                required
-              />
-            </div>
-            <div className="mp-field">
-              <label htmlFor="member-email">{t("login.email")}</label>
-              <input
-                id="member-email"
-                type="email"
-                autoComplete="email"
-                inputMode="email"
-                placeholder={t("login.emailPlaceholder")}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </div>
-            <div className="mp-field">
-              <label htmlFor="member-join-phone">{t("login.phone")} *</label>
-              <PhoneField
-                id="member-join-phone"
-                variant="portal"
-                placeholder={t("login.phonePlaceholder")}
-                value={phone}
-                onChange={setPhone}
-                required
-              />
-            </div>
-            <button type="submit" className="mp-btn mp-btn-primary" disabled={submitting}>
-              {submitting ? t("login.joinSubmitting") : t("login.joinSubmit")}
+              <button type="submit" className="mp-btn mp-btn-primary" disabled={submitting}>
+                {submitting ? t("login.submitting") : t("login.submit")}
+              </button>
+            </form>
+            <p className="text-muted text-center mb-0 mp-text-xs mp-login-note">{t("login.help")}</p>
+            <button type="button" className="mp-join-switch" onClick={() => setMode("join")}>
+              {t("join.start")}
             </button>
-          </form>
+          </>
         ) : (
-          <form onSubmit={handleSubmit}>
-            {error && <div className="mp-error">{error}</div>}
-            <div className="mp-field">
-              <label htmlFor="member-phone">{t("login.phone")} *</label>
-              <PhoneField
-                id="member-phone"
-                variant="portal"
-                placeholder={t("login.phonePlaceholder")}
-                value={phone}
-                onChange={setPhone}
-                required
-              />
-            </div>
-            <button type="submit" className="mp-btn mp-btn-primary" disabled={submitting}>
-              {submitting ? t("login.submitting") : t("login.submit")}
-            </button>
-          </form>
+          <>
+            <MemberJoinWizard
+              onWillFinish={() => {
+                holdInstall.current = true;
+              }}
+              onComplete={(name) => setWelcome(name)}
+              onFail={() => {
+                holdInstall.current = false;
+              }}
+              onSignIn={() => {
+                setError(null);
+                setMode("login");
+              }}
+            />
+          </>
         )}
-
-        <button
-          type="button"
-          className="mp-btn mp-btn-ghost mp-login-switch"
-          onClick={() => {
-            setJoining((value) => !value);
-            setError(null);
-          }}
-        >
-          {joining ? t("login.back") : t("login.notOnList")}
-        </button>
-
-        <p className="text-muted text-center mb-0 mp-text-xs mp-login-note">
-          {t("login.help")}
-        </p>
-        <div className="mp-login-install">
-          <InstallAppButton />
-        </div>
       </div>
     </div>
   );

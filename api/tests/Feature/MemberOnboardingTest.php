@@ -91,15 +91,16 @@ final class MemberOnboardingTest extends TestCase
     #[Test]
     public function someone_missing_from_the_list_can_open_the_portal_but_not_the_door(): void
     {
-        $this->postJson('/api/v1/portal/register', [
-            'first_name' => 'Άννα',
-            'last_name' => 'Γεωργίου',
-            'phone' => '6940007788',
-            'birth_date' => '2001-04-12',
-        ])->assertCreated()
+        $this->postJson('/api/v1/portal/register', $this->portalSignup('6940007788', [
+            'health' => ['medication' => true, 'medication_note' => 'Αντιυπερτασικά'],
+        ]))->assertCreated()
             ->assertJsonPath('data.member.first_name', 'Άννα');
 
-        $this->assertSame('2001-04-12', Member::query()->first()?->birth_date?->toDateString());
+        $stored = Member::query()->first();
+        $this->assertSame('2001-04-12', $stored?->birth_date?->toDateString());
+        $this->assertFalse($stored?->onboarding['health']['chest'] ?? true);
+        $this->assertSame('Αντιυπερτασικά', $stored?->onboarding['health']['medication_note'] ?? null);
+        $this->assertTrue($stored?->onboarding['consents']['rules'] ?? false);
 
         $this->assertSame(0, Membership::query()->count());
 
@@ -114,14 +115,39 @@ final class MemberOnboardingTest extends TestCase
             ->postJson('/api/v1/attendance/check-in', ['code' => $entry, 'method' => 'qr'])
             ->assertStatus(422);
 
-        $this->postJson('/api/v1/portal/register', [
-            'first_name' => 'Άννα',
-            'last_name' => 'Γεωργίου',
-            'phone' => '6940007788',
-            'birth_date' => '2001-04-12',
-        ])->assertStatus(409)
+        $this->postJson('/api/v1/portal/register', $this->portalSignup('6940007788'))->assertStatus(409)
             ->assertJsonPath('code', 'already_registered');
 
         $this->assertSame(1, Member::query()->count());
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function portalSignup(string $phone, array $overrides = []): array
+    {
+        $health = array_merge([
+            'chest' => false,
+            'breathing' => false,
+            'dizzy' => false,
+            'musculoskeletal' => false,
+            'medication' => false,
+            'exercise_allowed' => true,
+        ], $overrides['health'] ?? []);
+        unset($overrides['health']);
+
+        return array_merge([
+            'first_name' => 'Άννα',
+            'last_name' => 'Γεωργίου',
+            'phone' => $phone,
+            'birth_date' => '2001-04-12',
+            'health' => $health,
+            'consents' => [
+                'rules' => true,
+                'declaration' => true,
+                'contact' => true,
+            ],
+        ], $overrides);
     }
 }

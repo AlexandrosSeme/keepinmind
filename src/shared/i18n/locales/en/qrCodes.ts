@@ -105,8 +105,7 @@ const qrCodes: LocaleShape<typeof el> = {
   portalPoster: {
     title: "Reception QR",
     subtitle: "One static QR. Members scan it once to open the portal on their phone.",
-    steps:
-      "After that they sign in with their phone and stay signed in. Each visit they show the portal QR to the door scanner.",
+    steps: "They fill in their details, a health questionnaire, and the terms. Then they install the app and sign in with their phone.",
     print: "Print",
     door: "The door scanner does not read this QR. It only opens the portal.",
   },

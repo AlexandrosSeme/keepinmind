@@ -51,10 +51,36 @@
   }
 }
 
+.mp-login-head {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 1.15rem;
+}
+
+.mp-login-head.is-plain {
+  justify-content: flex-end;
+  margin-bottom: 0.35rem;
+}
+
 .mp-login-lang {
   display: flex;
   width: fit-content;
-  margin: -0.5rem -0.5rem 0.5rem auto;
+  margin: 0;
+}
+
+.mp-login-head .mp-login-lang {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 52px;
+  display: flex;
+  align-items: center;
+}
+
+.mp-login-head.is-plain .mp-login-lang {
+  position: static;
+  height: auto;
 }
 
 .mp-brand {
@@ -243,10 +269,13 @@
 }
 
 .mp-btn-install {
-  margin-top: 0.25rem;
-  background: transparent;
-  border: 1px solid var(--km-brand);
-  color: var(--km-ink);
+  margin-top: 0;
+  min-height: 3rem;
+  background: var(--km-ink);
+  border: 2px solid var(--km-brand);
+  color: #fff;
+  font-size: 1rem;
+  box-shadow: 0 8px 18px rgba(17, 17, 17, 0.16);
 }
 
 .mp-install-chip {
@@ -304,21 +333,35 @@
 
 .mp-login {
   height: 100%;
+  height: 100dvh;
   min-height: 100%;
+  min-height: 100dvh;
   background: var(--km-ink);
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: calc(1.5rem + env(safe-area-inset-top)) 1.5rem 1.5rem;
+  justify-content: flex-start;
+  padding:
+    calc(1.25rem + env(safe-area-inset-top, 0px))
+    max(1rem, env(safe-area-inset-right, 0px))
+    calc(1.25rem + env(safe-area-inset-bottom, 0px))
+    max(1rem, env(safe-area-inset-left, 0px));
   color: #fff;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   box-sizing: border-box;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 .mp-login-card {
   width: 100%;
-  max-width: 400px;
+  max-width: 420px;
+  margin-block: auto;
+  flex: 0 0 auto;
+  box-sizing: border-box;
   background: var(--km-surface);
   color: var(--km-text);
   border-radius: 10px;
@@ -328,14 +371,7 @@
 
 .mp-login-hero {
   text-align: center;
-  margin-bottom: 1.5rem;
-}
-
-.mp-login-hero .mp-brand-mark {
-  margin: 0 auto 0.75rem;
-  width: 64px;
-  height: 64px;
-  font-size: 1.75rem;
+  margin-bottom: 1.15rem;
 }
 
 .mp-field-row {
@@ -349,10 +385,13 @@
   margin-bottom: 1rem;
 }
 
-.mp-login-switch,
 .mp-login-note,
 .mp-login-install {
   margin-top: 0.85rem;
+}
+
+.mp-login-install {
+  width: 100%;
 }
 
 .mp-field {
@@ -372,10 +411,21 @@
 
 .mp-field input {
   width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   padding: 0.75rem 0.85rem;
   border: 1px solid var(--km-border);
   border-radius: 4px;
-  font-size: 1rem;
+  font-size: max(16px, 1rem);
+  line-height: 1.25;
+}
+
+.mp-field .km-date > input[type="text"] {
+  padding-left: 2.5rem;
+}
+
+.mp-field .km-date__button {
+  width: 2.5rem;
 }
 
 .mp-field input::placeholder {
@@ -388,74 +438,197 @@
   box-shadow: 0 0 0 0.15rem rgba(245, 196, 0, 0.25);
 }
 
-@media (max-width: 520px) {
+/* Phones: a full-width card, only as tall as its content, centered on the screen. */
+@media (max-width: 540px) {
   .mp-login {
-    justify-content: safe center;
+    align-items: stretch;
+    justify-content: flex-start;
+    padding:
+      calc(0.85rem + env(safe-area-inset-top, 0px))
+      max(0.85rem, env(safe-area-inset-right, 0px))
+      calc(0.85rem + env(safe-area-inset-bottom, 0px))
+      max(0.85rem, env(safe-area-inset-left, 0px));
+    background: var(--km-ink);
   }
 
-  .mp-login.is-join {
-    padding: calc(0.6rem + env(safe-area-inset-top)) 0.6rem 0.7rem;
+  .mp-login-card {
+    max-width: none;
+    min-height: 0;
+    margin-block: auto;
+    border: 2px solid var(--km-brand);
+    border-radius: 12px;
+    padding: 1.15rem 1.1rem 1.05rem;
   }
 
-  .mp-login.is-join .mp-login-card {
-    padding: 0.85rem 0.8rem 0.75rem;
+  .mp-field input,
+  .mp-login .km-phone--portal .km-phone__prefix,
+  .mp-btn {
+    min-height: 2.75rem;
   }
 
-  .mp-login.is-join .mp-login-lang {
-    margin-bottom: 0.15rem;
+  .mp-field input,
+  .mp-login .km-phone--portal .km-phone__prefix {
+    font-size: max(16px, 1rem);
   }
 
-  .mp-login.is-join .mp-login-hero {
-    margin-bottom: 0.65rem;
+  .mp-btn-install {
+    min-height: 3.15rem;
+  }
+}
+
+/* Short phones (SE, small Android) and the keyboard shrinking the page. */
+@media (max-width: 540px) and (max-height: 720px) {
+  .mp-login-card {
+    justify-content: flex-start;
+    padding-top: calc(0.7rem + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(0.85rem + env(safe-area-inset-bottom, 0px));
   }
 
-  .mp-login.is-join .mp-brand-mark {
-    width: 44px;
-    height: 44px;
-    font-size: 1.2rem;
-    margin-bottom: 0.3rem;
+  .mp-login-hero {
+    margin-bottom: 0.7rem;
   }
 
-  .mp-login.is-join .mp-page-title {
-    font-size: 1.1rem;
-    margin-bottom: 0.1rem;
+  .mp-login-hero .mp-brand-mark {
+    width: 48px;
+    height: 48px;
+    font-size: 1.35rem;
+    margin-bottom: 0.35rem;
   }
 
-  .mp-login.is-join .mp-page-sub {
-    font-size: 0.8rem;
-    line-height: 1.25;
+  .mp-login .mp-page-title {
+    font-size: 1.15rem;
   }
 
-  .mp-login.is-join .mp-field,
-  .mp-login.is-join .mp-field-row .mp-field {
+  .mp-login .mp-page-sub {
+    font-size: 0.85rem;
+    line-height: 1.3;
+    margin-bottom: 0;
+  }
+
+  .mp-field,
+  .mp-field-row .mp-field {
+    margin-bottom: 0.55rem;
+  }
+
+  .mp-login-switch,
+  .mp-login-note,
+  .mp-login-install {
+    margin-top: 0.55rem;
+  }
+}
+
+@media (max-width: 540px) and (max-height: 620px) {
+  .mp-login-lang {
+    margin-bottom: 0.2rem;
+  }
+
+  .mp-login-hero {
     margin-bottom: 0.45rem;
   }
 
-  .mp-login.is-join .mp-field-row {
-    gap: 0.45rem;
+  .mp-login-hero .mp-brand-mark {
+    width: 40px;
+    height: 40px;
+    font-size: 1.15rem;
+    margin-bottom: 0.2rem;
   }
 
-  .mp-login.is-join .mp-field label {
-    margin-bottom: 0.12rem;
-    font-size: 0.65rem;
-    letter-spacing: 0.04em;
+  .mp-login .mp-page-title {
+    font-size: 1.05rem;
+    margin-bottom: 0.1rem;
   }
 
-  .mp-login.is-join .mp-field input,
-  .mp-login.is-join .km-phone--portal .km-phone__prefix {
-    padding: 0.48rem 0.6rem;
-    font-size: 16px;
-  }
-
-  .mp-login.is-join .mp-btn {
-    padding: 0.55rem 0.7rem;
+  .mp-login .mp-page-sub {
     font-size: 0.8rem;
   }
 
-  .mp-login.is-join .mp-login-switch,
-  .mp-login.is-join .mp-login-note,
-  .mp-login.is-join .mp-login-install {
-    margin-top: 0.5rem;
+  .mp-field,
+  .mp-field-row .mp-field {
+    margin-bottom: 0.4rem;
+  }
+
+  .mp-field label {
+    margin-bottom: 0.15rem;
+    font-size: 0.68rem;
+  }
+
+  .mp-field input,
+  .mp-login .km-phone--portal .km-phone__prefix,
+  .mp-btn {
+    min-height: 2.5rem;
+  }
+
+  .mp-field input,
+  .mp-login .km-phone--portal .km-phone__prefix {
+    padding-block: 0.4rem;
+    padding-inline: 0.7rem;
+  }
+
+  .mp-field .km-date > input[type="text"] {
+    padding-left: 2.35rem;
+  }
+
+  .mp-btn {
+    padding-block: 0.4rem;
+    font-size: 0.82rem;
+  }
+
+  .mp-login-switch,
+  .mp-login-note,
+  .mp-login-install {
+    margin-top: 0.4rem;
+  }
+}
+
+/* Name fields stop sharing a row once each one would be too narrow to type in. */
+@media (max-width: 340px) {
+  .mp-field-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+
+/* Landscape phones: width is large, height is not. Keep the sheet scrollable and compact. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .mp-login {
+    align-items: center;
+    padding-block: 0.4rem;
+    background: var(--km-ink);
+  }
+
+  .mp-login-card {
+    max-width: 440px;
+    min-height: 0;
+    margin-block: 0;
+    border: 2px solid var(--km-brand);
+    border-radius: 10px;
+    justify-content: flex-start;
+    padding: 0.75rem 1rem;
+  }
+
+  .mp-login-hero {
+    margin-bottom: 0.45rem;
+  }
+
+  .mp-login-hero .mp-brand-mark {
+    width: 36px;
+    height: 36px;
+    font-size: 1.05rem;
+    margin-bottom: 0.2rem;
+  }
+
+  .mp-login .mp-page-title {
+    font-size: 1.05rem;
+  }
+
+  .mp-login .mp-page-sub {
+    font-size: 0.8rem;
+    margin-bottom: 0;
+  }
+
+  .mp-field,
+  .mp-field-row .mp-field {
+    margin-bottom: 0.4rem;
   }
 }
 
@@ -576,4 +749,339 @@
 
 .mp-profile-name {
   font-size: 1.15rem;
+}
+
+.mp-login.is-tall .mp-login-card {
+  margin-block: 0;
+}
+
+.mp-join-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.55rem;
+  margin: 0;
+}
+
+.mp-join-brand .mp-brand-mark {
+  width: 52px;
+  height: 52px;
+  font-size: 1.45rem;
+}
+
+.mp-join-brand__text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.mp-join-brand__name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.2rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.mp-join-brand__sub {
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--km-text-muted);
+  line-height: 1;
+}
+
+.mp-join-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  font-size: 1.28rem;
+  line-height: 1.15;
+  margin: 0 0 0.35rem;
+}
+
+.mp-join-lead {
+  color: var(--km-text-muted);
+  font-size: 0.92rem;
+  line-height: 1.45;
+  margin: 0 0 1rem;
+}
+
+.mp-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  list-style: none;
+  margin: 0 0 1.15rem;
+  padding: 0;
+  position: relative;
+}
+
+.mp-steps::before {
+  content: "";
+  position: absolute;
+  top: 0.85rem;
+  left: 16%;
+  right: 16%;
+  height: 2px;
+  background: #eceae4;
+}
+
+.mp-steps li {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.28rem;
+  text-align: center;
+}
+
+.mp-steps__n {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  border: 2px solid var(--km-border);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.8rem;
+  color: var(--km-text-muted);
+}
+
+.mp-steps li.is-current .mp-steps__n {
+  background: var(--km-brand);
+  border-color: #111;
+  color: #111;
+}
+
+.mp-steps li.is-done .mp-steps__n {
+  background: var(--km-ink);
+  border-color: var(--km-ink);
+  color: var(--km-brand);
+}
+
+.mp-steps__label {
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--km-text-muted);
+}
+
+.mp-steps li.is-current .mp-steps__label,
+.mp-steps li.is-done .mp-steps__label {
+  color: var(--km-text);
+}
+
+.mp-area {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--km-border);
+  border-radius: 4px;
+  font: inherit;
+  font-size: max(16px, 1rem);
+  line-height: 1.4;
+  resize: vertical;
+}
+
+.mp-area:focus {
+  outline: none;
+  border-color: var(--km-brand);
+  box-shadow: 0 0 0 0.15rem rgba(245, 196, 0, 0.25);
+}
+
+.mp-join-kicker {
+  margin: 0.4rem 0 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 0.95rem;
+}
+
+.mp-rules-title {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 0.95rem;
+}
+
+.mp-rules {
+  max-height: 16.5rem;
+  overflow: auto;
+  margin: 0 0 0.85rem;
+  padding: 0.75rem 0.8rem 0.35rem 1.5rem;
+  border: 1px solid var(--km-border);
+  border-radius: 8px;
+  background: var(--km-surface-raised);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.mp-rules li {
+  margin-bottom: 0.55rem;
+  padding-left: 0.2rem;
+}
+
+.mp-declaration {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.mp-ask {
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--km-border);
+}
+
+.mp-ask p {
+  margin: 0 0 0.55rem;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.mp-ask-note {
+  margin-top: 0.7rem;
+  margin-bottom: 0;
+}
+
+.mp-choice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem;
+}
+
+.mp-choice button {
+  min-height: 2.75rem;
+  border: 1px solid var(--km-border);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--km-text);
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.mp-choice button.is-on {
+  background: var(--km-brand);
+  border-color: #111;
+  color: #111;
+}
+
+.mp-agree {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 0.85rem;
+  margin-bottom: 0.6rem;
+  border: 1px solid var(--km-border);
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.mp-agree.is-on {
+  border-color: #111;
+  box-shadow: inset 3px 0 0 var(--km-brand);
+}
+
+.mp-agree.is-optional {
+  background: var(--km-surface-raised);
+}
+
+.mp-agree input {
+  width: 1.2rem;
+  height: 1.2rem;
+  margin-top: 0.15rem;
+  accent-color: #111;
+  flex: 0 0 auto;
+}
+
+.mp-agree strong {
+  display: block;
+  font-family: var(--font-display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  font-size: 0.82rem;
+  margin-bottom: 0.2rem;
+}
+
+.mp-agree span span {
+  display: block;
+  color: var(--km-text-muted);
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.mp-join-actions {
+  display: grid;
+  grid-template-columns: 0.7fr 1.3fr;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+
+.mp-join-actions .mp-btn {
+  white-space: normal;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.mp-join-switch {
+  display: block;
+  width: 100%;
+  margin-top: 0.85rem;
+  padding: 0.45rem 0.2rem;
+  border: 0;
+  background: transparent;
+  color: var(--km-text-muted);
+  font-size: 0.88rem;
+  text-decoration: underline;
+  text-underline-offset: 0.18rem;
+  cursor: pointer;
+}
+
+.mp-done {
+  text-align: center;
+}
+
+.mp-done__mark {
+  width: 64px;
+  height: 64px;
+  margin: 0.25rem auto 0.85rem;
+  border-radius: 50%;
+  background: var(--km-brand);
+  color: #111;
+  border: 2px solid #111;
+  display: grid;
+  place-items: center;
+}
+
+.mp-done__install {
+  margin: 0 0 0.75rem;
+  font-size: 0.95rem;
+}
+
+.mp-done__continue {
+  margin-top: 0.7rem;
+}
+
+@media (max-width: 360px) {
+  .mp-join-actions {
+    grid-template-columns: 1fr;
+  }
 }

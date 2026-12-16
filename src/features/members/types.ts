@@ -29,6 +29,11 @@ export interface Member {
   photo_url?: string;
   card_lost?: boolean;
   notes?: string;
+  /** Answers from the reception-QR registration. */
+  onboarding?: {
+    health?: Record<string, boolean | string | null>;
+    consents?: Record<string, boolean | string | null>;
+  };
 }
 
 /** Portal walk-in who still has no package. Staff assigns dates from the member card. */

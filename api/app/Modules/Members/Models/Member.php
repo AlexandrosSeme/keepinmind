@@ -38,6 +38,7 @@ class Member extends Model
         'gender',
         'address',
         'notes',
+        'onboarding',
         'home_phone',
         'status',
         'card_status',
@@ -51,6 +52,7 @@ class Member extends Model
     {
         return [
             'birth_date' => 'date:Y-m-d',
+            'onboarding' => 'array',
             'joined_at' => 'date:Y-m-d',
             'email_enabled' => 'boolean',
             'email_opted_out_at' => 'datetime',

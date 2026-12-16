@@ -1,0 +1,449 @@
+import React, { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { DateField, PhoneField } from "@/shared/ui";
+import { nationalPhone, NATIONAL_LENGTH } from "@/shared/lib/phone";
+import { useMemberSession } from "../session/useMemberSession";
+import type { WalkInHealth } from "../api";
+
+const SYMPTOMS = ["chest", "breathing", "dizzy"] as const;
+const YES_NO = ["chest", "breathing", "dizzy", "musculoskeletal", "medication", "exercise"] as const;
+
+const EMPTY_HEALTH: Record<(typeof YES_NO)[number], boolean | null> = {
+  chest: null,
+  breathing: null,
+  dizzy: null,
+  musculoskeletal: null,
+  medication: null,
+  exercise: null,
+};
+
+const RULES = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"] as const;
+
+interface MemberJoinWizardProps {
+  onWillFinish: () => void;
+  onComplete: (firstName: string) => void;
+  onFail: () => void;
+  onSignIn: () => void;
+}
+
+const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
+  onWillFinish,
+  onComplete,
+  onFail,
+  onSignIn,
+}) => {
+  const { t } = useTranslation("memberPortal");
+  const { join } = useMemberSession();
+  const [step, setStep] = useState(0);
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [birthDate, setBirthDate] = useState("");
+  const [profession, setProfession] = useState("");
+  const [address, setAddress] = useState("");
+  const [area, setArea] = useState("");
+  const [homePhone, setHomePhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [health, setHealth] = useState(EMPTY_HEALTH);
+  const [conditions, setConditions] = useState("");
+  const [cause, setCause] = useState("");
+  const [medicationNote, setMedicationNote] = useState("");
+  const [hospital, setHospital] = useState("");
+  const [otherNote, setOtherNote] = useState("");
+  const [rules, setRules] = useState(false);
+  const [declaration, setDeclaration] = useState(false);
+  const [contact, setContact] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    document.querySelector(".mp-login")?.scrollTo({ top: 0 });
+  }, [step]);
+
+  const setAnswer = (key: (typeof YES_NO)[number], value: boolean) => {
+    setHealth((current) => ({ ...current, [key]: value }));
+    setError(null);
+  };
+
+  const detailsReady =
+    firstName.trim() !== "" &&
+    lastName.trim() !== "" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(birthDate) &&
+    nationalPhone(phone).length === NATIONAL_LENGTH;
+
+  const goNext = () => {
+    setError(null);
+    if (step === 0) {
+      if (!detailsReady) return;
+      setStep(1);
+      return;
+    }
+    if (step === 1) {
+      if (YES_NO.some((key) => health[key] === null)) {
+        setError(t("join.missingHealth"));
+        return;
+      }
+      const symptomYes = SYMPTOMS.some((key) => health[key] === true);
+      if ((symptomYes && cause.trim() === "") || (health.medication && medicationNote.trim() === "")) {
+        setError(t("join.missingNote"));
+        return;
+      }
+      setStep(2);
+    }
+  };
+
+  const submit = async () => {
+    setError(null);
+    if (!rules || !declaration || !contact) {
+      setError(t("join.missingConsent"));
+      return;
+    }
+    const answers = health as Record<(typeof YES_NO)[number], boolean>;
+    const payload: WalkInHealth = {
+      conditions,
+      chest: answers.chest,
+      breathing: answers.breathing,
+      dizzy: answers.dizzy,
+      cause,
+      musculoskeletal: answers.musculoskeletal,
+      medication: answers.medication,
+      medicationNote,
+      hospital,
+      exerciseAllowed: answers.exercise,
+      otherNote,
+    };
+    onWillFinish();
+    setSubmitting(true);
+    const err = await join({
+      firstName,
+      lastName,
+      phone,
+      birthDate,
+      email,
+      profession,
+      address,
+      area,
+      homePhone,
+      health: payload,
+      consents: { rules, declaration, contact },
+    });
+    setSubmitting(false);
+    if (err) {
+      onFail();
+      setError(err);
+      if (
+        err === t("errors.emailTaken") ||
+        err === t("errors.alreadyOnList") ||
+        err === t("errors.invalidPhone")
+      ) {
+        setStep(0);
+      }
+      return;
+    }
+    onComplete(firstName.trim());
+  };
+
+  return (
+    <>
+      <ol className="mp-steps" aria-label={t("join.stepsLabel")}>
+        {(["details", "health", "terms"] as const).map((key, index) => (
+          <li
+            key={key}
+            className={index === step ? "is-current" : index < step ? "is-done" : undefined}
+            aria-current={index === step ? "step" : undefined}
+          >
+            <span className="mp-steps__n">{index < step ? "✓" : index + 1}</span>
+            <span className="mp-steps__label">{t(`join.${key}`)}</span>
+          </li>
+        ))}
+      </ol>
+
+      {step === 0 && (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            goNext();
+          }}
+        >
+          <h1 className="mp-join-title">{t("join.detailsTitle")}</h1>
+          <p className="mp-join-lead">{t("join.detailsLead")}</p>
+          <div className="mp-field-row">
+            <div className="mp-field">
+              <label htmlFor="join-first">{t("login.firstName")}</label>
+              <input
+                id="join-first"
+                autoComplete="given-name"
+                value={firstName}
+                onChange={(event) => setFirstName(event.target.value)}
+                required
+              />
+            </div>
+            <div className="mp-field">
+              <label htmlFor="join-last">{t("login.lastName")}</label>
+              <input
+                id="join-last"
+                autoComplete="family-name"
+                value={lastName}
+                onChange={(event) => setLastName(event.target.value)}
+                required
+              />
+            </div>
+
+          </div>
+          {/* <div className="mp-field">
+            <label htmlFor="join-job">{t("join.profession")}</label>
+            <input
+              id="join-job"
+              autoComplete="organization-title"
+              value={profession}
+              onChange={(event) => setProfession(event.target.value)}
+            />
+          </div> */}
+          <div className="mp-field">
+            <label htmlFor="join-address">{t("join.address")}</label>
+            <input
+              id="join-address"
+              autoComplete="street-address"
+              value={address}
+              onChange={(event) => setAddress(event.target.value)}
+            />
+          </div>
+          <div className="mp-field">
+            <label htmlFor="join-area">{t("join.area")}</label>
+            <input
+              id="join-area"
+              autoComplete="address-level2"
+              value={area}
+              onChange={(event) => setArea(event.target.value)}
+            />
+          </div>
+          <div className="mp-field">
+            <label htmlFor="join-home">{t("join.homePhone")}</label>
+            <input
+              id="join-home"
+              inputMode="tel"
+              autoComplete="tel"
+              value={homePhone}
+              onChange={(event) => setHomePhone(event.target.value)}
+            />
+          </div>
+          <div className="mp-field">
+            <label htmlFor="join-phone">{t("join.mobile")} *</label>
+            <PhoneField
+              id="join-phone"
+              variant="portal"
+              placeholder={t("login.phonePlaceholder")}
+              value={phone}
+              onChange={setPhone}
+              required
+            />
+          </div>
+          <div className="mp-field">
+            <label htmlFor="join-email">{t("login.email")}</label>
+            <input
+              id="join-email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              placeholder={t("login.emailPlaceholder")}
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </div>
+          <div className="mp-field">
+            <label htmlFor="join-birth">{t("login.birthDate")}</label>
+            <DateField
+              id="join-birth"
+              className=""
+              max={new Date().toISOString().slice(0, 10)}
+              value={birthDate}
+              onChange={setBirthDate}
+              required
+            />
+          </div>
+          <button type="submit" className="mp-btn mp-btn-primary" disabled={!detailsReady}>
+            {t("join.next")}
+          </button>
+        </form>
+      )}
+
+      {step === 1 && (
+        <div>
+          <h1 className="mp-join-title">{t("join.healthTitle")}</h1>
+          <p className="mp-join-lead">{t("join.healthLead")}</p>
+          {error && <div className="mp-error">{error}</div>}
+          <div className="mp-field">
+            <label htmlFor="join-conditions">{t("join.conditions")}</label>
+            <textarea
+              id="join-conditions"
+              className="mp-area"
+              rows={3}
+              maxLength={1000}
+              placeholder={t("join.conditionsPlaceholder")}
+              value={conditions}
+              onChange={(event) => setConditions(event.target.value)}
+            />
+          </div>
+          <p className="mp-join-kicker">{t("join.symptoms")}</p>
+          {SYMPTOMS.map((key) => (
+            <YesNo
+              key={key}
+              id={key}
+              label={t(`join.questions.${key}`)}
+              value={health[key]}
+              yes={t("join.yes")}
+              no={t("join.no")}
+              onChange={(value) => setAnswer(key, value)}
+            />
+          ))}
+          {SYMPTOMS.some((key) => health[key] === true) && (
+            <div className="mp-field">
+              <label htmlFor="join-cause">{t("join.cause")}</label>
+              <input
+                id="join-cause"
+                value={cause}
+                maxLength={500}
+                placeholder={t("join.causePlaceholder")}
+                onChange={(event) => setCause(event.target.value)}
+              />
+            </div>
+          )}
+          <YesNo
+            id="musculoskeletal"
+            label={t("join.questions.musculoskeletal")}
+            value={health.musculoskeletal}
+            yes={t("join.yes")}
+            no={t("join.no")}
+            onChange={(value) => setAnswer("musculoskeletal", value)}
+          />
+          <YesNo
+            id="medication"
+            label={t("join.questions.medication")}
+            value={health.medication}
+            yes={t("join.yes")}
+            no={t("join.no")}
+            onChange={(value) => setAnswer("medication", value)}
+          />
+          {health.medication === true && (
+            <div className="mp-field">
+              <label htmlFor="join-meds">{t("join.medicationNote")}</label>
+              <input
+                id="join-meds"
+                value={medicationNote}
+                maxLength={500}
+                onChange={(event) => setMedicationNote(event.target.value)}
+              />
+            </div>
+          )}
+          <div className="mp-field">
+            <label htmlFor="join-hospital">{t("join.hospital")}</label>
+            <textarea
+              id="join-hospital"
+              className="mp-area"
+              rows={3}
+              maxLength={1000}
+              placeholder={t("join.hospitalPlaceholder")}
+              value={hospital}
+              onChange={(event) => setHospital(event.target.value)}
+            />
+          </div>
+          <YesNo
+            id="exercise"
+            label={t("join.questions.exercise")}
+            value={health.exercise}
+            yes={t("join.yes")}
+            no={t("join.no")}
+            onChange={(value) => setAnswer("exercise", value)}
+          />
+          <div className="mp-field">
+            <label htmlFor="join-other">{t("join.otherNote")}</label>
+            <textarea
+              id="join-other"
+              className="mp-area"
+              rows={3}
+              maxLength={1000}
+              placeholder={t("join.otherNotePlaceholder")}
+              value={otherNote}
+              onChange={(event) => setOtherNote(event.target.value)}
+            />
+          </div>
+          <div className="mp-join-actions">
+            <button type="button" className="mp-btn mp-btn-ghost" onClick={() => setStep(0)}>
+              {t("join.back")}
+            </button>
+            <button type="button" className="mp-btn mp-btn-primary" onClick={goNext}>
+              {t("join.next")}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {step === 2 && (
+        <div>
+          <h1 className="mp-join-title">{t("join.termsTitle")}</h1>
+          <p className="mp-join-lead">{t("join.termsLead")}</p>
+          {error && <div className="mp-error">{error}</div>}
+          <h2 className="mp-rules-title">{t("join.rulesTitle")}</h2>
+          <ol className="mp-rules">
+            {RULES.map((number) => (
+              <li key={number}>{t(`join.rules.${number}`)}</li>
+            ))}
+          </ol>
+          <Agreement checked={rules} onChange={setRules} body={t("join.agreements.rules")} />
+          <h2 className="mp-rules-title">{t("join.agreements.declarationTitle")}</h2>
+          <p className="mp-declaration">{t("join.agreements.declarationBody")}</p>
+          <Agreement checked={declaration} onChange={setDeclaration} body={t("join.agreements.declaration")} />
+          <Agreement checked={contact} onChange={setContact} body={t("join.agreements.contact")} />
+          <div className="mp-join-actions">
+            <button type="button" className="mp-btn mp-btn-ghost" onClick={() => setStep(1)} disabled={submitting}>
+              {t("join.back")}
+            </button>
+            <button type="button" className="mp-btn mp-btn-primary" onClick={() => void submit()} disabled={submitting}>
+              {submitting ? t("join.submitting") : t("join.submit")}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <button type="button" className="mp-join-switch" onClick={onSignIn}>
+        {t("join.signIn")}
+      </button>
+    </>
+  );
+};
+
+const YesNo: React.FC<{
+  id: string;
+  label: string;
+  value: boolean | null;
+  yes: string;
+  no: string;
+  onChange: (value: boolean) => void;
+}> = ({ id, label, value, yes, no, onChange }) => (
+  <div className="mp-ask">
+    <p id={`ask-${id}`}>{label}</p>
+    <div className="mp-choice" role="group" aria-labelledby={`ask-${id}`}>
+      <button type="button" className={value === true ? "is-on" : undefined} aria-pressed={value === true} onClick={() => onChange(true)}>
+        {yes}
+      </button>
+      <button type="button" className={value === false ? "is-on" : undefined} aria-pressed={value === false} onClick={() => onChange(false)}>
+        {no}
+      </button>
+    </div>
+  </div>
+);
+
+const Agreement: React.FC<{
+  checked: boolean;
+  onChange: (value: boolean) => void;
+  body: string;
+}> = ({ checked, onChange, body }) => (
+  <label className={checked ? "mp-agree is-on" : "mp-agree"}>
+    <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+    <span>
+      <strong>{body}</strong>
+    </span>
+  </label>
+);
+
+export default MemberJoinWizard;
