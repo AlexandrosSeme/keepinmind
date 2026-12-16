@@ -114,20 +114,20 @@ const MemberEntranceLogs: React.FC<MemberEntranceLogsProps> = ({
       ) : (
         <>
           <div className="table-responsive">
-            <table className="table table-hover mb-0 km-table">
+            <table className="table table-hover mb-0 km-table km-member__logs">
+              <colgroup>
+                <col className="km-member__log-when" />
+                <col className="km-member__log-method" />
+                <col className="km-member__log-status" />
+                <col />
+              </colgroup>
               <thead className="table-light">
                 {table.getHeaderGroups().map((headerGroup) => (
                   <tr key={headerGroup.id}>
                     {headerGroup.headers.map((header) => (
                       <th
                         key={header.id}
-                        className={`border-0 ${
-                          header.column.id === "timestamp"
-                            ? "ps-3"
-                            : header.column.id === "message"
-                              ? "pe-3"
-                              : ""
-                        }`}
+                        className="border-0"
                         aria-sort={ariaSort(header.column)}
                       >
                         {flexRender(header.column.columnDef.header, header.getContext())}
@@ -140,16 +140,7 @@ const MemberEntranceLogs: React.FC<MemberEntranceLogsProps> = ({
                 {rows.map((row) => (
                   <tr key={row.id}>
                     {row.getVisibleCells().map((cell) => (
-                      <td
-                        key={cell.id}
-                        className={
-                          cell.column.id === "timestamp"
-                            ? "ps-3"
-                            : cell.column.id === "message"
-                              ? "pe-3"
-                              : undefined
-                        }
-                      >
+                      <td key={cell.id}>
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                       </td>
                     ))}
@@ -159,7 +150,7 @@ const MemberEntranceLogs: React.FC<MemberEntranceLogsProps> = ({
             </table>
           </div>
           <Pagination
-            className="px-3 py-2"
+            className="km-member__logs-pages"
             page={pageIndex + 1}
             pageSize={pageSize}
             total={total}

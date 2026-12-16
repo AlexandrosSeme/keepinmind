@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { LanguageSwitcher, PhoneField } from "@/shared/ui";
+import { DateField, LanguageSwitcher, PhoneField } from "@/shared/ui";
 import InstallAppButton from "../components/InstallAppButton";
 import { useMemberSession } from "../session/useMemberSession";
 import "../styles/memberPortal.scss";
@@ -79,13 +79,12 @@ const MemberLogin: React.FC = () => {
             </div>
             <div className="mp-field">
               <label htmlFor="member-birth-date">{t("login.birthDate")}</label>
-              <input
+              <DateField
                 id="member-birth-date"
-                type="date"
-                autoComplete="bday"
+                className=""
                 max={new Date().toISOString().slice(0, 10)}
                 value={birthDate}
-                onChange={(e) => setBirthDate(e.target.value)}
+                onChange={setBirthDate}
                 required
               />
             </div>

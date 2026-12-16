@@ -9,7 +9,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { StatusBadge } from "@/shared/ui";
-import { intlLocale } from "@/shared/i18n";
+import { formatClock, formatDate } from "@/shared/lib/date";
 import {
   fetchPortalAnnouncements,
   fetchPortalBookings,
@@ -149,13 +149,7 @@ const MemberHome: React.FC = () => {
               <div>
                 <div className="fw-semibold">{b.title}</div>
                 <div className="mp-session-time">
-                  {new Date(b.startTime).toLocaleString(intlLocale(), {
-                    weekday: "short",
-                    day: "numeric",
-                    month: "short",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
+                  {`${formatDate(new Date(b.startTime))} ${formatClock(new Date(b.startTime))}`}
                 </div>
               </div>
               <span className="mp-chip">{b.type}</span>

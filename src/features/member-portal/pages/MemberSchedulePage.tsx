@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Calendar, Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { intlLocale } from "@/shared/i18n";
+import { formatClock, formatDate } from "@/shared/lib/date";
 import {
   fetchPortalBookings,
   fetchPortalSchedule,
@@ -148,18 +148,9 @@ const MemberSchedule: React.FC = () => {
                 <div>
                   <div className="mp-card-title mb-1">{s.title}</div>
                   <div className="mp-session-time">
-                    {new Date(s.startTime).toLocaleString(intlLocale(), {
-                      weekday: "short",
-                      day: "numeric",
-                      month: "short",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
+                    {`${formatDate(new Date(s.startTime))} ${formatClock(new Date(s.startTime))}`}
                     {" – "}
-                    {new Date(s.endTime).toLocaleTimeString(intlLocale(), {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
+                    {formatClock(new Date(s.endTime))}
                   </div>
                   {s.instructor && (
                     <small className="text-muted d-block mt-1">

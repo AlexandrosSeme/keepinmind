@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FormActions, Modal } from "@/shared/ui";
+import { DateField, FormActions, Modal } from "@/shared/ui";
 import { todayGR } from "@/shared/lib/date";
 import { comparePersonNames, surnameFirst } from "@/shared/lib/personName";
 import type { Member } from "@/features/members";
@@ -11,7 +11,7 @@ const toForm = (payment: Payment | null): PaymentInput =>
   payment
     ? {
         memberName: payment.memberName,
-        amount: payment.amount,
+        amount: Math.round(payment.amount),
         date: payment.date,
         status: payment.status,
         method: payment.method,
@@ -122,23 +122,20 @@ const PaymentFormModal: React.FC<PaymentFormModalProps> = ({
         <div className="col-6">
           <label className="form-label">{t("fields.amountEuro")}</label>
           <input
-            type="number"
+            type="text"
+            inputMode="numeric"
             className="form-control"
-            min={0}
-            step="0.01"
-            value={formData.amount}
-            onChange={(e) => setField("amount", Number(e.target.value))}
+            value={formData.amount ? String(formData.amount) : ""}
+            onChange={(e) => setField("amount", Number(e.target.value.replace(/\D/g, "")) || 0)}
             required
           />
         </div>
         <div className="col-6">
           <label className="form-label">{t("fields.date")}</label>
-          <input
-            type="text"
-            className="form-control"
-            placeholder="DD/MM/YYYY"
+          <DateField
+            output="gr"
             value={formData.date}
-            onChange={(e) => setField("date", e.target.value)}
+            onChange={(date) => setField("date", date)}
             required
           />
         </div>

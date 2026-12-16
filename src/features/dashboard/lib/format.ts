@@ -1,4 +1,5 @@
 import { intlLocale } from "@/shared/i18n";
+import { formatDate } from "@/shared/lib/date";
 
 export const formatEuro = (value: number) =>
   new Intl.NumberFormat(intlLocale(), {
@@ -20,15 +21,9 @@ export const formatTime = (date: Date) =>
 export const weekdayShort = (date: Date) =>
   date.toLocaleDateString(intlLocale(), { weekday: "short" });
 
-export const dayMonth = (date: Date) =>
-  date.toLocaleDateString(intlLocale(), { day: "numeric", month: "short" });
+export const dayMonth = (date: Date) => formatDate(date).slice(0, 5);
 
-export const longDate = (date: Date) =>
-  date.toLocaleDateString(intlLocale(), {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  });
+export const longDate = (date: Date) => formatDate(date);
 
 export const monthLabel = (month: number, year: number) =>
   new Date(year, month, 1).toLocaleDateString(intlLocale(), { month: "short" });

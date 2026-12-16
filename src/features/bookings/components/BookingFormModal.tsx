@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { comparePersonNames, surnameFirst } from "@/shared/lib/personName";
+import { DateField } from "@/shared/ui";
 import type { Member } from "@/features/members";
 import type { BookingFormData, BookingType } from "../types";
 import { BOOKING_TYPES } from "../lib/schedule";
@@ -119,13 +120,30 @@ const BookingFormModal: React.FC<BookingFormModalProps> = ({
                 <Clock size={16} />
                 {t("form.start")} <span className="required">*</span>
               </label>
-              <input
-                type="datetime-local"
-                className="form-control"
-                value={moment(formData.startTime).format("YYYY-MM-DDTHH:mm")}
-                onChange={(e) => handleStartChange(e.target.value)}
-                required
-              />
+              <div className="d-flex gap-2">
+                <DateField
+                  value={moment(formData.startTime).format("YYYY-MM-DD")}
+                  onChange={(date) =>
+                    date &&
+                    handleStartChange(
+                      `${date}T${moment(formData.startTime).format("HH:mm")}`,
+                    )
+                  }
+                  required
+                />
+                <input
+                  type="time"
+                  className="form-control"
+                  value={moment(formData.startTime).format("HH:mm")}
+                  onChange={(e) =>
+                    e.target.value &&
+                    handleStartChange(
+                      `${moment(formData.startTime).format("YYYY-MM-DD")}T${e.target.value}`,
+                    )
+                  }
+                  required
+                />
+              </div>
             </div>
 
             <div className="form-group">
@@ -133,13 +151,34 @@ const BookingFormModal: React.FC<BookingFormModalProps> = ({
                 <Clock size={16} />
                 {t("form.end")} <span className="required">*</span>
               </label>
-              <input
-                type="datetime-local"
-                className="form-control"
-                value={moment(formData.endTime).format("YYYY-MM-DDTHH:mm")}
-                onChange={(e) => setField("endTime", new Date(e.target.value))}
-                required
-              />
+              <div className="d-flex gap-2">
+                <DateField
+                  value={moment(formData.endTime).format("YYYY-MM-DD")}
+                  onChange={(date) =>
+                    date &&
+                    setField(
+                      "endTime",
+                      new Date(`${date}T${moment(formData.endTime).format("HH:mm")}`),
+                    )
+                  }
+                  required
+                />
+                <input
+                  type="time"
+                  className="form-control"
+                  value={moment(formData.endTime).format("HH:mm")}
+                  onChange={(e) =>
+                    e.target.value &&
+                    setField(
+                      "endTime",
+                      new Date(
+                        `${moment(formData.endTime).format("YYYY-MM-DD")}T${e.target.value}`,
+                      ),
+                    )
+                  }
+                  required
+                />
+              </div>
             </div>
           </div>
 
@@ -173,7 +212,8 @@ const BookingFormModal: React.FC<BookingFormModalProps> = ({
                 {t("form.maxParticipants")}
               </label>
               <input
-                type="number"
+                type="text"
+                inputMode="numeric"
                 className="form-control"
                 value={formData.maxParticipants || ""}
                 onChange={(e) =>

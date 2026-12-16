@@ -5,6 +5,7 @@ import { Check, Plus, Trash2 } from "lucide-react";
 import { debtKeys, type Debt } from "@/features/debts";
 import { paymentKeys, type Payment } from "@/features/payments";
 import { ApiError, api, laravelRequest } from "@/shared/api/httpClient";
+import { DateField } from "@/shared/ui";
 import { toDateInput } from "../api";
 import type { Member } from "../types";
 
@@ -45,8 +46,37 @@ function todayIso(): string {
 }
 
 function moneyText(amount: number): string {
-  const rounded = Math.round((amount + Number.EPSILON) * 100) / 100;
-  return Number.isInteger(Math.abs(rounded)) ? String(Math.abs(rounded)) : Math.abs(rounded).toFixed(2);
+  return String(Math.round(Math.abs(amount)));
+}
+
+function wholeAmount(value: string): string {
+  return value.replace(/\D/g, "");
+}
+
+function AmountField({
+  value,
+  label,
+  onChange,
+}: {
+  value: string;
+  label: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <span className="km-member__amount">
+      <span className="km-member__amount-symbol" aria-hidden="true">
+        €
+      </span>
+      <input
+        type="text"
+        inputMode="numeric"
+        className="form-control"
+        aria-label={label}
+        value={value}
+        onChange={(event) => onChange(wholeAmount(event.target.value))}
+      />
+    </span>
+  );
 }
 
 interface Draft {
@@ -235,13 +265,13 @@ const MemberLedger: React.FC<MemberLedgerProps> = ({ member, payments, debts }) 
   const paymentDirty = (payment: Payment) => {
     const draft = paymentDrafts[payment.id];
     if (!draft) return false;
-    return draft.date !== toDateInput(payment.date) || Number(draft.amount) !== payment.amount;
+    return draft.date !== toDateInput(payment.date) || Number(draft.amount) !== Math.round(payment.amount);
   };
 
   const debtDirty = (debt: Debt) => {
     const draft = debtDrafts[debt.id];
     if (!draft) return false;
-    return draft.date !== toDateInput(debt.dueDate) || Number(draft.amount) !== debt.amount;
+    return draft.date !== toDateInput(debt.dueDate) || Number(draft.amount) !== Math.round(debt.amount);
   };
 
   return (
@@ -262,30 +292,23 @@ const MemberLedger: React.FC<MemberLedgerProps> = ({ member, payments, debts }) 
             };
             return (
               <div key={payment.id} className="km-member__ledger-row">
-                <input
-                  type="date"
-                  lang="el-GR"
-                  className="form-control"
+                <DateField
                   aria-label={t("payments:fields.date")}
                   value={draft.date}
-                  onChange={(event) =>
+                  onChange={(date) =>
                     setPaymentDrafts((current) => ({
                       ...current,
-                      [payment.id]: { ...draft, date: event.target.value },
+                      [payment.id]: { ...draft, date },
                     }))
                   }
                 />
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  className="form-control"
-                  aria-label={t("payments:fields.amount")}
+                <AmountField
+                  label={t("payments:fields.amount")}
                   value={draft.amount}
-                  onChange={(event) =>
+                  onChange={(amount) =>
                     setPaymentDrafts((current) => ({
                       ...current,
-                      [payment.id]: { ...draft, amount: event.target.value },
+                      [payment.id]: { ...draft, amount },
                     }))
                   }
                 />
@@ -293,7 +316,7 @@ const MemberLedger: React.FC<MemberLedgerProps> = ({ member, payments, debts }) 
                   {paymentDirty(payment) && (
                     <button
                       type="button"
-                      className="btn btn-sm btn-outline-secondary"
+                      className="btn btn-xs btn-primary km-member__ledger-save"
                       disabled={saving != null}
                       aria-label={t("access.save")}
                       onClick={() => void savePayment(payment)}
@@ -303,7 +326,7 @@ const MemberLedger: React.FC<MemberLedgerProps> = ({ member, payments, debts }) 
                   )}
                   <button
                     type="button"
-                    className="btn btn-sm km-member__ledger-delete"
+                    className="btn btn-xs km-member__ledger-delete"
                     disabled={saving != null}
                     aria-label={t("common:actions.delete")}
                     onClick={() => void removePayment(payment)}
@@ -322,7 +345,7 @@ const MemberLedger: React.FC<MemberLedgerProps> = ({ member, payments, debts }) 
                 <span className="km-member__ledger-tag">{t("details.refund")}</span>
                 <button
                   type="button"
-                  className="btn btn-sm km-member__ledger-delete"
+                  className="btn btn-xs km-member__ledger-delete"
                   disabled={saving != null}
                   aria-label={t("common:actions.delete")}
                   onClick={() => void removePayment(refund)}
@@ -333,28 +356,20 @@ const MemberLedger: React.FC<MemberLedgerProps> = ({ member, payments, debts }) 
             </div>
           ))}
           <div className="km-member__ledger-row">
-            <input
-              type="date"
-              lang="el-GR"
-              className="form-control"
+            <DateField
               aria-label={t("payments:fields.date")}
               value={newPayment.date}
-              onChange={(event) => setNewPayment((current) => ({ ...current, date: event.target.value }))}
+              onChange={(date) => setNewPayment((current) => ({ ...current, date }))}
             />
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              className="form-control"
-              placeholder="€"
-              aria-label={t("payments:fields.amount")}
+            <AmountField
+              label={t("payments:fields.amount")}
               value={newPayment.amount}
-              onChange={(event) => setNewPayment((current) => ({ ...current, amount: event.target.value }))}
+              onChange={(amount) => setNewPayment((current) => ({ ...current, amount }))}
             />
             <span className="km-member__ledger-actions">
               <button
                 type="button"
-                className="btn btn-sm btn-primary km-member__ledger-add"
+                className="btn btn-xs btn-primary km-member__ledger-add"
                 disabled={saving != null || !newPayment.amount}
                 aria-label={t("payments:page.newPayment")}
                 onClick={() => void addPayment()}
@@ -390,28 +405,20 @@ const MemberLedger: React.FC<MemberLedgerProps> = ({ member, payments, debts }) 
             />
           ) : (
             <div className="km-member__ledger-row">
-              <input
-                type="date"
-                lang="el-GR"
-                className="form-control"
+              <DateField
                 aria-label={t("payments:fields.date")}
                 value={newDebt.date}
-                onChange={(event) => setNewDebt((current) => ({ ...current, date: event.target.value }))}
+                onChange={(date) => setNewDebt((current) => ({ ...current, date }))}
               />
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                className="form-control"
-                placeholder="€"
-                aria-label={t("payments:fields.amount")}
+              <AmountField
+                label={t("payments:fields.amount")}
                 value={newDebt.amount}
-                onChange={(event) => setNewDebt((current) => ({ ...current, amount: event.target.value }))}
+                onChange={(amount) => setNewDebt((current) => ({ ...current, amount }))}
               />
               <span className="km-member__ledger-actions">
                 <button
                   type="button"
-                  className="btn btn-sm btn-primary km-member__ledger-add"
+                  className="btn btn-xs btn-primary km-member__ledger-add"
                   disabled={saving != null || !newDebt.amount}
                   aria-label={t("details.nextPayment")}
                   onClick={() => void addDebt()}
@@ -464,28 +471,21 @@ function DebtEditor({
   const { t } = useTranslation(["members", "payments", "common"]);
   return (
     <div className="km-member__ledger-row">
-      <input
-        type="date"
-        lang="el-GR"
-        className="form-control"
+      <DateField
         aria-label={t("payments:fields.date")}
         value={draft.date}
-        onChange={(event) => onChange({ ...draft, date: event.target.value })}
+        onChange={(date) => onChange({ ...draft, date })}
       />
-      <input
-        type="number"
-        min="0"
-        step="0.01"
-        className="form-control"
-        aria-label={t("payments:fields.amount")}
+      <AmountField
+        label={t("payments:fields.amount")}
         value={draft.amount}
-        onChange={(event) => onChange({ ...draft, amount: event.target.value })}
+        onChange={(amount) => onChange({ ...draft, amount })}
       />
       <span className="km-member__ledger-actions">
         {dirty && (
           <button
             type="button"
-            className="btn btn-sm btn-outline-secondary"
+            className="btn btn-xs btn-primary km-member__ledger-save"
             disabled={disabled}
             aria-label={t("access.save")}
             onClick={onSave}
@@ -495,7 +495,7 @@ function DebtEditor({
         )}
         <button
           type="button"
-          className="btn btn-sm km-member__ledger-delete"
+          className="btn btn-xs km-member__ledger-delete"
           disabled={disabled}
           aria-label={t("common:actions.delete")}
           onClick={onDelete}

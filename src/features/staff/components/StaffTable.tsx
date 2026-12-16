@@ -12,7 +12,7 @@ import {
   type ClientColumnDef,
   type ClientFilterFn,
 } from "@/shared/table/useClientTable";
-import { intlLocale } from "@/shared/i18n";
+import { formatDateTime } from "@/shared/lib/date";
 import type { StaffUser } from "@/features/auth";
 
 const PAGE_SIZES = [10, 20, 50];
@@ -38,13 +38,7 @@ interface StaffTableProps {
   onDelete: (user: StaffRow) => void;
 }
 
-const formatDate = (iso: string | null) =>
-  iso
-    ? new Date(iso).toLocaleString(intlLocale(), {
-        dateStyle: "short",
-        timeStyle: "short",
-      })
-    : "—";
+const formatDate = (iso: string | null) => (iso ? formatDateTime(iso) : "—");
 
 const StaffTable: React.FC<StaffTableProps> = ({ users, onEdit, onDelete }) => {
   const { t } = useTranslation(["staff", "auth", "common"]);

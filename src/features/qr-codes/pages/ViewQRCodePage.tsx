@@ -134,11 +134,12 @@ const ViewQRCode: React.FC = () => {
                 <label className="form-label">{t("view.manualLabel")}</label>
                 <div className="input-group">
                   <input
-                    type="number"
+                    type="text"
+                    inputMode="numeric"
                     className="form-control"
                     placeholder={t("view.idPlaceholder")}
                     value={manualId}
-                    onChange={(e) => setManualId(e.target.value)}
+                    onChange={(e) => setManualId(e.target.value.replace(/\D/g, ""))}
                     onKeyPress={(e) => {
                       if (e.key === "Enter") {
                         handleManualView();

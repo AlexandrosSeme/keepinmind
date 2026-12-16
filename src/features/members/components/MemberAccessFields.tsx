@@ -1,6 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { usePackages } from "@/features/subscriptions";
+import { DateField } from "@/shared/ui";
 
 interface MemberAccessFieldsProps {
   registered: string;
@@ -12,7 +13,7 @@ interface MemberAccessFieldsProps {
   onPlan: (planId: number | undefined) => void;
 }
 
-/** Registration date, package and expiry. Dates use the yyyy-mm-dd input format. */
+/** Registration date, package and expiry. Dates stay `yyyy-mm-dd` and display as `dd/MM/yyyy`. */
 const MemberAccessFields: React.FC<MemberAccessFieldsProps> = ({
   registered,
   expiry,
@@ -31,13 +32,10 @@ const MemberAccessFields: React.FC<MemberAccessFieldsProps> = ({
         <label className="form-label" htmlFor={`${idPrefix}-registered`}>
           {t("fields.dateRegistered")}
         </label>
-        <input
+        <DateField
           id={`${idPrefix}-registered`}
-          type="date"
-          lang="el-GR"
-          className="form-control"
           value={registered}
-          onChange={(event) => onRegistered(event.target.value)}
+          onChange={onRegistered}
         />
       </div>
       <div className="col-12 col-sm-6 col-xl-4">
@@ -64,14 +62,7 @@ const MemberAccessFields: React.FC<MemberAccessFieldsProps> = ({
         <label className="form-label" htmlFor={`${idPrefix}-expiry`}>
           {t("fields.expiryDate")}
         </label>
-        <input
-          id={`${idPrefix}-expiry`}
-          type="date"
-          lang="el-GR"
-          className="form-control"
-          value={expiry}
-          onChange={(event) => onExpiry(event.target.value)}
-        />
+        <DateField id={`${idPrefix}-expiry`} value={expiry} onChange={onExpiry} />
       </div>
     </div>
   );

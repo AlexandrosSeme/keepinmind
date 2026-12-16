@@ -46,6 +46,40 @@ export function ageInYears(value: string | undefined, today = new Date()): numbe
   return age;
 }
 
+/** `yyyy-mm-dd` from a Greek or ISO date, or "" when it is not a real calendar day. */
+export function toIsoDate(value: string | undefined): string {
+  const trimmed = value?.trim() ?? "";
+  const greek = trimmed.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  const iso = greek
+    ? `${greek[3]}-${greek[2]}-${greek[1]}`
+    : /^\d{4}-\d{2}-\d{2}/.test(trimmed)
+      ? trimmed.slice(0, 10)
+      : "";
+  if (!iso) return "";
+  const [year, month, day] = iso.split("-").map(Number);
+  const date = new Date(year, month - 1, day);
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return "";
+  }
+  return iso;
+}
+
+/** `dd/MM/yyyy` from a Greek or ISO date. */
+export function toGreekDate(value: string | undefined): string {
+  const iso = toIsoDate(value);
+  if (!iso) return "";
+  const [year, month, day] = iso.split("-");
+  return `${day}/${month}/${year}`;
+}
+
+export function formatClock(date: Date): string {
+  return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+}
+
 /** Calendar days from today until a DD/MM/YYYY date. Negative when that day has passed. */
 export function daysUntil(value: string | undefined, today = new Date()): number | null {
   const target = parseGRDate(value ?? "");

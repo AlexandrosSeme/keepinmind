@@ -36,6 +36,7 @@ import {
   type TrainerStats,
 } from "../lib/analytics";
 import { cartesianOptions } from "../lib/chartOptions";
+import { formatDate } from "@/shared/lib/date";
 import { formatTime, weekdayShort } from "../lib/format";
 import DashboardHeader from "../components/DashboardHeader";
 import StatTile from "../components/StatTile";
@@ -202,7 +203,7 @@ const GymView: React.FC<GymViewProps> = ({
         ? t("trainer.schedule.today")
         : i === 1
           ? t("trainer.peak.yesterday")
-          : `${weekdayShort(addDays(startOfDay(now), -i))} ${addDays(startOfDay(now), -i).getDate()}`,
+          : formatDate(addDays(startOfDay(now), -i)),
   }));
 
   const weekData: ChartData<"bar"> = {

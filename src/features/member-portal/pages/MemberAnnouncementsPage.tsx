@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Megaphone } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { intlLocale } from "@/shared/i18n";
+import { formatDate } from "@/shared/lib/date";
 import { fetchPortalAnnouncements } from "../api";
 import type { Announcement } from "@/features/announcements";
 
@@ -36,11 +36,7 @@ const MemberAnnouncements: React.FC = () => {
           <article key={a.id} className="mp-card">
             <div className="mp-card-title">{a.title}</div>
             <small className="text-muted d-block mb-2">
-              {new Date(a.created_at).toLocaleDateString(intlLocale(), {
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-              })}
+              {formatDate(new Date(a.created_at))}
             </small>
             <p className="mb-0 mp-text-pre">{a.body}</p>
           </article>

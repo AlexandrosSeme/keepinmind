@@ -484,7 +484,8 @@ small,
 }
 
 .km-cell.is-soon {
-  color: #b78100;
+  color: #f69d00;
+  font-weight: 700;
 }
 
 .km-cell.is-bad {
@@ -688,6 +689,11 @@ small,
 
 .btn-sm {
   padding: 0.4rem 0.85rem !important;
+  font-size: 0.78rem !important;
+}
+
+.btn-sm {
+  // padding: 0.4rem 0.85rem !important;
   font-size: 0.78rem !important;
 }
 

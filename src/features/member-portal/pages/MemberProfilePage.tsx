@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { LogOut } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { intlLocale } from "@/shared/i18n";
+import { formatClock, formatDate } from "@/shared/lib/date";
 import { nationalPhone } from "@/shared/lib/phone";
 import { surnameFirst } from "@/shared/lib/personName";
 import { StatusBadge } from "@/shared/ui";
@@ -91,7 +91,7 @@ const MemberProfile: React.FC = () => {
               className="d-flex justify-content-between align-items-center py-2 border-bottom"
             >
               <small>
-                {new Date(log.timestamp).toLocaleString(intlLocale())}
+                {`${formatDate(new Date(log.timestamp))} ${formatClock(new Date(log.timestamp))}`}
               </small>
               <StatusBadge status={log.validationStatus} showDot={false} />
             </div>

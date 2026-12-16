@@ -17,7 +17,7 @@ const emptyForm: DebtInput = {
 
 const toForm = (debt: Debt): DebtInput => ({
   name: debt.name,
-  amount: debt.amount,
+  amount: Math.round(debt.amount),
   daysOverdue: debt.daysOverdue,
   status: debt.status,
   lastContact: debt.lastContact || "",
@@ -128,23 +128,22 @@ const DebtFormModal: React.FC<DebtFormModalProps> = ({
         <div className="col-6">
           <label className="form-label">{t("fields.amountEuro")}</label>
           <input
-            type="number"
+            type="text"
+            inputMode="numeric"
             className="form-control"
-            min={0}
-            step="0.01"
-            value={formData.amount}
-            onChange={(e) => setField("amount", Number(e.target.value))}
+            value={formData.amount ? String(Math.round(formData.amount)) : ""}
+            onChange={(e) => setField("amount", Number(e.target.value.replace(/\D/g, "")) || 0)}
             required
           />
         </div>
         <div className="col-6">
           <label className="form-label">{t("fields.daysOverdue")}</label>
           <input
-            type="number"
+            type="text"
+            inputMode="numeric"
             className="form-control"
-            min={0}
-            value={formData.daysOverdue}
-            onChange={(e) => setField("daysOverdue", Number(e.target.value))}
+            value={formData.daysOverdue ? String(formData.daysOverdue) : ""}
+            onChange={(e) => setField("daysOverdue", Number(e.target.value.replace(/\D/g, "")) || 0)}
             required
           />
         </div>

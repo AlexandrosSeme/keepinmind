@@ -93,7 +93,7 @@ const BookingDetailsModal: React.FC<BookingDetailsModalProps> = ({
                 </>
               }
             >
-              {moment(booking.startTime).format("dddd, DD MMMM YYYY")}
+              {moment(booking.startTime).format("DD/MM/YYYY")}
               <br />
               <small>
                 {moment(booking.startTime).format("HH:mm")} -{" "}

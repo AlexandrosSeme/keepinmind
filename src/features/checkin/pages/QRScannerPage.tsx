@@ -151,11 +151,12 @@ const QRScannerPage: React.FC = () => {
                 </div>
                 <div className="input-group">
                   <input
-                    type="number"
+                    type="text"
+                    inputMode="numeric"
                     className="form-control"
                     placeholder={t("page.manualPlaceholder")}
                     value={manualId}
-                    onChange={(e) => setManualId(e.target.value)}
+                    onChange={(e) => setManualId(e.target.value.replace(/\D/g, ""))}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") handleManualValidation();
                     }}

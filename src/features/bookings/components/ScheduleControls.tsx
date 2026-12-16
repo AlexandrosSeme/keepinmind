@@ -45,8 +45,8 @@ const ScheduleControls: React.FC<ScheduleControlsProps> = ({
             {t("controls.today")}
           </button>
           <h3 className="week-title">
-            {currentWeek.format("DD MMMM")} -{" "}
-            {currentWeek.clone().endOf("week").format("DD MMMM YYYY")}
+            {currentWeek.format("DD/MM/YYYY")} –{" "}
+            {currentWeek.clone().endOf("week").format("DD/MM/YYYY")}
           </h3>
         </div>
         <button className="btn-nav" onClick={onNextWeek}>

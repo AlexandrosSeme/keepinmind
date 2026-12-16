@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Trash2, XCircle } from "lucide-react";
-import { CameraModal, ImageModal, PageHeader, PageLoader, PhoneField } from "@/shared/ui";
+import { ArrowLeft, Mail, Package, Trash2, User, XCircle } from "lucide-react";
+import { CameraModal, DateField, ImageModal, PageHeader, PageLoader, PhoneField } from "@/shared/ui";
 import { useDebts } from "@/features/debts";
 import { usePayments, type Payment } from "@/features/payments";
 import { usePackages } from "@/features/subscriptions";
@@ -32,10 +32,12 @@ type LoadError = "noId" | "notFoundById" | "load";
 function Field({
   id,
   label,
+  icon,
   children,
 }: {
   id: string;
   label: string;
+  icon?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
@@ -43,7 +45,16 @@ function Field({
       <label className="form-label" htmlFor={id}>
         {label}
       </label>
-      {children}
+      {icon ? (
+        <div className="km-member__icon-input">
+          <span className="km-member__icon-input-mark" aria-hidden="true">
+            {icon}
+          </span>
+          {children}
+        </div>
+      ) : (
+        children
+      )}
     </div>
   );
 }
@@ -302,15 +313,15 @@ const MemberDetailsPage: React.FC = () => {
               paymentsLoading
                 ? "…"
                 : formatEuro(
-                    sumForMember(
-                      payments.map((payment) => ({
-                        memberId: payment.memberId,
-                        name: payment.memberName,
-                        amount: signedPayment(payment),
-                      })),
-                      member,
-                    ),
-                  )
+                  sumForMember(
+                    payments.map((payment) => ({
+                      memberId: payment.memberId,
+                      name: payment.memberName,
+                      amount: signedPayment(payment),
+                    })),
+                    member,
+                  ),
+                )
             }
             paymentsHint={
               paymentsLoading
@@ -321,15 +332,15 @@ const MemberDetailsPage: React.FC = () => {
               debtsLoading
                 ? "…"
                 : formatEuro(
-                    sumForMember(
-                      debts.map((debt) => ({
-                        memberId: debt.memberId,
-                        name: debt.name,
-                        amount: Number(debt.amount) || 0,
-                      })),
-                      member,
-                    ),
-                  )
+                  sumForMember(
+                    debts.map((debt) => ({
+                      memberId: debt.memberId,
+                      name: debt.name,
+                      amount: Number(debt.amount) || 0,
+                    })),
+                    member,
+                  ),
+                )
             }
             debtsHint={(() => {
               if (debtsLoading) return undefined;
@@ -354,7 +365,7 @@ const MemberDetailsPage: React.FC = () => {
           )}
 
           <div className="km-member__fields">
-            <Field id="page-first-name" label={t("fields.firstName")}>
+            <Field id="page-first-name" label={t("fields.firstName")} icon={<User size={14} />}>
               <input
                 id="page-first-name"
                 className="form-control"
@@ -363,13 +374,23 @@ const MemberDetailsPage: React.FC = () => {
                 onChange={(event) => setFirstName(event.target.value)}
               />
             </Field>
-            <Field id="page-last-name" label={t("fields.lastName")}>
+            <Field id="page-last-name" label={t("fields.lastName")} icon={<User size={14} />}>
               <input
                 id="page-last-name"
                 className="form-control"
                 value={lastName}
                 title={lastName}
                 onChange={(event) => setLastName(event.target.value)}
+              />
+            </Field>
+            <Field id="page-email" label={t("fields.email")} icon={<Mail size={14} />}>
+              <input
+                id="page-email"
+                type="email"
+                className="form-control"
+                value={email}
+                title={email}
+                onChange={(event) => setEmail(event.target.value)}
               />
             </Field>
             <Field id="page-phone" label={t("fields.mobile")}>
@@ -383,37 +404,14 @@ const MemberDetailsPage: React.FC = () => {
                 placeholder="210xxxxxxx"
               />
             </Field>
-            <Field id="page-email" label={t("fields.email")}>
-              <input
-                id="page-email"
-                type="email"
-                className="form-control"
-                value={email}
-                title={email}
-                onChange={(event) => setEmail(event.target.value)}
-              />
-            </Field>
+
             <Field id="page-birth" label={t("fields.dateBirth")}>
-              <input
-                id="page-birth"
-                type="date"
-                lang="el-GR"
-                className="form-control"
-                value={birth}
-                onChange={(event) => setBirth(event.target.value)}
-              />
+              <DateField id="page-birth" value={birth} onChange={setBirth} />
             </Field>
             <Field id="page-registered" label={t("fields.dateRegistered")}>
-              <input
-                id="page-registered"
-                type="date"
-                lang="el-GR"
-                className="form-control"
-                value={registered}
-                onChange={(event) => setRegistered(event.target.value)}
-              />
+              <DateField id="page-registered" value={registered} onChange={setRegistered} />
             </Field>
-            <Field id="page-plan" label={t("fields.package")}>
+            <Field id="page-plan" label={t("fields.package")} icon={<Package size={14} />}>
               <select
                 id="page-plan"
                 className="form-select"
@@ -431,14 +429,7 @@ const MemberDetailsPage: React.FC = () => {
               </select>
             </Field>
             <Field id="page-expiry" label={t("fields.expiry")}>
-              <input
-                id="page-expiry"
-                type="date"
-                lang="el-GR"
-                className="form-control"
-                value={expiry}
-                onChange={(event) => setExpiry(event.target.value)}
-              />
+              <DateField id="page-expiry" value={expiry} onChange={setExpiry} />
             </Field>
             <button
               type="button"

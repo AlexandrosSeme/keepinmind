@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Bookmark } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { intlLocale } from "@/shared/i18n";
+import { formatClock, formatDate } from "@/shared/lib/date";
 import { StatusBadge } from "@/shared/ui";
 import { cancelPortalBooking, fetchPortalBookings } from "../api";
 import type { Booking } from "@/features/bookings";
@@ -70,13 +70,7 @@ const MemberBookings: React.FC = () => {
                   <div>
                     <div className="mp-card-title mb-1">{b.title}</div>
                     <div className="mp-session-time">
-                      {new Date(b.startTime).toLocaleString(intlLocale(), {
-                        weekday: "short",
-                        day: "numeric",
-                        month: "short",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
+                      {`${formatDate(new Date(b.startTime))} ${formatClock(new Date(b.startTime))}`}
                     </div>
                     {b.instructor && (
                       <small className="text-muted">
@@ -111,7 +105,7 @@ const MemberBookings: React.FC = () => {
                     <div>
                       <div className="fw-semibold">{b.title}</div>
                       <small className="text-muted">
-                        {new Date(b.startTime).toLocaleString(intlLocale())}
+                        {`${formatDate(new Date(b.startTime))} ${formatClock(new Date(b.startTime))}`}
                       </small>
                     </div>
                     <StatusBadge status={b.status} showDot={false} />

@@ -14,7 +14,7 @@ const toForm = (pkg: Package): PackageInput => ({
   name: pkg.name,
   category: pkg.category,
   duration: pkg.duration,
-  price: pkg.price,
+  price: Math.round(pkg.price),
 });
 
 interface PackageFormModalProps {
@@ -106,12 +106,11 @@ const PackageFormModal: React.FC<PackageFormModalProps> = ({
       <div className="mb-0">
         <label className="form-label">{t("fields.price")}</label>
         <input
-          type="number"
+          type="text"
+          inputMode="numeric"
           className="form-control"
-          min={0}
-          step="0.01"
-          value={formData.price}
-          onChange={(e) => setField("price", Number(e.target.value))}
+          value={formData.price ? String(Math.round(formData.price)) : ""}
+          onChange={(e) => setField("price", Number(e.target.value.replace(/\D/g, "")) || 0)}
           required
         />
       </div>

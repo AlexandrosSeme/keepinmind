@@ -84,7 +84,7 @@ const ScheduleGrid: React.FC<ScheduleGridProps> = ({
             return (
               <div key={day} className={`day-header ${isToday ? "today" : ""}`}>
                 <div className="day-name">{t(`days.${day}`)}</div>
-                <div className="day-date">{dayDate.format("DD/MM")}</div>
+                <div className="day-date">{dayDate.format("DD/MM/YYYY")}</div>
               </div>
             );
           })}

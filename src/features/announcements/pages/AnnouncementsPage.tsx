@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Loader2, Send } from "lucide-react";
 import { PageHeader } from "@/shared/ui";
-import { intlLocale } from "@/shared/i18n";
+import { formatDateTime } from "@/shared/lib/date";
 import { isValidEmail, isValidPhone } from "@/shared/lib/validation";
 import { useMembers } from "@/features/members";
 import { initNotificationServices, smsService } from "@/features/notifications";
@@ -111,7 +111,7 @@ const AnnouncementsPage: React.FC = () => {
               message.substring(0, 50) + (message.length > 50 ? "..." : ""),
             recipientCount: result.success,
             channel: channels.join(" + "),
-            date: new Date().toLocaleString(intlLocale()),
+            date: formatDateTime(new Date().toISOString()),
             status: "sent",
             successful: result.success,
           },
