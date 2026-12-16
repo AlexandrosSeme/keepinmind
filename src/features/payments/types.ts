@@ -9,6 +9,8 @@ export interface Payment {
   date: string;
   status: "completed" | "pending" | "failed";
   method: string;
+  /** Charge adds to the member total. A refund subtracts. */
+  type?: "charge" | "refund";
 }
 
 export type PaymentInput = Omit<Payment, "id">;

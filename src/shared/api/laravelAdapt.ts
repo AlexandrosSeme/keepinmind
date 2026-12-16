@@ -166,6 +166,7 @@ function mapPayment(raw: Row): Row {
       typeof raw.method === "string"
         ? (API_METHOD_TO_UI[raw.method] ?? raw.method)
         : "Μετρητα",
+    type: raw.type === "refund" || raw.type === "charge" ? raw.type : undefined,
   };
 }
 

@@ -21,7 +21,7 @@ export interface Member {
   packageStart?: string;
   /** DD/MM/YYYY, end of the current package. */
   dateExpired?: string;
-  /** DD/MM/YYYY. Age in the members table is calculated from this. */
+  /** DD/MM/YYYY. Shown in the members table. */
   dateBirth?: string;
   territory?: string;
   photo_url?: string;

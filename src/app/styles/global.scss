@@ -421,13 +421,26 @@ small,
 }
 
 @media (min-width: 768px) {
-  .km-members .km-w-name { min-width: 190px; }
-  .km-members .km-w-date { min-width: 96px; }
-  .km-members .km-w-num { width: 5.25rem; text-align: right; }
-  .km-members .km-w-pack { min-width: 11.5rem; }
-  .km-members .km-w-phone { min-width: 118px; }
-  .km-members .km-w-email { min-width: 16rem; }
-  .km-members .km-w-area { min-width: 88px; }
+  .km-members .km-w-name,
+  .km-members .km-w-date,
+  .km-members .km-w-num,
+  .km-members .km-w-days,
+  .km-members .km-w-pack,
+  .km-members .km-w-birth,
+  .km-members .km-w-phone,
+  .km-members .km-w-email,
+  .km-members .km-w-area,
+  .km-members .km-w-pay,
+  .km-members .km-w-money {
+    min-width: 0;
+  }
+
+  .km-members .km-w-num,
+  .km-members .km-w-days,
+  .km-members .km-w-pay,
+  .km-members .km-w-money {
+    text-align: right;
+  }
   .km-members .km-col-actions {
     width: 7.5rem;
     text-align: center;
@@ -460,10 +473,94 @@ small,
   letter-spacing: 0.03em;
 }
 
+.km-cell {
+  font-weight: 600;
+  color: var(--km-text);
+  font-size: 12px;
+}
+
+.km-cell.is-ok {
+  color: var(--km-success);
+}
+
+.km-cell.is-soon {
+  color: #b78100;
+}
+
+.km-cell.is-bad {
+  color: var(--km-danger);
+}
+
+/* Keep every members column inside the page. Long emails and packages ellipsize. */
+@media (min-width: 1200px) {
+  .km-members {
+    width: 100%;
+    table-layout: fixed;
+  }
+
+  .km-members thead th {
+    letter-spacing: 0.02em;
+    font-size: 0.72rem;
+  }
+
+  .km-members th,
+  .km-members td {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-left: 0.40rem !important;
+    padding-right: 0.40rem !important;
+  }
+
+  .km-members .km-w-name { width: 18%; }
+  .km-members .km-w-date { width: 8%; }
+  .km-members .km-w-days { width: 7%; }
+  .km-members .km-w-pack { width: 12.2%; }
+  .km-members .km-w-birth { width: 11.2%; }
+  .km-members .km-w-phone { width: 8.8%; }
+  .km-members .km-w-email { width: 10.3%; }
+  .km-members .km-w-pay { width: 8.5%; }
+  .km-members .km-w-money { width: 8%; }
+
+  .km-members .km-sort {
+    max-width: 100%;
+    min-width: 0;
+    gap: 0.12rem;
+  }
+
+  .km-members .km-sort svg {
+    width: 11px;
+    height: 11px;
+  }
+
+  .km-members .km-sort > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .km-members .km-member-name {
+    max-width: 100%;
+  }
+
+  .km-members .km-member-avatar {
+    width: 32px;
+    height: 32px;
+    margin-right: 0.5rem !important;
+  }
+
+  .km-members .km-cell {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: bottom;
+  }
+}
+
 .km-cell-clip {
   max-width: 7.5rem;
   vertical-align: bottom;
-  font-size: 12px
+  font-size: 12px;
 }
 
 .km-cell-clip.is-wide {

@@ -1,13 +1,6 @@
 import React, { useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { flexRender } from "@tanstack/react-table";
-import {
-  CheckCircle2,
-  Clock,
-  Edit,
-  UserPlus,
-  XCircle,
-} from "lucide-react";
 import { Pagination, SortableHeader, ariaSort } from "@/shared/ui";
 import {
   byNumber,
@@ -17,59 +10,96 @@ import {
   type ClientColumnDef,
   type ClientFilterFn,
 } from "@/shared/table/useClientTable";
-import { ageInYears, daysUntil, parseGRDate } from "@/shared/lib/date";
+import { daysUntil, parseGRDate } from "@/shared/lib/date";
 import { nationalPhone, normalizePhone } from "@/shared/lib/phone";
 import { personNameMatches, surnameFirst } from "@/shared/lib/personName";
-import { isSignupRequest, type Member, type MemberStatus } from "../types";
+import { useDebts } from "@/features/debts";
+import { usePayments, type Payment } from "@/features/payments";
+import { isSignupRequest, type Member } from "../types";
 import type { MemberRowActions } from "./memberActions";
 import MemberAvatar from "./MemberAvatar";
 
 const PAGE_SIZES = [10, 20, 50];
 
-/** Column width on desktop. Mobile ignores these and keeps name plus actions. */
+/** Column width on desktop. Mobile ignores these and keeps the name. */
 const WIDTH: Record<string, string> = {
   name: "km-w-name",
-  dateRegistered: "km-w-date",
   packageStart: "km-w-date",
   expiry: "km-w-date",
-  daysLeft: "km-w-num",
+  daysLeft: "km-w-days",
   package: "km-w-pack",
-  age: "km-w-num",
+  dateBirth: "km-w-birth",
   phone: "km-w-phone",
   email: "km-w-email",
-  territory: "km-w-area",
+  payments: "km-w-pay",
+  debts: "km-w-money",
 };
 
-/** Hidden until this breakpoint. Mobile keeps name and actions only. */
+/** Hidden until this breakpoint. Mobile keeps the name only. */
 const HIDE: Record<string, string> = {
-  dateRegistered: "d-none d-xxl-table-cell",
   packageStart: "d-none d-xxl-table-cell",
   expiry: "d-none d-md-table-cell",
   daysLeft: "d-none d-lg-table-cell",
   package: "d-none d-lg-table-cell",
-  age: "d-none d-xl-table-cell",
+  dateBirth: "d-none d-xl-table-cell",
   phone: "d-none d-md-table-cell",
   email: "d-none d-xl-table-cell",
-  territory: "d-none d-xxl-table-cell",
+  payments: "d-none d-xl-table-cell",
+  debts: "d-none d-xl-table-cell",
 };
 
-const StatusMark: React.FC<{ status: MemberStatus; label: string }> = ({
-  status,
-  label,
-}) => {
-  if (status === "expired") {
-    return <XCircle size={16} className="text-danger flex-shrink-0" aria-label={label} />;
+interface MoneyRow {
+  memberId?: number;
+  name: string;
+  amount: number;
+}
+
+interface MemberTotals {
+  byId: Map<number, number>;
+  byName: Map<string, number>;
+}
+
+const emptyTotals = (): MemberTotals => ({ byId: new Map(), byName: new Map() });
+
+/** Sum amounts once per member. Rows without an id fall back to the name. */
+function totalsByMember(rows: MoneyRow[]): MemberTotals {
+  const totals = emptyTotals();
+  for (const row of rows) {
+    if (row.memberId != null) {
+      totals.byId.set(row.memberId, (totals.byId.get(row.memberId) ?? 0) + row.amount);
+      continue;
+    }
+    const name = row.name.trim().toLowerCase();
+    if (!name) continue;
+    totals.byName.set(name, (totals.byName.get(name) ?? 0) + row.amount);
   }
-  if (status === "expiring_soon") {
-    return <Clock size={16} className="text-warning flex-shrink-0" aria-label={label} />;
-  }
-  return <CheckCircle2 size={16} className="text-success flex-shrink-0" aria-label={label} />;
-};
+  return totals;
+}
+
+function memberAmount(totals: MemberTotals, member: Member): number {
+  const named = totals.byName.get(member.name.trim().toLowerCase()) ?? 0;
+  return (totals.byId.get(member.id) ?? 0) + named;
+}
+
+/** Completed charges add. Completed refunds subtract. */
+function signedPayment(payment: Payment): number {
+  if (payment.status !== "completed") return 0;
+  const amount = Number(payment.amount) || 0;
+  return payment.type === "refund" ? -amount : amount;
+}
+
+function formatEuro(amount: number): string {
+  const rounded = Math.round((amount + Number.EPSILON) * 100) / 100;
+  const sign = rounded < 0 ? "-" : "";
+  const abs = Math.abs(rounded);
+  const text = Number.isInteger(abs) ? String(abs) : abs.toFixed(2);
+  return `${sign}€${text}`;
+}
 
 interface MembersTableProps extends MemberRowActions {
   members: Member[];
   searchTerm: string;
-  statusFilter: MemberStatus | "";
+  statusFilter: Member["status"] | "";
   signupOnly?: boolean;
 }
 
@@ -87,21 +117,18 @@ const memberSearch: ClientFilterFn<Member> = (row, _columnId, filterValue) => {
 
 const dateValue = (value?: string) => parseGRDate(value ?? "")?.getTime() ?? 0;
 
-const numberCell = (
-  value: number | null,
-  unit: string,
-  tone?: "danger" | "warning",
-) => (
-  <span className={`km-num ${tone ? `text-${tone}` : "text-muted"}`}>
-    {value == null ? "—" : `${value} ${unit}`}
-  </span>
-);
+type CellTone = "ok" | "soon" | "bad";
 
-const textCell = (value: string | undefined, wide = false) => (
-  <span
-    className={`text-muted text-truncate d-inline-block km-cell-clip ${wide ? " is-wide" : ""}`}
-    title={value || undefined}
-  >
+/** Negative days are expired. The last 3 days before expiry are the warning window. */
+function daysTone(days: number | null): CellTone | undefined {
+  if (days == null) return undefined;
+  if (days < 0) return "bad";
+  if (days <= 3) return "soon";
+  return "ok";
+}
+
+const dataCell = (value: string | undefined, tone?: CellTone) => (
+  <span className={`km-cell${tone ? ` is-${tone}` : ""}`} title={value || undefined}>
     {value || "—"}
   </span>
 );
@@ -112,13 +139,37 @@ const MembersTable: React.FC<MembersTableProps> = ({
   statusFilter,
   signupOnly = false,
   onView,
-  onEdit,
-  onToggleCardLost,
   onPhotoClick,
 }) => {
   const { t } = useTranslation(["members", "common"]);
-  const actionsRef = useRef({ onView, onEdit, onToggleCardLost, onPhotoClick });
-  actionsRef.current = { onView, onEdit, onToggleCardLost, onPhotoClick };
+  const actionsRef = useRef({ onView, onPhotoClick });
+  actionsRef.current = { onView, onPhotoClick };
+  const { payments, isLoading: paymentsLoading } = usePayments();
+  const { debts, isLoading: debtsLoading } = useDebts();
+
+  const paymentTotals = useMemo(
+    () =>
+      totalsByMember(
+        payments.map((payment) => ({
+          memberId: payment.memberId,
+          name: payment.memberName,
+          amount: signedPayment(payment),
+        })),
+      ),
+    [payments],
+  );
+
+  const debtTotals = useMemo(
+    () =>
+      totalsByMember(
+        debts.map((debt) => ({
+          memberId: debt.memberId,
+          name: debt.name,
+          amount: Number(debt.amount) || 0,
+        })),
+      ),
+    [debts],
+  );
 
   const rows = useMemo(
     () =>
@@ -157,15 +208,6 @@ const MembersTable: React.FC<MembersTableProps> = ({
                   <div className="km-member-name" title={surnameFirst(member.name)}>
                     {surnameFirst(member.name)}
                   </div>
-                  {/* Physical cards are paused.
-                  {member.card_lost === true && (
-                    <AlertTriangle
-                      size={14}
-                      className="text-danger flex-shrink-0"
-                      aria-label={t("common:status.card_lost")}
-                    />
-                  )}
-                  */}
                 </div>
                 <div className="d-md-none km-member-meta">
                   <span
@@ -181,20 +223,12 @@ const MembersTable: React.FC<MembersTableProps> = ({
         },
       },
       {
-        accessorKey: "dateRegistered",
-        header: ({ column }) => (
-          <SortableHeader column={column} label={t("fields.dateRegistered")} />
-        ),
-        sortFn: byNumber<Member>((member) => dateValue(member.dateRegistered)),
-        cell: ({ row }) => textCell(row.original.dateRegistered),
-      },
-      {
         accessorKey: "packageStart",
         header: ({ column }) => (
           <SortableHeader column={column} label={t("fields.packageStart")} />
         ),
         sortFn: byNumber<Member>((member) => dateValue(member.packageStart)),
-        cell: ({ row }) => textCell(row.original.packageStart),
+        cell: ({ row }) => dataCell(row.original.packageStart),
       },
       {
         accessorKey: "expiry",
@@ -202,7 +236,7 @@ const MembersTable: React.FC<MembersTableProps> = ({
           <SortableHeader column={column} label={t("fields.expiry")} />
         ),
         sortFn: byNumber<Member>((member) => dateValue(member.expiry)),
-        cell: ({ row }) => textCell(row.original.expiry),
+        cell: ({ row }) => dataCell(row.original.expiry),
       },
       {
         id: "daysLeft",
@@ -213,8 +247,10 @@ const MembersTable: React.FC<MembersTableProps> = ({
         sortFn: byNumber<Member>((member) => daysUntil(member.expiry) ?? Number.NEGATIVE_INFINITY),
         cell: ({ row }) => {
           const days = daysUntil(row.original.expiry);
-          const tone = days == null ? undefined : days <= 0 ? "danger" : days <= 14 ? "warning" : undefined;
-          return numberCell(days, t("fields.daysUnit"), tone);
+          return dataCell(
+            days == null ? undefined : `${days} ${t("fields.daysUnit")}`,
+            daysTone(days),
+          );
         },
       },
       {
@@ -222,23 +258,23 @@ const MembersTable: React.FC<MembersTableProps> = ({
         header: ({ column }) => (
           <SortableHeader column={column} label={t("fields.package")} />
         ),
-        cell: ({ row }) => textCell(row.original.package),
+        cell: ({ row }) => dataCell(row.original.package),
       },
       {
-        id: "age",
-        accessorFn: (member) => ageInYears(member.dateBirth) ?? Number.NEGATIVE_INFINITY,
+        id: "dateBirth",
+        accessorFn: (member) => dateValue(member.dateBirth),
         header: ({ column }) => (
-          <SortableHeader column={column} label={t("fields.age")} />
+          <SortableHeader column={column} label={t("fields.dateBirth")} />
         ),
-        sortFn: byNumber<Member>((member) => ageInYears(member.dateBirth) ?? Number.NEGATIVE_INFINITY),
-        cell: ({ row }) => numberCell(ageInYears(row.original.dateBirth), t("fields.ageUnit")),
+        sortFn: byNumber<Member>((member) => dateValue(member.dateBirth)),
+        cell: ({ row }) => dataCell(row.original.dateBirth),
       },
       {
         accessorKey: "phone",
         header: ({ column }) => (
           <SortableHeader column={column} label={t("fields.phone")} />
         ),
-        cell: ({ row }) => textCell(nationalPhone(row.original.phone)),
+        cell: ({ row }) => dataCell(nationalPhone(row.original.phone)),
       },
       {
         accessorKey: "email",
@@ -246,84 +282,36 @@ const MembersTable: React.FC<MembersTableProps> = ({
           <SortableHeader column={column} label={t("fields.email")} />
         ),
         sortFn: byText<Member>((member) => member.email ?? ""),
-        cell: ({ row }) => (
-          <span className="km-cell-email" title={row.original.email || undefined}>
-            {row.original.email || "—"}
-          </span>
-        ),
+        cell: ({ row }) => dataCell(row.original.email),
       },
       {
-        id: "actions",
-        enableSorting: false,
-        header: () => (
-          <span className="d-none d-md-inline">{t("fields.actions")}</span>
-        ),
-        cell: ({ row }) => {
-          const member = row.original;
-          const actions = actionsRef.current;
-          const label = t(`common:status.${member.status}`);
-          return (
-            <div
-              className="km-row-actions"
-              role="group"
-              onClick={(event) => event.stopPropagation()}
-            >
-              {isSignupRequest(member) && (
-                <span
-                  className="text-warning"
-                  title={t("actions.signupRequest")}
-                  aria-label={t("actions.signupRequest")}
-                >
-                  <UserPlus size={16} />
-                </span>
-              )}
-              <span title={label}>
-                <StatusMark status={member.status} label={label} />
-              </span>
-              <button
-                type="button"
-                className="btn btn-link btn-sm km-action-link p-0"
-                onClick={() => actions.onEdit(member)}
-                title={t("common:actions.edit")}
-                aria-label={t("common:actions.edit")}
-              >
-                <Edit size={16} />
-              </button>
-              {/* Physical cards are paused.
-              <button
-                type="button"
-                className={`btn btn-link btn-sm km-action-link p-0${
-                  member.card_lost === true ? "" : " km-action-danger"
-                }`}
-                onClick={() => actions.onToggleCardLost(member)}
-                title={
-                  member.card_lost === true
-                    ? t("actions.activateCard")
-                    : t("actions.cancelCardLost")
-                }
-                aria-label={
-                  member.card_lost === true
-                    ? t("actions.activateCard")
-                    : t("actions.cancelCardLost")
-                }
-              >
-                <CreditCard size={16} />
-              </button>
-              */}
-            </div>
-          );
-        },
-      },
-      {
-        accessorKey: "territory",
+        id: "payments",
+        accessorFn: (member) => memberAmount(paymentTotals, member),
         header: ({ column }) => (
-          <SortableHeader column={column} label={t("fields.territory")} />
+          <SortableHeader column={column} label={t("fields.payments")} />
         ),
-        sortFn: byText<Member>((member) => member.territory ?? ""),
-        cell: ({ row }) => textCell(row.original.territory),
+        sortFn: byNumber<Member>((member) => memberAmount(paymentTotals, member)),
+        cell: ({ row }) =>
+          dataCell(
+            paymentsLoading ? undefined : formatEuro(memberAmount(paymentTotals, row.original)),
+            paymentsLoading ? undefined : "ok",
+          ),
+      },
+      {
+        id: "debts",
+        accessorFn: (member) => memberAmount(debtTotals, member),
+        header: ({ column }) => (
+          <SortableHeader column={column} label={t("fields.debts")} />
+        ),
+        sortFn: byNumber<Member>((member) => memberAmount(debtTotals, member)),
+        cell: ({ row }) =>
+          dataCell(
+            debtsLoading ? undefined : formatEuro(memberAmount(debtTotals, row.original)),
+            debtsLoading ? undefined : "bad",
+          ),
       },
     ],
-    [t],
+    [t, paymentTotals, debtTotals, paymentsLoading, debtsLoading],
   );
 
   const table = useClientTable({
@@ -349,14 +337,11 @@ const MembersTable: React.FC<MembersTableProps> = ({
                   <tr key={headerGroup.id}>
                     {headerGroup.headers.map((header) => {
                       const hide = HIDE[header.column.id] ?? "";
-                      const width =
-                        header.column.id === "actions"
-                          ? "km-col-actions"
-                          : (WIDTH[header.column.id] ?? "");
+                      const width = WIDTH[header.column.id] ?? "";
                       const edge =
                         header.column.id === "name"
                           ? "ps-3"
-                          : header.column.id === "territory"
+                          : header.column.id === "debts"
                             ? "pe-3"
                             : "";
                       return (
@@ -364,11 +349,6 @@ const MembersTable: React.FC<MembersTableProps> = ({
                           key={header.id}
                           className={`border-0 ${width} ${edge} ${hide}`.trim()}
                           aria-sort={ariaSort(header.column)}
-                          aria-label={
-                            header.column.id === "actions"
-                              ? t("fields.actions")
-                              : undefined
-                          }
                         >
                           {header.isPlaceholder
                             ? null
@@ -400,14 +380,11 @@ const MembersTable: React.FC<MembersTableProps> = ({
                     >
                       {row.getVisibleCells().map((cell) => {
                         const hide = HIDE[cell.column.id] ?? "";
-                        const width =
-                          cell.column.id === "actions"
-                            ? "km-col-actions"
-                            : (WIDTH[cell.column.id] ?? "");
+                        const width = WIDTH[cell.column.id] ?? "";
                         const edge =
                           cell.column.id === "name"
                             ? "ps-3"
-                            : cell.column.id === "territory"
+                            : cell.column.id === "debts"
                               ? "pe-3"
                               : "";
                         return (
