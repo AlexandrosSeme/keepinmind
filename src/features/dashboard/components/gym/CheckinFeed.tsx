@@ -1,42 +1,73 @@
-import React from "react";
+import React, { useState } from "react";
 import { surnameFirst } from "@/shared/lib/personName";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { DoorOpen, QrCode, Hand } from "lucide-react";
-import { LinkButton, PanelCard, StatusBadge } from "@/shared/ui";
+import { DayNav, LinkButton, PanelCard, StatusBadge } from "@/shared/ui";
 import type { EntranceLog } from "@/features/attendance";
-import { formatTime } from "../../lib/format";
+import { dayMonth, formatTime, weekdayShort } from "../../lib/format";
+import { addDays, sameDay, startOfDay } from "../../lib/analytics";
 import DashboardEmpty from "../DashboardEmpty";
 
-/** Most recent check-ins of today, newest first; `total` = all of today's check-ins. */
-const CheckinFeed: React.FC<{ logs: EntranceLog[]; total?: number }> = ({ logs, total }) => {
+/** Check-ins for one day, newest first. The day steps back the same way as peak hours. */
+const CheckinFeed: React.FC<{ logs: EntranceLog[]; maxDays?: number }> = ({
+  logs,
+  maxDays = 60,
+}) => {
   const navigate = useNavigate();
   const { t } = useTranslation("dashboard");
+  const [offset, setOffset] = useState(0);
+  const today = offset === 0;
+  const day = addDays(startOfDay(new Date()), -offset);
+  const dayLogs = logs
+    .filter((log) => sameDay(new Date(log.timestamp), day))
+    .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+  const label =
+    offset === 0
+      ? t("trainer.schedule.today")
+      : offset === 1
+        ? t("trainer.peak.yesterday")
+        : `${weekdayShort(day)} ${dayMonth(day)}`;
 
   return (
     <PanelCard
       title={
         <span className="d-inline-flex align-items-center gap-2">
-          <span className="km-live-dot" />
+          {today && <span className="km-live-dot" />}
           {t("trainer.checkins.title")}
         </span>
       }
       badge={
-        total !== undefined && (
-          <span className="km-chip km-chip--brand">{t("trainer.checkins.today", { count: total })}</span>
-        )
+        <span className="km-chip km-chip--brand">
+          {today
+            ? t("trainer.checkins.today", { count: dayLogs.length })
+            : t("trainer.checkins.count", { count: dayLogs.length })}
+        </span>
       }
-      action={<LinkButton onClick={() => navigate("/attendance")}>{t("all")}</LinkButton>}
+      action={
+        <span className="d-inline-flex align-items-center gap-2">
+          <DayNav
+            offset={offset}
+            max={maxDays}
+            label={label}
+            groupLabel={t("trainer.peak.day")}
+            olderLabel={t("trainer.peak.older")}
+            newerLabel={t("trainer.peak.newer")}
+            onChange={setOffset}
+          />
+          <LinkButton onClick={() => navigate("/attendance")}>{t("all")}</LinkButton>
+        </span>
+      }
       className="km-dash-panel km-dash-panel--tall"
       bodyClassName="p-0 km-dash-scroll"
     >
-      {logs.length === 0 ? (
+      {dayLogs.length === 0 ? (
         <DashboardEmpty
           icon={<DoorOpen size={22} className="mb-1 opacity-50" />}
-          text={t("trainer.checkins.empty")}
+          text={today ? t("trainer.checkins.empty") : t("trainer.checkins.emptyDay")}
         />
       ) : (
-        logs.map((log) => (
+        dayLogs.map((log) => (
           <button
             key={log.id}
             type="button"

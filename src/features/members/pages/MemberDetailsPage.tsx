@@ -6,7 +6,8 @@ import { ArrowLeft, Mail, Package, Trash2, User, XCircle } from "lucide-react";
 import { CameraModal, DateField, ImageModal, PageHeader, PageLoader, PhoneField } from "@/shared/ui";
 import { useDebts } from "@/features/debts";
 import { usePayments, type Payment } from "@/features/payments";
-import { usePackages } from "@/features/subscriptions";
+import { membershipWindow, packageDurationDays, usePackages } from "@/features/subscriptions";
+import { todayIso } from "@/shared/lib/date";
 import { useCameraCapture } from "@/shared/hooks";
 import { surnameFirst } from "@/shared/lib/personName";
 import { stripAccents } from "@/shared/lib/text";
@@ -107,6 +108,7 @@ const MemberDetailsPage: React.FC = () => {
   const [error, setError] = useState<LoadError | null>(null);
   const [birth, setBirth] = useState("");
   const [registered, setRegistered] = useState("");
+  const [packageStart, setPackageStart] = useState("");
   const [expiry, setExpiry] = useState("");
   const [planId, setPlanId] = useState<number | undefined>();
   const [firstName, setFirstName] = useState("");
@@ -166,6 +168,7 @@ const MemberDetailsPage: React.FC = () => {
     setEmail(base.email ?? "");
     setBirth(toDateInput(member.dateBirth));
     setRegistered(toDateInput(member.dateRegistered));
+    setPackageStart(toDateInput(member.packageStart));
     setExpiry(toDateInput(member.expiry));
     setPlanId(member.planId);
     setPhotoRemoved(false);
@@ -198,6 +201,7 @@ const MemberDetailsPage: React.FC = () => {
       email: email.trim(),
       dateBirth: birth,
       dateRegistered: registered,
+      packageStart,
       expiry,
       plan_id: planId,
     };
@@ -241,6 +245,7 @@ const MemberDetailsPage: React.FC = () => {
   const accessDirty =
     member != null &&
     (registered !== toDateInput(member.dateRegistered) ||
+      packageStart !== toDateInput(member.packageStart) ||
       expiry !== toDateInput(member.expiry) ||
       (planId ?? null) !== (member.planId ?? null));
 
@@ -271,8 +276,23 @@ const MemberDetailsPage: React.FC = () => {
   const draftName = `${firstName.trim()} ${lastName.trim()}`.trim();
   const displayName = stripAccents(surnameFirst(draftName || member.name));
   const expiryText = fromDateInput(expiry);
-  const packageLabel =
-    packages.find((pkg) => pkg.id === planId)?.name ?? t("fields.notSet");
+  const selectedPackage = packages.find((pkg) => pkg.id === planId);
+  const packageLabel = selectedPackage?.name ?? t("fields.notSet");
+
+  const applyPlan = (nextPlanId: number | undefined) => {
+    setPlanId(nextPlanId);
+    const pkg = packages.find((item) => item.id === nextPlanId);
+    if (!pkg) return;
+    const window = membershipWindow(packageDurationDays(pkg), todayIso());
+    setPackageStart(window.start);
+    setExpiry(window.end);
+  };
+
+  const applyStart = (value: string) => {
+    setPackageStart(value);
+    if (!selectedPackage || !value) return;
+    setExpiry(membershipWindow(packageDurationDays(selectedPackage), value).end);
+  };
 
   return (
     <div className="km-member">
@@ -409,16 +429,16 @@ const MemberDetailsPage: React.FC = () => {
             <Field id="page-birth" label={t("fields.dateBirth")}>
               <DateField id="page-birth" value={birth} onChange={setBirth} />
             </Field>
-            <Field id="page-registered" label={t("fields.dateRegistered")}>
+            {/* <Field id="page-registered" label={t("fields.dateRegistered")}>
               <DateField id="page-registered" value={registered} onChange={setRegistered} />
-            </Field>
+            </Field> */}
             <Field id="page-plan" label={t("fields.package")} icon={<Package size={14} />}>
               <select
                 id="page-plan"
                 className="form-select"
                 value={planId ?? ""}
                 onChange={(event) =>
-                  setPlanId(event.target.value ? Number(event.target.value) : undefined)
+                  applyPlan(event.target.value ? Number(event.target.value) : undefined)
                 }
               >
                 <option value="">{t("fields.noPlan")}</option>
@@ -429,9 +449,21 @@ const MemberDetailsPage: React.FC = () => {
                 ))}
               </select>
             </Field>
+            <Field id="page-start" label={t("fields.packageStart")}>
+              <DateField id="page-start" value={packageStart} onChange={applyStart} />
+            </Field>
             <Field id="page-expiry" label={t("fields.expiry")}>
               <DateField id="page-expiry" value={expiry} onChange={setExpiry} />
             </Field>
+            {selectedPackage && packageStart && expiry && (
+              <p className="km-member__window text-muted small mb-0">
+                {t("access.window", {
+                  days: packageDurationDays(selectedPackage),
+                  start: fromDateInput(packageStart) || packageStart,
+                  end: fromDateInput(expiry) || expiry,
+                })}
+              </p>
+            )}
             <button
               type="button"
               className={`btn km-member__save btn-primary ${dirty ? "btn-primary" : "btn-outline-secondary"}`}

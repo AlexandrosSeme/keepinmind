@@ -11,7 +11,7 @@ export const createPackage = (pkg: PackageInput): Promise<Package | null> =>
 
 export const updatePackage = (
   id: number,
-  updates: Partial<PackageInput>,
+  updates: PackageInput,
 ): Promise<Package | null> => packages.update(id, updates);
 
 export const deletePackage = (id: number): Promise<boolean> =>

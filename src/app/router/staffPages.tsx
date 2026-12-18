@@ -3,7 +3,6 @@ import type { LucideIcon } from "lucide-react";
 import {
   BarChart3,
   Bell,
-  Calendar,
   ClipboardCheck,
   CreditCard,
   FileText,
@@ -23,7 +22,7 @@ const MembersPage = lazy(() => import("@/features/members/pages/MembersPage"));
 const MemberDetailsPage = lazy(() => import("@/features/members/pages/MemberDetailsPage"));
 const SubscriptionsPage = lazy(() => import("@/features/subscriptions/pages/SubscriptionsPage"));
 const PaymentsPage = lazy(() => import("@/features/payments/pages/PaymentsPage"));
-const CalendarPage = lazy(() => import("@/features/bookings/pages/CalendarPage"));
+// const CalendarPage = lazy(() => import("@/features/bookings/pages/CalendarPage"));
 const AttendancePage = lazy(() => import("@/features/attendance/pages/AttendancePage"));
 const NotificationsPage = lazy(() => import("@/features/notifications/pages/NotificationsPage"));
 const AnnouncementsPage = lazy(() => import("@/features/announcements/pages/AnnouncementsPage"));
@@ -78,7 +77,7 @@ export const staffPages: StaffPage[] = [
   { id: "dashboard", path: "dashboard", icon: BarChart3, element: <DashboardPage /> },
   { id: "members", path: "members", icon: Users, element: <MembersPage /> },
   { id: "subscriptions", path: "subscriptions", icon: FileText, element: <SubscriptionsPage /> },
-  { id: "calendar", path: "calendar", icon: Calendar, element: <CalendarPage /> },
+  // { id: "calendar", path: "calendar", icon: Calendar, element: <CalendarPage /> },
   { id: "attendance", path: "attendance", icon: ClipboardCheck, element: <AttendancePage /> },
   { id: "qr-scanner", path: "qr-scanner", icon: QrCode, element: <QRScannerPage /> },
   // Physical member cards are paused. Restore these two rows when printing cards is needed.

@@ -137,6 +137,10 @@ const dashboard = {
       mySessionsNone: "Κανένα άλλο σήμερα",
       rejected: "Απορρίψεις σήμερα",
       rejectedHint: "ληγμένες ή ακυρωμένες κάρτες",
+      activeMembers: "Ενεργά μέλη",
+      activeMembersHint: "με συνδρομή σε ισχύ",
+      expiringSoon: "Λήγουν σε 14 ημέρες",
+      expiringSoonHint: "χρειάζονται ανανέωση",
     },
     schedule: {
       title: "Πρόγραμμα",
@@ -151,7 +155,9 @@ const dashboard = {
     checkins: {
       title: "Είσοδοι live",
       today: "{{count}} σήμερα",
+      count: "{{count}}",
       empty: "Καμία είσοδος ακόμη σήμερα",
+      emptyDay: "Καμία είσοδος αυτή την ημέρα",
     },
     peak: {
       title: "Ώρες αιχμής",
@@ -162,6 +168,8 @@ const dashboard = {
       actual: "Είσοδοι",
       yesterday: "Χθες",
       day: "Ημέρα",
+      older: "Προηγούμενη ημέρα",
+      newer: "Επόμενη ημέρα",
     },
     week: { title: "Επισκέψεις 7 ημερών", dataset: "Επισκέψεις" },
     occupancy: {

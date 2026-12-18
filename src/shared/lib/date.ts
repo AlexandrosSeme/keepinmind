@@ -21,6 +21,21 @@ export function formatDateTime(value: string): string {
 /** Today as DD/MM/YYYY. */
 export const todayGR = (): string => formatDate(new Date());
 
+/** Today as `yyyy-mm-dd`. */
+export function todayIso(today = new Date()): string {
+  return `${today.getFullYear()}-${pad2(today.getMonth() + 1)}-${pad2(today.getDate())}`;
+}
+
+/** Adds calendar days to a Greek or ISO date. Empty when the input is not a real day. */
+export function addDaysIso(value: string | undefined, days: number): string {
+  const iso = toIsoDate(value);
+  if (!iso) return "";
+  const [year, month, day] = iso.split("-").map(Number);
+  const date = new Date(year, month - 1, day);
+  date.setDate(date.getDate() + days);
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+}
+
 /** Parses DD/MM/YYYY (also accepts `.` or `-` separators). */
 export function parseGRDate(value: string): Date | null {
   const parts = value.trim().split(/[./-]/);

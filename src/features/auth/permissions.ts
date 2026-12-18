@@ -9,8 +9,10 @@ export type StaffRole = (typeof STAFF_ROLES)[number];
 export const LISTED_STAFF_ROLES = ["admin", "owner", "trainer"] as const;
 
 export type Permission =
-  /** Payments, debts, revenue, package prices and editing packages. */
+  /** Payments, debts, revenue. */
   | "finance"
+  /** Create, edit and price subscription packages. */
+  | "packages.manage"
   /** Gym info, automatic notifications, appearance. */
   | "settings.business"
   /** Messaging providers, credentials, send rate (developer settings). */
@@ -19,11 +21,11 @@ export type Permission =
   | "staff.manage";
 
 const ROLE_PERMISSIONS: Record<StaffRole, readonly Permission[]> = {
-  admin: ["settings.business", "settings.dev", "staff.manage"],
-  owner: ["settings.business", "staff.manage"],
+  admin: ["packages.manage", "settings.business", "settings.dev", "staff.manage"],
+  owner: ["packages.manage", "settings.business", "staff.manage"],
   trainer: [],
   // Same pages as the owner, plus the finance section.
-  accountant: ["finance", "settings.business", "staff.manage"],
+  accountant: ["finance", "packages.manage", "settings.business", "staff.manage"],
 };
 
 /** Roles a user may create, edit, delete or assign. Owners cannot touch admins. */

@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Hand, Search } from "lucide-react";
-import { PageHeader, Select } from "@/shared/ui";
+import { DateField, DayNav, PageHeader, Select } from "@/shared/ui";
+import { dayMonth, weekdayShort } from "@/features/dashboard/lib/format";
 import ManualCheckInModal from "@/features/checkin/components/ManualCheckInModal";
 import type { EntranceLog } from "../types";
 import { getEntranceLogs } from "../api";
@@ -11,11 +12,34 @@ import EntranceLogsTable from "../components/EntranceLogsTable";
 type ValidationFilter = "all" | EntranceLog["validationStatus"];
 type MethodFilter = "all" | EntranceLog["entranceType"];
 
+const DAY_LIMIT = 120;
+
+const toIso = (date: Date) => {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+};
+
+const startOfDay = (date: Date) =>
+  new Date(date.getFullYear(), date.getMonth(), date.getDate());
+
+const addDays = (date: Date, days: number) => {
+  const next = new Date(date);
+  next.setDate(next.getDate() + days);
+  return next;
+};
+
+const sameDay = (a: Date, b: Date) =>
+  a.getFullYear() === b.getFullYear() &&
+  a.getMonth() === b.getMonth() &&
+  a.getDate() === b.getDate();
+
 const AttendancePage: React.FC = () => {
   const { t } = useTranslation(["attendance", "common"]);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<ValidationFilter>("all");
   const [methodFilter, setMethodFilter] = useState<MethodFilter>("all");
+  const [dayOffset, setDayOffset] = useState(0);
   const [entranceLogs, setEntranceLogs] = useState<EntranceLog[]>([]);
   const [manualCheckIn, setManualCheckIn] = useState(false);
 
@@ -39,6 +63,26 @@ const AttendancePage: React.FC = () => {
     });
   }, []);
 
+  const today = startOfDay(new Date());
+  const day = addDays(today, -dayOffset);
+  const pickDay = (iso: string) => {
+    const [year, month, date] = iso.split("-").map(Number);
+    if (!year || !month || !date) return;
+    const picked = startOfDay(new Date(year, month - 1, date));
+    const diff = Math.round((today.getTime() - picked.getTime()) / 86400000);
+    setDayOffset(Math.min(DAY_LIMIT, Math.max(0, diff)));
+  };
+  const dayLogs = useMemo(
+    () => entranceLogs.filter((log) => sameDay(new Date(log.timestamp), day)),
+    [entranceLogs, day],
+  );
+  const dayLabel =
+    dayOffset === 0
+      ? t("page.today")
+      : dayOffset === 1
+        ? t("page.yesterday")
+        : `${weekdayShort(day)} ${dayMonth(day)}`;
+
   return (
     <div>
       <PageHeader
@@ -55,8 +99,31 @@ const AttendancePage: React.FC = () => {
 
       <div className="card border-0 shadow-sm mb-4 km-toolbar-card">
         <div className="card-body">
-          <div className="row g-3">
-            <div className="col-12 col-lg-6">
+          <div className="row g-3 align-items-center">
+            <div className="col-12 col-lg-auto">
+              <div className="d-flex align-items-center gap-2">
+                <DayNav
+                  offset={dayOffset}
+                  max={DAY_LIMIT}
+                  label={dayLabel}
+                  groupLabel={t("page.day")}
+                  olderLabel={t("page.older")}
+                  newerLabel={t("page.newer")}
+                  onChange={setDayOffset}
+                />
+                <div className="km-day-pick">
+                  <DateField
+                    value={toIso(day)}
+                    min={toIso(addDays(today, -DAY_LIMIT))}
+                    max={toIso(today)}
+                    onChange={pickDay}
+                    aria-label={t("page.pickDate")}
+                  />
+                </div>
+                <span className="km-chip km-chip--brand">{t("page.dayTotal", { count: dayLogs.length })}</span>
+              </div>
+            </div>
+            <div className="col-12 col-lg">
               <div className="position-relative">
                 <Search
                   size={16}
@@ -72,7 +139,7 @@ const AttendancePage: React.FC = () => {
                 />
               </div>
             </div>
-            <div className="col-sm-6 col-lg-3">
+            <div className="col-sm-6 col-lg-2">
               <Select
                 ariaLabel={t("fields.validation")}
                 value={statusFilter}
@@ -85,7 +152,7 @@ const AttendancePage: React.FC = () => {
                 ]}
               />
             </div>
-            <div className="col-sm-6 col-lg-3">
+            <div className="col-sm-6 col-lg-2">
               <Select
                 ariaLabel={t("fields.type")}
                 value={methodFilter}
@@ -102,11 +169,13 @@ const AttendancePage: React.FC = () => {
       </div>
 
       <EntranceLogsTable
-        logs={entranceLogs}
+        key={dayOffset}
+        logs={dayLogs}
+        history={entranceLogs}
+        day={day}
         searchTerm={searchTerm}
         statusFilter={statusFilter}
         methodFilter={methodFilter}
-        onRefresh={loadLogs}
       />
     </div>
   );

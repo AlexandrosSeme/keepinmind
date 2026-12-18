@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Core\Domain\ValueObjects\Money;
+use App\Modules\Attendance\Models\EntranceLog;
+use App\Modules\Attendance\Models\Enums\EntranceType;
+use App\Modules\Attendance\Models\Enums\EntranceValidationStatus;
 use App\Modules\Attendance\Models\Enums\VisitMethod;
 use App\Modules\Attendance\Models\Visit;
 use App\Modules\Classes\Models\ClassBooking;
@@ -45,12 +48,15 @@ use Illuminate\Support\Str;
 class DemoGymSeeder extends Seeder
 {
     private const PLANS = [
-        ['name' => 'Monthly Unlimited', 'duration_days' => 30, 'price' => '45.00', 'freeze' => 7, 'sort' => 1],
-        ['name' => 'Student Monthly', 'duration_days' => 30, 'price' => '30.00', 'freeze' => 7, 'sort' => 2],
-        ['name' => 'Off-Peak Monthly', 'duration_days' => 30, 'price' => '35.00', 'freeze' => 7, 'sort' => 3],
-        ['name' => '3-Month Unlimited', 'duration_days' => 90, 'price' => '120.00', 'freeze' => 15, 'sort' => 4],
-        ['name' => '6-Month Unlimited', 'duration_days' => 180, 'price' => '210.00', 'freeze' => 30, 'sort' => 5],
-        ['name' => 'Annual Unlimited', 'duration_days' => 365, 'price' => '400.00', 'freeze' => 30, 'sort' => 6],
+        ['name' => 'Day Pass', 'duration_days' => 1, 'price' => '8.00', 'freeze' => 0, 'sort' => 1],
+        ['name' => 'Weekly Unlimited', 'duration_days' => 7, 'price' => '18.00', 'freeze' => 0, 'sort' => 2],
+        ['name' => 'Monthly Unlimited', 'duration_days' => 30, 'price' => '45.00', 'freeze' => 7, 'sort' => 3],
+        ['name' => 'Student Monthly', 'duration_days' => 30, 'price' => '30.00', 'freeze' => 7, 'sort' => 4],
+        ['name' => 'Off-Peak Monthly', 'duration_days' => 30, 'price' => '35.00', 'freeze' => 7, 'sort' => 5],
+        ['name' => '2-Month Unlimited', 'duration_days' => 60, 'price' => '85.00', 'freeze' => 10, 'sort' => 6],
+        ['name' => '3-Month Unlimited', 'duration_days' => 90, 'price' => '120.00', 'freeze' => 15, 'sort' => 7],
+        ['name' => '6-Month Unlimited', 'duration_days' => 180, 'price' => '210.00', 'freeze' => 30, 'sort' => 8],
+        ['name' => 'Annual Unlimited', 'duration_days' => 365, 'price' => '400.00', 'freeze' => 30, 'sort' => 9],
     ];
 
     private const MEMBER_NAMES = [
@@ -553,6 +559,8 @@ class DemoGymSeeder extends Seeder
 
     /**
      * ~90 days of attendance for members with usable memberships.
+     * Each member also gets their own trail so the member card is not empty.
+     * Entrance logs are what the attendance screens and member history read.
      *
      * @param  array<int, Membership>  $memberships
      */
@@ -562,6 +570,12 @@ class DemoGymSeeder extends Seeder
             ->filter(fn (Membership $membership) => $membership->status !== MembershipStatus::Cancelled)
             ->groupBy('member_id');
 
+        $members = Member::query()
+            ->with('user')
+            ->whereIn('id', $byMember->keys())
+            ->get()
+            ->keyBy('id');
+
         foreach (range(1, 90) as $daysAgo) {
             $day = CarbonImmutable::today()->subDays($daysAgo);
 
@@ -570,22 +584,37 @@ class DemoGymSeeder extends Seeder
 
             foreach (range(1, $dailyVisits) as $visitIndex) {
                 $membership = $byMember->flatten()->random();
+                $member = $members->get($membership->member_id);
 
-                if (! $day->between($membership->starts_at, $membership->ends_at)) {
+                if ($member === null || ! $day->between($membership->starts_at, $membership->ends_at)) {
                     continue;
                 }
 
-                $checkedInAt = $day->setTime(rand(7, 21), rand(0, 59));
-                $checkedOutAt = rand(0, 4) === 0 ? null : $checkedInAt->addMinutes(rand(40, 130));
+                $this->recordSeedVisit($membership, $member, $day->setTime(rand(7, 21), rand(0, 59)));
+            }
+        }
 
-                Visit::query()->create([
-                    'member_id' => $membership->member_id,
-                    'membership_id' => $membership->id,
-                    'method' => [VisitMethod::Qr, VisitMethod::Card, VisitMethod::Manual][array_rand([VisitMethod::Qr, VisitMethod::Card, VisitMethod::Manual])]->value,
-                    'checked_in_at' => $checkedInAt,
-                    'checked_out_at' => $checkedOutAt,
-                    'created_at' => $checkedInAt,
-                ]);
+        // A personal history for every member: most weekdays across the last two months.
+        foreach ($byMember as $memberId => $memberMemberships) {
+            $member = $members->get($memberId);
+            if ($member === null) {
+                continue;
+            }
+
+            foreach (range(1, 60) as $daysAgo) {
+                $day = CarbonImmutable::today()->subDays($daysAgo);
+                if ($day->dayOfWeek === 0 || rand(1, 100) > 45) {
+                    continue;
+                }
+
+                $membership = $memberMemberships->first(
+                    fn (Membership $membership) => $day->between($membership->starts_at, $membership->ends_at),
+                );
+                if ($membership === null) {
+                    continue;
+                }
+
+                $this->recordSeedVisit($membership, $member, $day->setTime(rand(8, 20), rand(0, 59)));
             }
         }
 
@@ -601,32 +630,63 @@ class DemoGymSeeder extends Seeder
         if ($usableToday->isNotEmpty()) {
             foreach (range(1, min(6, $usableToday->count())) as $visitToday) {
                 $membership = $usableToday->random();
+                $member = $members->get($membership->member_id);
+                if ($member === null) {
+                    continue;
+                }
                 $checkedInAt = $now->copy()->startOfDay()->addMinutes(rand(1, $minutesSinceMidnight - 1));
-                Visit::query()->create([
-                    'member_id' => $membership->member_id,
-                    'membership_id' => $membership->id,
-                    'method' => [VisitMethod::Qr, VisitMethod::Card, VisitMethod::Manual][array_rand([VisitMethod::Qr, VisitMethod::Card, VisitMethod::Manual])]->value,
-                    'checked_in_at' => $checkedInAt,
-                    // Earlier-today visits are always closed (and never in
-                    // the future) — only the block below leaves members inside.
-                    'checked_out_at' => min($now, $checkedInAt->copy()->addMinutes(rand(40, 110))),
-                    'created_at' => $checkedInAt,
-                ]);
+                $this->recordSeedVisit($membership, $member, $checkedInAt);
             }
         }
 
-        $inside = $usableToday->isNotEmpty() ? $usableToday->unique('member_id')->random(2) : collect();
+        $inside = $usableToday->isNotEmpty() ? $usableToday->unique('member_id')->random(min(2, $usableToday->unique('member_id')->count())) : collect();
         foreach ($inside as $membership) {
+            $member = $members->get($membership->member_id);
+            if ($member === null) {
+                continue;
+            }
             $checkedInAt = $now->copy()->startOfDay()->addMinutes(max(1, $minutesSinceMidnight - rand(5, 30)));
-            Visit::query()->create([
-                'member_id' => $membership->member_id,
-                'membership_id' => $membership->id,
-                'method' => VisitMethod::Qr->value,
-                'checked_in_at' => $checkedInAt,
-                'checked_out_at' => null,
-                'created_at' => $checkedInAt,
-            ]);
+            $this->recordSeedVisit($membership, $member, $checkedInAt, true);
         }
+    }
+
+    private function recordSeedVisit(Membership $membership, Member $member, \Carbon\CarbonInterface $checkedInAt, bool $stillInside = false): void
+    {
+        $method = [VisitMethod::Qr, VisitMethod::Card, VisitMethod::Manual, VisitMethod::SelfScan][random_int(0, 3)];
+        $checkedOutAt = null;
+        if (! $stillInside && random_int(0, 4) !== 0) {
+            $candidate = $checkedInAt->copy()->addMinutes(random_int(40, 130));
+            $checkedOutAt = $candidate->greaterThan(now()) ? null : $candidate;
+        }
+
+        Visit::query()->create([
+            'member_id' => $member->id,
+            'membership_id' => $membership->id,
+            'method' => $method->value,
+            'checked_in_at' => $checkedInAt,
+            'checked_out_at' => $checkedOutAt,
+            'created_at' => $checkedInAt,
+        ]);
+
+        $endsAt = CarbonImmutable::parse($membership->ends_at)->startOfDay();
+        $daysLeft = (int) CarbonImmutable::parse($checkedInAt)->startOfDay()->diffInDays($endsAt, false);
+        $validation = $daysLeft <= 14
+            ? EntranceValidationStatus::ExpiringSoon
+            : EntranceValidationStatus::Valid;
+
+        EntranceLog::query()->create([
+            'member_id' => $member->id,
+            'membership_id' => $membership->id,
+            'member_name' => trim($member->first_name.' '.$member->last_name),
+            'member_phone' => $member->phone,
+            'member_status' => $daysLeft < 0 ? 'expired' : ($daysLeft <= 14 ? 'expiring_soon' : 'active'),
+            'validation_status' => $validation->value,
+            'validation_message' => $validation === EntranceValidationStatus::ExpiringSoon
+                ? 'Subscription expires within 14 days.'
+                : 'Active subscription.',
+            'entrance_type' => EntranceType::fromVisitMethod($method)->value,
+            'created_at' => $checkedInAt,
+        ]);
     }
 
     /**

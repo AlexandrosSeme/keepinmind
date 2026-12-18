@@ -43,6 +43,12 @@ class MembershipPlanService
         return $this->plans->update($plan, $data);
     }
 
+    /** Soft-delete: existing memberships keep the plan, new sales stop. */
+    public function deactivate(MembershipPlan $plan): MembershipPlan
+    {
+        return $this->plans->update($plan, ['is_active' => false]);
+    }
+
     private function uniqueSlug(string $name): string
     {
         $base = Str::slug($name);

@@ -75,6 +75,7 @@ export function memberToInput(member: Member): MemberInput {
     expiry: member.expiry,
     package: member.package,
     dateRegistered: member.dateRegistered ?? "",
+    packageStart: member.packageStart ?? "",
     plan_id: member.planId,
     photo_url: member.photo_url,
   };

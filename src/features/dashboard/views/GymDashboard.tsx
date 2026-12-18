@@ -8,14 +8,13 @@ import {
   Ban,
   CalendarDays,
   DoorOpen,
-  Dumbbell,
   Hand,
   QrCode,
   UserCheck,
   UserPlus,
   Users,
 } from "lucide-react";
-import { PanelCard } from "@/shared/ui";
+import { DayNav, PanelCard } from "@/shared/ui";
 import { BRAND } from "@/shared/lib/brand";
 import { useStaffAuth } from "@/features/auth";
 import ManualCheckInModal from "@/features/checkin/components/ManualCheckInModal";
@@ -26,7 +25,6 @@ import {
   averageVisitsByHour,
   classSlots,
   inactiveMembers,
-  occupancyByClass,
   presentNow,
   sameDay,
   startOfDay,
@@ -36,16 +34,15 @@ import {
   type TrainerStats,
 } from "../lib/analytics";
 import { cartesianOptions } from "../lib/chartOptions";
-import { formatDate } from "@/shared/lib/date";
-import { formatTime, weekdayShort } from "../lib/format";
+import { dayMonth, weekdayShort } from "../lib/format";
 import DashboardHeader from "../components/DashboardHeader";
 import StatTile from "../components/StatTile";
 import ExpiriesPanel from "../components/ExpiriesPanel";
-import SchedulePanel from "../components/gym/SchedulePanel";
+// import SchedulePanel from "../components/gym/SchedulePanel";
 import CheckinFeed from "../components/gym/CheckinFeed";
 import InactivePanel from "../components/gym/InactivePanel";
-import TrainerSelect from "../components/gym/TrainerSelect";
-import TrainersOverview from "../components/gym/TrainersOverview";
+// import TrainerSelect from "../components/gym/TrainerSelect";
+// import TrainersOverview from "../components/gym/TrainersOverview";
 import { useTrainerDirectory } from "../components/gym/useTrainerDirectory";
 
 /** 30-minute slots while the gym is open: Mon–Fri 07:00–23:00, Sat 09:00–20:00, Sun 09:00–17:00. */
@@ -62,6 +59,8 @@ const slotLabel = (slot: number) => {
   return `${String(hour).padStart(2, "0")}:${minute}`;
 };
 const WINDOW_DAYS = 7;
+/** How far the peak-hours carousel can step back. The visit query also covers the 4-week average behind the oldest day. */
+const PEAK_DAYS = 60;
 
 interface GymViewProps {
   /** Owner/admin monitoring all trainers vs a trainer looking at their own day. */
@@ -80,9 +79,6 @@ interface GymViewProps {
 /** Floor view: schedule, live check-ins, traffic, class occupancy and follow-ups. No finances. */
 const GymView: React.FC<GymViewProps> = ({
   mode,
-  trainer,
-  me,
-  labelOf,
   filter,
   overview,
   embedded = false,
@@ -91,30 +87,19 @@ const GymView: React.FC<GymViewProps> = ({
   const { t } = useTranslation("dashboard");
   const { members } = useMembers();
   const { upcomingExpiries } = useUpcomingExpiries();
-  const { logs } = useRecentVisits(28);
+  const { logs } = useRecentVisits(PEAK_DAYS + 28);
   const { bookings } = useBookingsWindow(0, WINDOW_DAYS - 1);
-  const [selectedDay, setSelectedDay] = useState(() => startOfDay(new Date()));
+  // const [selectedDay, setSelectedDay] = useState(() => startOfDay(new Date()));
   /** Days back shown on the peak-hours chart (0 = today). */
   const [peakOffset, setPeakOffset] = useState(0);
   const [manualCheckIn, setManualCheckIn] = useState(false);
 
   const now = new Date();
   const manager = mode === "manager";
-  const days = Array.from({ length: WINDOW_DAYS }, (_, i) => addDays(startOfDay(now), i));
+  // const days = Array.from({ length: WINDOW_DAYS }, (_, i) => addDays(startOfDay(now), i));
 
   const allSlots = useMemo(() => classSlots(bookings), [bookings]);
   const stats = useMemo(() => trainerStats(allSlots), [allSlots]);
-  // Managers can narrow everything down to one trainer.
-  const slots = manager && trainer ? allSlots.filter((s) => s.instructor === trainer) : allSlots;
-  const daySlots = slots.filter((s) => sameDay(s.start, selectedDay));
-  const todaySlots = slots.filter((s) => sameDay(s.start, now));
-  const occupancy = useMemo(() => occupancyByClass(slots), [slots]);
-
-  const focus = manager ? trainer : me;
-  const focusStats = stats.find((s) => s.name === focus);
-  const trainersToday = new Set(
-    allSlots.filter((s) => sameDay(s.start, now) && s.instructor).map((s) => s.instructor),
-  ).size;
 
   const todayLogs = logs.filter((l) => sameDay(new Date(l.timestamp), now));
   const admittedToday = todayLogs.filter((l) => l.validationStatus !== "invalid").length;
@@ -128,10 +113,6 @@ const GymView: React.FC<GymViewProps> = ({
       d.getHours() * 60 + d.getMinutes() <= now.getHours() * 60 + now.getMinutes()
     );
   }).length;
-  const feed = [...todayLogs]
-    .sort((a, b) => b.timestamp.localeCompare(a.timestamp))
-    .slice(0, 30);
-
   const week = visitsByDay(logs, 7);
   const inactive = useMemo(() => inactiveMembers(members, logs, 14), [members, logs]);
 
@@ -158,20 +139,20 @@ const GymView: React.FC<GymViewProps> = ({
       },
       ...(isToday
         ? [
-            {
-              type: "bar" as const,
-              label: t("trainer.peak.estimate"),
-              // Rest of today, from the same-weekday average.
-              data: openHours.map((h) => (h > currentSlot ? Math.round(hourAvg[h]) : null)),
-              backgroundColor: "rgba(26, 26, 26, 0.14)",
-              borderColor: "rgba(26, 26, 26, 0.35)",
-              borderWidth: 1,
-              borderRadius: 5,
-              barPercentage: 0.75,
-              grouped: false,
-              order: 3,
-            },
-          ]
+          {
+            type: "bar" as const,
+            label: t("trainer.peak.estimate"),
+            // Rest of today, from the same-weekday average.
+            data: openHours.map((h) => (h > currentSlot ? Math.round(hourAvg[h]) : null)),
+            backgroundColor: "rgba(26, 26, 26, 0.14)",
+            borderColor: "rgba(26, 26, 26, 0.35)",
+            borderWidth: 1,
+            borderRadius: 5,
+            barPercentage: 0.75,
+            grouped: false,
+            order: 3,
+          },
+        ]
         : []),
       {
         type: "line",
@@ -196,15 +177,12 @@ const GymView: React.FC<GymViewProps> = ({
       ctx.datasetIndex === 0 && openHours[ctx.dataIndex] === currentSlot;
     return ` ${ctx.dataset.label}${inProgress ? ` (${t("trainer.peak.inProgress")})` : ""}: ${ctx.parsed.y}`;
   };
-  const peakDayOptions = Array.from({ length: 7 }, (_, i) => ({
-    value: i,
-    label:
-      i === 0
-        ? t("trainer.schedule.today")
-        : i === 1
-          ? t("trainer.peak.yesterday")
-          : formatDate(addDays(startOfDay(now), -i)),
-  }));
+  const peakLabel =
+    peakOffset === 0
+      ? t("trainer.schedule.today")
+      : peakOffset === 1
+        ? t("trainer.peak.yesterday")
+        : `${weekdayShort(peakDay)} ${dayMonth(peakDay)}`;
 
   const weekData: ChartData<"bar"> = {
     labels: week.map((d) => weekdayShort(d.date)),
@@ -220,21 +198,6 @@ const GymView: React.FC<GymViewProps> = ({
     ],
   };
 
-  const occupancyData: ChartData<"bar"> = {
-    labels: occupancy.map((o) => o.title),
-    datasets: [
-      {
-        label: t("trainer.occupancy.dataset"),
-        data: occupancy.map((o) => o.rate),
-        backgroundColor: occupancy.map((o) =>
-          o.rate >= 75 ? BRAND.success : o.rate >= 40 ? BRAND.yellow : BRAND.muted,
-        ),
-        borderRadius: 5,
-        barPercentage: 0.7,
-      },
-    ],
-  };
-
   const actions = (
     <>
       {filter}
@@ -246,10 +209,10 @@ const GymView: React.FC<GymViewProps> = ({
         <Hand size={14} className="me-1" />
         {t("quickActions.manual")}
       </button>
-      <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => navigate("/calendar")}>
+      {/* <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => navigate("/calendar")}>
         <CalendarDays size={14} className="me-1" />
         {t("quickActions.calendar")}
-      </button>
+      </button> */}
       {!manager && (
         <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => navigate("/members")}>
           <UserPlus size={14} className="me-1" />
@@ -257,31 +220,6 @@ const GymView: React.FC<GymViewProps> = ({
         </button>
       )}
     </>
-  );
-
-  const focusTile = focus ? (
-    <StatTile
-      tone="dark"
-      icon={<Dumbbell size={16} />}
-      label={manager ? t("gym.kpi.trainerWeek", { name: labelOf(focus) }) : t("trainer.kpi.mySessions")}
-      value={focusStats?.sessions ?? 0}
-      hint={
-        focusStats?.next
-          ? t("trainer.kpi.mySessionsNext", {
-              time: `${weekdayShort(focusStats.next.start)} ${formatTime(focusStats.next.start)}`,
-              title: focusStats.next.title,
-            })
-          : t("trainer.kpi.mySessionsNone")
-      }
-    />
-  ) : (
-    <StatTile
-      tone="dark"
-      icon={<Dumbbell size={16} />}
-      label={t("gym.kpi.trainersToday")}
-      value={trainersToday}
-      hint={t("gym.kpi.trainersTodayHint", { count: stats.length })}
-    />
   );
 
   return (
@@ -310,27 +248,32 @@ const GymView: React.FC<GymViewProps> = ({
           hint={t("trainer.kpi.inGymHint")}
         />
         <StatTile
-          tone="info"
-          icon={<Users size={16} />}
-          label={t("trainer.kpi.classesToday")}
-          value={todaySlots.length}
-          hint={t("trainer.kpi.classesTodayHint", {
-            count: todaySlots.reduce((s, slot) => s + slot.booked, 0),
-          })}
-          onClick={() => navigate("/calendar")}
-        />
-        {focusTile}
-        <StatTile
           tone="danger"
           icon={<Ban size={16} />}
           label={t("trainer.kpi.rejected")}
           value={rejectedToday}
           hint={t("trainer.kpi.rejectedHint")}
         />
+        <StatTile
+          tone="dark"
+          icon={<Users size={16} />}
+          label={t("trainer.kpi.activeMembers")}
+          value={members.filter((member) => member.status !== "expired").length}
+          hint={t("trainer.kpi.activeMembersHint")}
+          onClick={() => navigate("/members")}
+        />
+        <StatTile
+          tone="info"
+          icon={<CalendarDays size={16} />}
+          label={t("trainer.kpi.expiringSoon")}
+          value={upcomingExpiries.length}
+          hint={t("trainer.kpi.expiringSoonHint")}
+          onClick={() => navigate("/members")}
+        />
       </div>
 
       <div className="km-dash-grid">
-        <div className="km-col-7">
+        {/* <div className="km-col-7">
           <SchedulePanel
             slots={daySlots}
             days={days}
@@ -340,27 +283,22 @@ const GymView: React.FC<GymViewProps> = ({
             labelOf={labelOf}
             now={now}
           />
-        </div>
-        <div className="km-col-5">
-          <CheckinFeed logs={feed} total={todayLogs.length} />
-        </div>
+        </div> */}
+
 
         {manager && overview && <div className="km-col-6">{overview(stats)}</div>}
         <PanelCard
           title={t("trainer.peak.title")}
           action={
-            <select
-              className="form-select form-select-sm km-peak-day"
-              aria-label={t("trainer.peak.day")}
-              value={peakOffset}
-              onChange={(e) => setPeakOffset(Number(e.target.value))}
-            >
-              {peakDayOptions.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
+            <DayNav
+              offset={peakOffset}
+              max={PEAK_DAYS}
+              label={peakLabel}
+              groupLabel={t("trainer.peak.day")}
+              olderLabel={t("trainer.peak.older")}
+              newerLabel={t("trainer.peak.newer")}
+              onChange={setPeakOffset}
+            />
           }
           className={`km-dash-panel ${manager ? "km-col-6 km-dash-panel--tall" : "km-col-8"}`}
         >
@@ -372,39 +310,22 @@ const GymView: React.FC<GymViewProps> = ({
             />
           </div>
         </PanelCard>
+
+        <div className="km-col-6">
+          <CheckinFeed logs={logs} maxDays={PEAK_DAYS} />
+        </div>
         <PanelCard title={t("trainer.week.title")} className="km-dash-panel km-col-4">
           <div className="km-chart" style={{ height: 240 }}>
             <Bar data={weekData} options={cartesianOptions<"bar">()} />
           </div>
         </PanelCard>
 
-        <PanelCard
-          title={
-            manager && trainer
-              ? `${t("trainer.occupancy.title")} · ${labelOf(trainer)}`
-              : t("trainer.occupancy.title")
-          }
-          className="km-dash-panel km-col-4"
-        >
-          {occupancy.length === 0 ? (
-            <div className="km-dashboard__empty">{t("trainer.occupancy.empty")}</div>
-          ) : (
-            <div className="km-chart" style={{ height: 260 }}>
-              <Bar
-                data={occupancyData}
-                options={cartesianOptions<"bar">({ horizontal: true, max: 100, format: (v) => `${v}%` })}
-              />
-            </div>
-          )}
-        </PanelCard>
+        <div className="km-col-4">
+          <ExpiriesPanel upcomingExpiries={upcomingExpiries} />
+        </div>
         <div className="km-col-4">
           <InactivePanel rows={inactive} now={now} />
         </div>
-        {!manager && (
-          <div className="km-col-4">
-            <ExpiriesPanel upcomingExpiries={upcomingExpiries} />
-          </div>
-        )}
       </div>
     </div>
   );
@@ -412,22 +333,22 @@ const GymView: React.FC<GymViewProps> = ({
 
 /** Owner/admin: whole gym, with a trainer filter kept in the URL (`?trainer=`). */
 export const ManagerGymDashboard: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const trainer = params.get("trainer") ?? "";
   const { bookings } = useBookingsWindow(0, WINDOW_DAYS - 1);
   const slots = useMemo(() => classSlots(bookings), [bookings]);
-  const { options, labelOf } = useTrainerDirectory(slots);
+  const { labelOf } = useTrainerDirectory(slots);
 
-  const select = (key: string) =>
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        if (key) next.set("trainer", key);
-        else next.delete("trainer");
-        return next;
-      },
-      { replace: true },
-    );
+  // const select = (key: string) =>
+  //   setParams(
+  //     (prev) => {
+  //       const next = new URLSearchParams(prev);
+  //       if (key) next.set("trainer", key);
+  //       else next.delete("trainer");
+  //       return next;
+  //     },
+  //     { replace: true },
+  //   );
 
   return (
     <GymView
@@ -436,10 +357,10 @@ export const ManagerGymDashboard: React.FC<{ embedded?: boolean }> = ({ embedded
       me=""
       labelOf={labelOf}
       embedded={embedded}
-      filter={<TrainerSelect options={options} value={trainer} onChange={select} />}
-      overview={(stats) => (
-        <TrainersOverview stats={stats} labelOf={labelOf} selected={trainer} onSelect={select} />
-      )}
+    // filter={<TrainerSelect options={options} value={trainer} onChange={select} />}
+    // overview={(stats) => (
+    //   <TrainersOverview stats={stats} labelOf={labelOf} selected={trainer} onSelect={select} />
+    // )}
     />
   );
 };

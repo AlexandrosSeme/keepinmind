@@ -2,7 +2,16 @@ const attendance = {
   page: {
     title: "Προσέλευση",
     subtitle: "Καταγραφή εισόδων μελών",
-    searchPlaceholder: "Αναζήτηση...",
+    searchPlaceholder: "Αναζήτηση μέλους (όνομα, τηλέφωνο)...",
+    day: "Ημέρα",
+    pickDate: "Επίλεξε ημερομηνία",
+    older: "Προηγούμενη ημέρα",
+    newer: "Επόμενη ημέρα",
+    today: "Σήμερα",
+    yesterday: "Χθες",
+    dayTotal_one: "{{count}} είσοδος",
+    dayTotal_other: "{{count}} είσοδοι",
+    dayEmpty: "Δεν υπάρχουν είσοδοι αυτή την ημέρα",
   },
   tabs: {
     programs: "Προγράμματα & Ραντεβού",
@@ -40,6 +49,7 @@ const attendance = {
     message: "Μήνυμα",
     week: "Εβδομάδα",
     month: "Μήνας",
+    year: "Έτος",
   },
   programs: {
     count_one: "{{count}} πρόγραμμα",
@@ -60,6 +70,7 @@ const attendance = {
     emptyHint: "Οι είσοδοι από QR scanner θα εμφανίζονται εδώ",
     weekHint: "{{count}} αυτή την εβδομάδα",
     monthHint: "{{count}} αυτόν τον μήνα",
+    yearHint: "{{count}} φέτος",
   },
   modal: {
     title: "Καταγραφή Προσέλευσης - {{title}}",

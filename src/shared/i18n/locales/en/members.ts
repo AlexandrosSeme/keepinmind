@@ -73,6 +73,7 @@ const members: LocaleShape<typeof el> = {
     needPackage: "Choose a package so the end date can be saved.",
     failed: "It was not saved.",
     save: "Save",
+    window: "{{days}} days · starts {{start}} · ends {{end}}",
   },
   cardLost: {
     confirmActivate: "Are you sure you want to activate {{name}}'s card?",

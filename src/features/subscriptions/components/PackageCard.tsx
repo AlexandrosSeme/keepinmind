@@ -2,6 +2,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { Edit, Trash2 } from "lucide-react";
 import { StatusBadge } from "@/shared/ui";
+import { packageDurationDays, splitDuration } from "../lib/duration";
 import type { Package } from "../types";
 
 interface PackageCardProps {
@@ -22,55 +23,47 @@ const PackageCard: React.FC<PackageCardProps> = ({
   onDelete,
 }) => {
   const { t } = useTranslation(["subscriptions", "common"]);
+  const days = packageDurationDays(pkg);
+  const split = splitDuration(days);
+  const unitLabel = t(`units.${split.unit}_${split.amount === 1 ? "one" : "other"}`);
 
   return (
-    <div className="card border-0 shadow-sm h-100">
-      <div className="card-body">
-        <div className="d-flex align-items-start justify-content-between mb-3 gap-2">
-          <h5 className="card-title mb-0">{pkg.name}</h5>
+    <article className="km-plan-card">
+      <div className="km-plan-card__top">
+        <div>
+          <h3 className="km-plan-card__name">{pkg.name}</h3>
           <StatusBadge status={pkg.category} />
         </div>
+        {showPrice && <div className="km-plan-card__price">€{pkg.price}</div>}
+      </div>
 
-        <div className="mb-3">
-          <small className="text-muted d-block">{t("fields.duration")}</small>
-          <span className="text-dark">{pkg.duration}</span>
+      <dl className="km-plan-card__meta">
+        <div>
+          <dt>{t("fields.duration")}</dt>
+          <dd>
+            {split.amount} {unitLabel}
+            <span>{t("fields.durationDays", { count: days })}</span>
+          </dd>
         </div>
-
-        {showPrice && (
-          <div className="mb-3">
-            <div className="km-stat-value text-primary">€{pkg.price}</div>
-          </div>
-        )}
-
-        <div className={onEdit && onDelete ? "mb-4" : undefined}>
-          <small className="text-muted d-block">
-            {t("fields.activeMembers")}
-          </small>
-          <span className="fw-semibold text-dark">{activeMembers}</span>
+        <div>
+          <dt>{t("fields.activeMembers")}</dt>
+          <dd>{activeMembers}</dd>
         </div>
+      </dl>
 
-        {onEdit && onDelete && (
-        <div className="d-flex align-items-center gap-3">
-          <button
-            type="button"
-            className="btn btn-link btn-sm km-action-link p-0"
-            onClick={() => onEdit(pkg)}
-          >
-            <Edit size={16} className="me-1" />
+      {onEdit && onDelete && (
+        <div className="km-plan-card__actions">
+          <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => onEdit(pkg)}>
+            <Edit size={14} className="me-1" />
             {t("common:actions.edit")}
           </button>
-          <button
-            type="button"
-            className="btn btn-link btn-sm km-action-link km-action-danger p-0"
-            onClick={() => onDelete(pkg)}
-          >
-            <Trash2 size={16} className="me-1" />
+          <button type="button" className="btn btn-outline-danger btn-sm" onClick={() => onDelete(pkg)}>
+            <Trash2 size={14} className="me-1" />
             {t("common:actions.delete")}
           </button>
         </div>
-        )}
-      </div>
-    </div>
+      )}
+    </article>
   );
 };
 

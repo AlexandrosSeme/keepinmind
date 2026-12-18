@@ -22,5 +22,6 @@ export { default as DateField } from "./DateField";
 export { default as Pagination } from "./Pagination";
 export type { PaginationProps } from "./Pagination";
 export { default as SortableHeader, ariaSort } from "./SortableHeader";
+export { default as DayNav } from "./DayNav";
 export { default as Select } from "./Select";
 export type { SelectOption } from "./Select";

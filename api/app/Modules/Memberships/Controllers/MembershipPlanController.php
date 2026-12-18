@@ -47,6 +47,13 @@ class MembershipPlanController extends Controller
         return $this->ok(new MembershipPlanResource($plan));
     }
 
+    public function destroy(MembershipPlan $plan): JsonResponse
+    {
+        $this->plans->deactivate($plan);
+
+        return $this->noContent();
+    }
+
     /**
      * Converts the decimal price from the UI into integer cents.
      *

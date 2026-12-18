@@ -5,7 +5,16 @@ const attendance: LocaleShape<typeof el> = {
   page: {
     title: "Attendance",
     subtitle: "Member entrance log",
-    searchPlaceholder: "Search...",
+    searchPlaceholder: "Search a member (name, phone)...",
+    day: "Day",
+    pickDate: "Choose a date",
+    older: "Previous day",
+    newer: "Next day",
+    today: "Today",
+    yesterday: "Yesterday",
+    dayTotal_one: "{{count}} check-in",
+    dayTotal_other: "{{count}} check-ins",
+    dayEmpty: "No check-ins on this day",
   },
   tabs: {
     programs: "Programs & Appointments",
@@ -43,6 +52,7 @@ const attendance: LocaleShape<typeof el> = {
     message: "Message",
     week: "Week",
     month: "Month",
+    year: "Year",
   },
   programs: {
     count_one: "{{count}} program",
@@ -63,6 +73,7 @@ const attendance: LocaleShape<typeof el> = {
     emptyHint: "Entrances from the QR scanner will appear here",
     weekHint: "{{count}} this week",
     monthHint: "{{count}} this month",
+    yearHint: "{{count}} this year",
   },
   modal: {
     title: "Record Attendance - {{title}}",

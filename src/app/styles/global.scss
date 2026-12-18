@@ -469,6 +469,85 @@ small,
   white-space: nowrap;
 }
 
+.km-day-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.12rem;
+  border: 1px solid var(--km-border);
+  border-radius: 999px;
+  background: var(--km-surface);
+  flex-shrink: 0;
+}
+
+.km-day-nav__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--km-text);
+}
+
+.km-day-nav__btn:not(:disabled):hover {
+  background: var(--km-canvas);
+}
+
+.km-day-nav__btn:disabled {
+  opacity: 0.35;
+}
+
+.km-day-nav__label {
+  min-width: 6.5rem;
+  padding: 0 0.2rem;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.78rem;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+.km-day-pick {
+  width: 8.75rem;
+  flex: 0 0 auto;
+}
+
+.km-day-pick .form-control {
+  height: 2rem;
+  min-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-radius: 999px;
+  font-size: 0.78rem;
+}
+
+.km-chip {
+  padding: 0.05rem 0.45rem;
+  border-radius: 6px;
+  background: var(--km-canvas);
+  color: var(--km-text-muted);
+  font-family: var(--font-display);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.km-chip--brand {
+  background: var(--km-brand);
+  color: var(--km-on-brand);
+}
+
+.km-chip--live {
+  background: var(--km-success);
+  color: #ffffff;
+}
+
 .km-members th {
   letter-spacing: 0.03em;
 }
@@ -1059,11 +1138,13 @@ small,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 2.1rem;
-  height: 1.7rem;
-  padding: 0 0.55rem;
+  min-width: 1.35rem;
+  height: 1.05rem;
+  padding: 0 0.3rem;
   border-radius: 999px;
+  font-size: 0.68rem;
   font-weight: 700;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
   background: var(--km-surface-raised);
   color: var(--km-text-muted);
@@ -1103,6 +1184,17 @@ small,
   table.km-table-rows {
     width: 100%;
     table-layout: fixed;
+  }
+
+  table.km-table-rows.km-table-scroll {
+    width: max-content;
+    min-width: 100%;
+    table-layout: auto;
+  }
+
+  table.km-table-rows.km-table-scroll th,
+  table.km-table-rows.km-table-scroll td {
+    white-space: nowrap;
   }
 
   table.km-table-rows .km-col-actions {

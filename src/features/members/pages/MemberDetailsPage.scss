@@ -284,6 +284,10 @@
   font-weight: 700;
 }
 
+.km-member__window {
+  grid-column: 1 / -1;
+}
+
 @media (min-width: 992px) {
   .km-member__fields {
     grid-template-columns: repeat(3, minmax(0, 1fr)) 8.75rem;

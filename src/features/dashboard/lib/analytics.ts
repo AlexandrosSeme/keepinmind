@@ -89,8 +89,9 @@ export function revenueByPackage(
   return [...totals.entries()].sort((a, b) => b[1] - a[1]);
 }
 
-/** Package length in days, from its duration label (e.g. "30 ημέρες"). */
-export const packageDays = (pkg: Package) => parseInt(pkg.duration, 10) || 30;
+/** Package length in days. */
+export const packageDays = (pkg: Package) =>
+  pkg.durationDays || parseInt(pkg.duration, 10) || 30;
 
 export interface SubscriptionMixRow {
   pkg: Package;

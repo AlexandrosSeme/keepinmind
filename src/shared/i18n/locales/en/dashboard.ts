@@ -140,6 +140,10 @@ const dashboard: LocaleShape<typeof el> = {
       mySessionsNone: "No more today",
       rejected: "Rejected today",
       rejectedHint: "expired or cancelled cards",
+      activeMembers: "Active members",
+      activeMembersHint: "with a current plan",
+      expiringSoon: "Expiring in 14 days",
+      expiringSoonHint: "need a renewal",
     },
     schedule: {
       title: "Schedule",
@@ -154,7 +158,9 @@ const dashboard: LocaleShape<typeof el> = {
     checkins: {
       title: "Live check-ins",
       today: "{{count}} today",
+      count: "{{count}}",
       empty: "No check-ins yet today",
+      emptyDay: "No check-ins on this day",
     },
     peak: {
       title: "Peak hours",
@@ -165,6 +171,8 @@ const dashboard: LocaleShape<typeof el> = {
       actual: "Check-ins",
       yesterday: "Yesterday",
       day: "Day",
+      older: "Previous day",
+      newer: "Next day",
     },
     week: { title: "Visits · 7 days", dataset: "Visits" },
     occupancy: {

@@ -205,4 +205,38 @@ final class MembershipsTest extends TestCase
             ->assertStatus(422)
             ->assertJsonPath('code', 'domain_rule_violation');
     }
+
+    #[Test]
+    public function a_sixty_day_plan_starts_on_the_chosen_day_and_lasts_sixty_days(): void
+    {
+        $plan = MembershipPlan::query()->create([
+            'name' => '2-Month Unlimited',
+            'slug' => 'two-month-unlimited',
+            'duration_days' => 60,
+            'price_cents' => 8500,
+            'vat_rate' => 24.0,
+            'is_active' => true,
+        ]);
+        $startsAt = today()->addDay()->toDateString();
+
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->postJson('/api/v1/memberships', [
+                'member_id' => $this->member->id,
+                'plan_id' => $plan->id,
+                'starts_at' => $startsAt,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.starts_at', $startsAt)
+            ->assertJsonPath('data.ends_at', today()->addDay()->addDays(59)->toDateString());
+    }
+
+    #[Test]
+    public function deleting_a_plan_deactivates_it(): void
+    {
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->deleteJson("/api/v1/membership-plans/{$this->plan->id}")
+            ->assertNoContent();
+
+        $this->assertFalse($this->plan->fresh()->is_active);
+    }
 }

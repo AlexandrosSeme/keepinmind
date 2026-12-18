@@ -35,20 +35,24 @@ function toIsoDate(value: string | undefined): string | null {
 }
 
 /**
- * Package and end date are a membership, not columns on the member.
- * A custom end date is applied after the plan's own duration is set.
+ * Package and dates are a membership, not columns on the member.
+ * Start defaults to today; a custom end date is applied after the plan duration.
  */
 export async function assignMembership(
   memberId: number,
   planId: number,
+  startsAt?: string,
   endsAt?: string,
 ): Promise<void> {
-  const created = await api.post<{ id?: number }>("/memberships", {
+  const starts = toIsoDate(startsAt);
+  const created = await api.post<{ id?: number; ends_at?: string }>("/memberships", {
     member_id: memberId,
     plan_id: planId,
+    ...(starts ? { starts_at: starts } : {}),
   });
   const ends = toIsoDate(endsAt);
-  if (created?.id && ends) {
+  const createdEnd = toIsoDate(created?.ends_at);
+  if (created?.id && ends && ends !== createdEnd) {
     await api.patch(`/memberships/${created.id}/adjust`, { ends_at: ends });
   }
 }
@@ -67,32 +71,37 @@ function membershipIsLive(status: Member["status"] | undefined): boolean {
 }
 
 /**
- * Writes a package and end date.
- * A different package replaces the live membership so it starts today.
+ * Writes a package with start and end dates.
+ * A different package, or a new start date, replaces the live membership.
  * The same package only moves the end date.
  */
 export async function applyMemberAccess(
-  member: Pick<Member, "id" | "membershipId" | "expiry" | "planId"> & {
+  member: Pick<Member, "id" | "membershipId" | "expiry" | "planId" | "packageStart"> & {
     status?: Member["status"];
   },
-  values: { plan_id?: number; expiry?: string },
+  values: { plan_id?: number; expiry?: string; packageStart?: string },
 ): Promise<void> {
   const expiry = values.expiry?.trim() ?? "";
+  const start = values.packageStart?.trim() ?? "";
   const nextPlan = values.plan_id;
   const hasLive = Boolean(member.membershipId) && membershipIsLive(member.status);
-  const planChanged = nextPlan != null && nextPlan !== member.planId;
+  const planChanged = (nextPlan ?? null) !== (member.planId ?? null);
+  const startChanged = Boolean(toIsoDate(start) && toIsoDate(start) !== toIsoDate(member.packageStart));
+  const expiryChanged = Boolean(toIsoDate(expiry) && toIsoDate(expiry) !== toIsoDate(member.expiry));
 
-  if (!hasLive || planChanged) {
+  if (!planChanged && !startChanged && !expiryChanged) return;
+
+  if (!hasLive || planChanged || startChanged) {
     if (!nextPlan) {
-      if (expiry && !hasLive) throw new Error("needPackage");
+      if ((expiry || start) && !hasLive) throw new Error("needPackage");
       return;
     }
-    if (hasLive && member.membershipId && planChanged) {
+    if (hasLive && member.membershipId && (planChanged || startChanged)) {
       await api.post(`/memberships/${member.membershipId}/cancel`, {
         reason: "Package changed by staff",
       });
     }
-    await assignMembership(member.id, nextPlan, expiry || undefined);
+    await assignMembership(member.id, nextPlan, start || undefined, expiry || undefined);
     return;
   }
 

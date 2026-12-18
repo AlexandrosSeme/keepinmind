@@ -175,6 +175,7 @@ Route::prefix('v1')->name('api.')->group(function (): void {
         Route::middleware('permission:memberships.update')->group(function (): void {
             Route::post('/membership-plans', [MembershipPlanController::class, 'store'])->name('plans.store');
             Route::put('/membership-plans/{plan}', [MembershipPlanController::class, 'update'])->name('plans.update');
+            Route::delete('/membership-plans/{plan}', [MembershipPlanController::class, 'destroy'])->name('plans.destroy');
         });
 
         // Memberships (subscriptions)

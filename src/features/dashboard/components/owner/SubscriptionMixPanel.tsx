@@ -46,7 +46,7 @@ const SubscriptionMixPanel: React.FC<SubscriptionMixPanelProps> = ({ rows }) => 
                   <div className="km-trainers__name">{pkg.name}</div>
                   <div className="d-flex align-items-center gap-2 mt-1">
                     <StatusBadge status={pkg.category} showDot={false} />
-                    <small className="text-muted">{pkg.duration}</small>
+                    <small className="text-muted">{pkg.durationDays || pkg.duration}</small>
                   </div>
                 </td>
                 <td className="text-end">{formatEuro(pkg.price)}</td>

@@ -181,8 +181,25 @@ function mapPayment(raw: Row): Row {
   };
 }
 
+function planDurationDays(raw: Row): number {
+  if (typeof raw.duration_days === "number" && raw.duration_days > 0) return raw.duration_days;
+  if (typeof raw.durationDays === "number" && raw.durationDays > 0) return raw.durationDays;
+  if (typeof raw.duration === "string") {
+    const parsed = Number.parseInt(raw.duration, 10);
+    if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  }
+  return 30;
+}
+
+function planPrice(raw: Row): number {
+  if (typeof raw.price === "number") return raw.price;
+  if (typeof raw.price_cents === "number") return raw.price_cents / 100;
+  return 0;
+}
+
 function mapPlan(raw: Row): Row {
   const category = raw.category;
+  const durationDays = planDurationDays(raw);
   return {
     id: raw.id,
     name: raw.name,
@@ -190,8 +207,9 @@ function mapPlan(raw: Row): Row {
       category === "hourly" || category === "kids" || category === "subscription"
         ? category
         : "subscription",
-    duration: typeof raw.duration === "string" ? raw.duration : "",
-    price: typeof raw.price === "number" ? raw.price : 0,
+    duration: typeof raw.duration === "string" && raw.duration ? raw.duration : `${durationDays}`,
+    durationDays,
+    price: planPrice(raw),
   };
 }
 
@@ -395,12 +413,16 @@ export function adaptOutgoing(pathname: string, body: unknown, roleId?: number):
   }
 
   if (pathname.startsWith("/membership-plans")) {
-    const duration = typeof body.duration === "string" ? body.duration : "";
-    const days = Number.parseInt(duration, 10);
+    const fromDays =
+      typeof body.durationDays === "number"
+        ? body.durationDays
+        : typeof body.duration_days === "number"
+          ? body.duration_days
+          : Number.parseInt(typeof body.duration === "string" ? body.duration : "", 10);
     return {
       name: body.name,
       category: body.category,
-      duration_days: Number.isFinite(days) && days > 0 ? days : 30,
+      duration_days: Number.isFinite(fromDays) && fromDays > 0 ? fromDays : 30,
       price: body.price,
       is_active: true,
     };

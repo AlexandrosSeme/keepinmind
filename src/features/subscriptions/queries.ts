@@ -34,7 +34,7 @@ export function usePackageMutations() {
       updates,
     }: {
       id: number;
-      updates: Partial<PackageInput>;
+      updates: PackageInput;
     }) => updatePackage(id, updates),
     onSuccess: (result) => (result ? invalidate() : undefined),
   });
@@ -45,7 +45,7 @@ export function usePackageMutations() {
 
   return {
     addPackage: add.mutateAsync,
-    editPackage: (id: number, updates: Partial<PackageInput>) =>
+    editPackage: (id: number, updates: PackageInput) =>
       edit.mutateAsync({ id, updates }),
     removePackage: remove.mutateAsync,
   };

@@ -70,6 +70,7 @@ const members = {
     needPackage: "Διάλεξε πακέτο για να μπει η ημερομηνία λήξης.",
     failed: "Δεν αποθηκεύτηκε.",
     save: "Αποθήκευση",
+    window: "{{days}} ημέρες · έναρξη {{start}} · λήξη {{end}}",
   },
   cardLost: {
     confirmActivate:

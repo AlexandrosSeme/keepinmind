@@ -49,8 +49,8 @@ const ExpiriesPanel: React.FC<ExpiriesPanelProps> = ({ upcomingExpiries, priceOf
             onClick={() => navigate(`/members/${exp.id}`)}
           >
             <span className="min-w-0">
-              <span className="fw-semibold text-dark text-truncate d-block">{surnameFirst(exp.name)}</span>
-              <small className="text-muted text-truncate d-block">{exp.package}</small>
+              <span className="fw-semibold km-feed__name text-dark text-truncate d-block">{surnameFirst(exp.name)}</span>
+              <small className="  km-feed__name text-muted text-truncate d-block">{exp.package}</small>
             </span>
             <span className="text-end">
               {priceOf && (
