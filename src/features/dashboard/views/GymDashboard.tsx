@@ -315,7 +315,7 @@ const GymView: React.FC<GymViewProps> = ({
           <CheckinFeed logs={logs} maxDays={PEAK_DAYS} />
         </div>
         <PanelCard title={t("trainer.week.title")} className="km-dash-panel km-col-4">
-          <div className="km-chart" style={{ height: 240 }}>
+          <div className="km-chart">
             <Bar data={weekData} options={cartesianOptions<"bar">()} />
           </div>
         </PanelCard>

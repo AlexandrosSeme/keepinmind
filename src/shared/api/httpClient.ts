@@ -94,7 +94,8 @@ async function laravelCall(
     !pathname.startsWith("/finance/debts")
   ) {
     const rest: unknown[] = [];
-    for (let pageNo = 2; pageNo <= Math.min(page.lastPage, 10); pageNo += 1) {
+    const pageCap = pathname.startsWith("/entrance-logs") ? 40 : 10;
+    for (let pageNo = 2; pageNo <= Math.min(page.lastPage, pageCap); pageNo += 1) {
       search.set("page", String(pageNo));
       const next = await fetch(`${LARAVEL_API_URL}${pathname}?${search.toString()}`, {
         method: "GET",
