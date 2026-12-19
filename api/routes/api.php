@@ -67,6 +67,7 @@ Route::prefix('v1')->name('api.')->group(function (): void {
 
     Route::middleware('throttle:auth')->group(function (): void {
         Route::post('/portal/login', [PortalAuthController::class, 'login'])->name('portal.login');
+        Route::post('/portal/phone-check', [PortalAuthController::class, 'phoneCheck'])->name('portal.phone-check');
         Route::post('/portal/register', [PortalAuthController::class, 'register'])->name('portal.register');
         Route::post('/portal/login/email', [PortalAuthController::class, 'loginEmail'])->name('portal.login.email');
 

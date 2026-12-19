@@ -93,7 +93,7 @@ export default function MemberSessionProvider({
 
   const join = async (input: WalkInInput) => {
     let { member: m, error, status } = await registerWalkIn(input);
-    if ((!m || error) && (status === 409 || (status !== undefined && status >= 500))) {
+    if ((!m || error) && status !== undefined && status >= 500) {
       const recovered = await loginMemberByPhone(input.phone);
       if (recovered.member) {
         m = recovered.member;

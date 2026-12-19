@@ -365,6 +365,51 @@ export interface MemberLoginResult {
   notFound: boolean;
 }
 
+/**
+ * True when this mobile is already on the member list.
+ * Uses the dedicated check when the API has it, and falls back to a login
+ * probe that does not keep the token.
+ */
+export async function checkPortalPhoneRegistered(
+  phoneInput: string,
+): Promise<{ registered: boolean; error: string | null }> {
+  const phone = nationalPhone(phoneInput);
+  if (phone.length !== NATIONAL_LENGTH) {
+    return { registered: false, error: i18n.t("memberPortal:errors.invalidPhone") };
+  }
+
+  try {
+    const payload = await portalCall<{ data?: { registered?: boolean } }>(
+      "/portal/phone-check",
+      { method: "POST", body: { phone: phoneInput.trim() } },
+    );
+    return { registered: Boolean(payload.data?.registered), error: null };
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 404) {
+      if (error instanceof ApiError && error.status === 422) {
+        return { registered: false, error: i18n.t("memberPortal:errors.invalidPhone") };
+      }
+      return { registered: false, error: i18n.t("memberPortal:errors.registerError") };
+    }
+  }
+
+  try {
+    await portalCall("/portal/login", {
+      method: "POST",
+      body: { phone: phoneInput.trim() },
+    });
+    return { registered: true, error: null };
+  } catch (error) {
+    if (error instanceof ApiError) {
+      const text = error.message.toLowerCase();
+      if (error.status === 401 && (text.includes("no member") || text.includes("not found"))) {
+        return { registered: false, error: null };
+      }
+    }
+    return { registered: false, error: i18n.t("memberPortal:errors.registerError") };
+  }
+}
+
 /** Phone login against the member portal. Issues the token that mints a live QR. */
 export async function loginMemberByPhone(
   phoneInput: string,
@@ -496,6 +541,10 @@ export async function registerWalkIn(
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.birthDate)) {
     return { member: null, error: i18n.t("memberPortal:errors.birthRequired") };
   }
+  const homePhone = nationalPhone(input.homePhone);
+  if (input.homePhone?.trim() && homePhone.length !== NATIONAL_LENGTH) {
+    return { member: null, error: i18n.t("memberPortal:errors.invalidHomePhone") };
+  }
 
   try {
     const payload = await portalCall<{
@@ -511,7 +560,7 @@ export async function registerWalkIn(
         profession: input.profession?.trim() || null,
         address: input.address?.trim() || null,
         area: input.area?.trim() || null,
-        home_phone: input.homePhone?.trim() || null,
+        home_phone: homePhone || null,
         health: {
           conditions: input.health.conditions.trim(),
           chest: input.health.chest,

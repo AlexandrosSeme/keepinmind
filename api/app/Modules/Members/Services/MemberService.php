@@ -48,6 +48,11 @@ class MemberService
         return $this->members->findByCode($code);
     }
 
+    public function phoneRegistered(string $phone): bool
+    {
+        return $this->members->findByPhone($phone) !== null;
+    }
+
     public function create(MemberData $data, ?int $createdBy, bool $notify = true): Member
     {
         if ($data->cardNumber !== null && $this->members->cardNumberInUse($data->cardNumber)) {

@@ -34,7 +34,17 @@ class PortalRegisterRequest extends FormRequest
             'profession' => ['nullable', 'string', 'max:120'],
             'address' => ['nullable', 'string', 'max:255'],
             'area' => ['nullable', 'string', 'max:120'],
-            'home_phone' => ['nullable', 'string', 'max:40'],
+            'home_phone' => ['nullable', 'string', 'max:40', function (string $attribute, mixed $value, \Closure $fail): void {
+                if ($value === null || trim((string) $value) === '') {
+                    return;
+                }
+
+                $digits = preg_replace('/\D/', '', (string) $value) ?? '';
+
+                if (strlen($digits) !== 10 && !(strlen($digits) === 12 && str_starts_with($digits, '30'))) {
+                    $fail('Enter a valid phone number.');
+                }
+            }],
             'device_id' => ['nullable', 'string', 'max:64'],
             'health' => ['required', 'array'],
             'health.conditions' => ['nullable', 'string', 'max:1000'],

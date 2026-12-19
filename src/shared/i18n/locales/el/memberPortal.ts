@@ -10,10 +10,11 @@ const memberPortal = {
   },
   errors: {
     invalidPhone: "Βάλε έγκυρο αριθμό τηλεφώνου",
+    invalidHomePhone: "Το σταθερό τηλέφωνο πρέπει να έχει 10 ψηφία, π.χ. 2109312578",
     dbUnavailable: "Η σύνδεση με τη βάση δεν είναι διαθέσιμη",
     lookupFailed: "Αποτυχία αναζήτησης μέλους",
     notFound: "Αυτό το κινητό δεν είναι εγγεγραμμένο.",
-    alreadyOnList: "Αυτό το τηλέφωνο είναι ήδη μέλος. Πάτα είσοδο.",
+    alreadyOnList: "Αυτό το νούμερο έχει ήδη χρησιμοποιηθεί. Πάτα είσοδο.",
     emailTaken: "Αυτό το email χρησιμοποιείται ήδη. Άφησέ το κενό ή βάλε άλλο.",
     nameRequired: "Συμπλήρωσε όνομα και επώνυμο",
     birthRequired: "Βάλε ημερομηνία γέννησης",
@@ -53,6 +54,7 @@ const memberPortal = {
     address: "Διεύθυνση",
     area: "Περιοχή",
     homePhone: "Τηλέφωνο οικίας",
+    homePhonePlaceholder: "2109312578",
     mobile: "Κινητό",
     healthTitle: "Πληροφορίες για την υγεία σας",
     healthLead:
@@ -108,6 +110,7 @@ const memberPortal = {
     },
     back: "Πίσω",
     next: "Συνέχεια",
+    checking: "Έλεγχος...",
     submit: "Συμφωνώ και κάνω εγγραφή",
     submitting: "Γίνεται εγγραφή...",
     signIn: "Έχω ήδη λογαριασμό",

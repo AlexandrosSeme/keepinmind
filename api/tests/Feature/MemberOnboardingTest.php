@@ -125,7 +125,34 @@ final class MemberOnboardingTest extends TestCase
         $this->postJson('/api/v1/portal/register', $this->portalSignup('6940007788'))->assertStatus(409)
             ->assertJsonPath('code', 'already_registered');
 
+        $this->postJson('/api/v1/portal/phone-check', ['phone' => '6940007788'])
+            ->assertOk()
+            ->assertJsonPath('data.registered', true);
+
         $this->assertSame(1, Member::query()->count());
+    }
+
+    #[Test]
+    public function registration_can_see_from_the_first_step_that_a_phone_is_already_used(): void
+    {
+        $this->postJson('/api/v1/portal/phone-check', ['phone' => '6900001111'])
+            ->assertOk()
+            ->assertJsonPath('data.registered', false);
+
+        $this->postJson('/api/v1/portal/register', $this->portalSignup('6900001111', [
+            'home_phone' => '2109312578',
+        ]))->assertCreated();
+
+        $this->assertSame('2109312578', Member::query()->first()?->home_phone);
+
+        $this->postJson('/api/v1/portal/phone-check', ['phone' => '6900001111'])
+            ->assertOk()
+            ->assertJsonPath('data.registered', true);
+
+        $this->postJson('/api/v1/portal/register', $this->portalSignup('6900002222', [
+            'home_phone' => '21093',
+        ]))->assertStatus(422)
+            ->assertJsonPath('errors.home_phone.0', 'Enter a valid phone number.');
     }
 
     /**

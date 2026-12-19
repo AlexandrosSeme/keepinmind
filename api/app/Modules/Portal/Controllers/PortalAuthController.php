@@ -106,6 +106,30 @@ class PortalAuthController extends Controller
         return response()->json(['data' => $this->loginPayload($result)], 201);
     }
 
+    /**
+     * Lets the registration form stop at the first step when the mobile
+     * number is already on the member list. Does not issue a token.
+     */
+    public function phoneCheck(PortalLoginRequest $request): JsonResponse
+    {
+        $phone = $request->string('phone')->toString();
+        $digits = preg_replace('/\D/', '', $phone) ?? '';
+
+        if (strlen($digits) < 10) {
+            return response()->json([
+                'message' => 'Enter a valid phone number.',
+                'code' => 'validation_error',
+                'errors' => ['phone' => ['Enter a valid phone number.']],
+            ], 422);
+        }
+
+        return response()->json([
+            'data' => [
+                'registered' => $this->members->phoneRegistered($phone),
+            ],
+        ]);
+    }
+
     public function login(PortalLoginRequest $request): JsonResponse
     {
         $result = $this->auth->login($request->string('phone')->toString());

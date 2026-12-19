@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { DateField, PhoneField } from "@/shared/ui";
 import { nationalPhone, NATIONAL_LENGTH } from "@/shared/lib/phone";
 import { useMemberSession } from "../session/useMemberSession";
-import { loadMemberSession, type WalkInHealth } from "../api";
+import { checkPortalPhoneRegistered, loadMemberSession, type WalkInHealth } from "../api";
 
 const SYMPTOMS = ["chest", "breathing", "dizzy"] as const;
 const YES_NO = ["chest", "breathing", "dizzy", "musculoskeletal", "medication", "exercise"] as const;
@@ -61,6 +61,7 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
   const [contact, setContact] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [checkingPhone, setCheckingPhone] = useState(false);
 
   useEffect(() => {
     document.querySelector(".mp-login")?.scrollTo({ top: 0 });
@@ -71,23 +72,43 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
     setError(null);
   };
 
+  const homePhoneReady =
+    homePhone.trim() === "" || nationalPhone(homePhone).length === NATIONAL_LENGTH;
+
   const detailsReady =
     firstName.trim() !== "" &&
     lastName.trim() !== "" &&
     /^\d{4}-\d{2}-\d{2}$/.test(birthDate) &&
-    nationalPhone(phone).length === NATIONAL_LENGTH;
+    nationalPhone(phone).length === NATIONAL_LENGTH &&
+    homePhoneReady;
 
   const showError = (message: string) => {
     setError(message);
-    window.requestAnimationFrame(() => {
-      document.querySelector(".mp-join-actions")?.scrollIntoView({ block: "center", behavior: "smooth" });
-    });
+    window.setTimeout(() => {
+      (document.querySelector(".mp-error") ?? document.querySelector(".mp-join-actions"))
+        ?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }, 0);
   };
 
-  const goNext = () => {
+  const goNext = async () => {
     setError(null);
     if (step === 0) {
-      if (!detailsReady) return;
+      if (!detailsReady || checkingPhone) return;
+      if (!homePhoneReady) {
+        showError(t("errors.invalidHomePhone"));
+        return;
+      }
+      setCheckingPhone(true);
+      const check = await checkPortalPhoneRegistered(phone);
+      setCheckingPhone(false);
+      if (check.error) {
+        showError(check.error);
+        return;
+      }
+      if (check.registered) {
+        showError(t("errors.alreadyOnList"));
+        return;
+      }
       setStep(1);
       return;
     }
@@ -137,7 +158,7 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
         // profession,
         address,
         area,
-        homePhone,
+        homePhone: nationalPhone(homePhone),
         health: payload,
         consents: { rules, declaration, contact },
       });
@@ -188,7 +209,7 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            goNext();
+            void goNext();
           }}
         >
           <h1 className="mp-join-title">{t("join.detailsTitle")}</h1>
@@ -247,12 +268,15 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
           </div>
           <div className="mp-field">
             <label htmlFor="join-home">{t("join.homePhone")}</label>
-            <input
+            <PhoneField
               id="join-home"
-              inputMode="tel"
-              autoComplete="tel"
+              variant="portal"
+              placeholder={t("join.homePhonePlaceholder")}
               value={homePhone}
-              onChange={(event) => setHomePhone(event.target.value)}
+              onChange={(value) => {
+                setHomePhone(value);
+                setError(null);
+              }}
             />
           </div>
           <div className="mp-field">
@@ -262,7 +286,10 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
               variant="portal"
               placeholder={t("login.phonePlaceholder")}
               value={phone}
-              onChange={setPhone}
+              onChange={(value) => {
+                setPhone(value);
+                setError(null);
+              }}
               required
             />
           </div>
@@ -289,8 +316,16 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
               required
             />
           </div>
-          <button type="submit" className="mp-btn mp-btn-primary" disabled={!detailsReady}>
-            {t("join.next")}
+          {error && <div className="mp-error" role="alert">{error}</div>}
+          <button type="submit" className="mp-btn mp-btn-primary" disabled={!detailsReady || checkingPhone}>
+            {checkingPhone ? (
+              <>
+                <span className="spinner-border spinner-border-sm" aria-hidden="true" />
+                {t("join.checking")}
+              </>
+            ) : (
+              t("join.next")
+            )}
           </button>
         </form>
       )}
@@ -399,7 +434,7 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
             <button type="button" className="mp-btn mp-btn-ghost" onClick={() => setStep(0)}>
               {t("join.back")}
             </button>
-            <button type="button" className="mp-btn mp-btn-primary" onClick={goNext}>
+            <button type="button" className="mp-btn mp-btn-primary" onClick={() => void goNext()}>
               {t("join.next")}
             </button>
           </div>
