@@ -143,6 +143,7 @@ function mapMember(raw: Row): Row {
     dateBirth: isoToGR(raw.birth_date) || undefined,
     territory: typeof raw.address === "string" ? raw.address : undefined,
     photo_url: typeof raw.photo_url === "string" ? raw.photo_url : undefined,
+    medicalDocumentPages: typeof raw.medical_document_pages === "number" ? raw.medical_document_pages : 0,
     card_lost: raw.card_status === "lost",
     notes: typeof raw.notes === "string" ? raw.notes : undefined,
     onboarding: mapOnboarding(raw.onboarding),

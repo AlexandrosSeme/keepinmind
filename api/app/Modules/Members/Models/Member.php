@@ -45,6 +45,7 @@ class Member extends Model
         'joined_at',
         'card_number',
         'photo_path',
+        'medical_document',
         'created_by',
     ];
 
@@ -53,6 +54,7 @@ class Member extends Model
         return [
             'birth_date' => 'date:Y-m-d',
             'onboarding' => 'array',
+            'medical_document' => 'array',
             'joined_at' => 'date:Y-m-d',
             'email_enabled' => 'boolean',
             'email_opted_out_at' => 'datetime',

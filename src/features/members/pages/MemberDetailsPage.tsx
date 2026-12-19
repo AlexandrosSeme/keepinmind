@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -120,7 +120,9 @@ const MemberDetailsPage: React.FC = () => {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [showPhotoModal, setShowPhotoModal] = useState(false);
+  const [detailTab, setDetailTab] = useState<"personal" | "medical">("personal");
   const seenMemberId = useRef<number | null>(null);
+  const tabStageRef = useRef<HTMLDivElement>(null);
   const attendance = useMemberAttendance(member?.id);
   const photoSrc = useMemberPhoto(member?.photo_url ? member.id : undefined);
   const capture = useCameraCapture(photoSrc);
@@ -228,6 +230,32 @@ const MemberDetailsPage: React.FC = () => {
     setSaving(false);
   };
 
+  // Keep the card on the taller tab so switching never changes its height.
+  useLayoutEffect(() => {
+    const stage = tabStageRef.current;
+    if (!stage) return;
+
+    const lockHeight = () => {
+      observer.disconnect();
+      stage.style.height = "auto";
+      let next = 0;
+      for (const panel of Array.from(stage.children) as HTMLElement[]) {
+        next = Math.max(next, panel.offsetHeight);
+      }
+      stage.style.height = `${next}px`;
+      for (const panel of Array.from(stage.children)) observer.observe(panel);
+    };
+
+    const observer = new ResizeObserver(lockHeight);
+    lockHeight();
+    window.addEventListener("resize", lockHeight);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", lockHeight);
+      stage.style.height = "";
+    };
+  }, [loading, member?.id, planId, packageStart, expiry, saveError, capture.cameraError]);
+
   if (loading) return <PageLoader />;
 
   const profileBase = member ? memberToInput(member) : null;
@@ -321,7 +349,7 @@ const MemberDetailsPage: React.FC = () => {
         }
       />
 
-      <div className="card border-0 shadow-sm km-member__sheet">
+      <div className={`card border-0 shadow-sm km-member__sheet${detailTab === "medical" ? " is-medical" : ""}`}>
         <div className="card-body">
           <MemberProfileCard
             member={member}
@@ -380,11 +408,42 @@ const MemberDetailsPage: React.FC = () => {
             }}
           />
 
-          {saveError && <div className="alert alert-danger py-2 mb-0 mt-2">{saveError}</div>}
+          {saveError && detailTab === "personal" && (
+            <div className="alert alert-danger py-2 mb-0 mt-2">{saveError}</div>
+          )}
           {capture.cameraError && (
             <div className="alert alert-warning py-2 mb-0 mt-2">{capture.cameraError}</div>
           )}
 
+          <div className="km-member__tabs" role="tablist" aria-label={t("details.title")}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={detailTab === "personal"}
+              className={`km-member__tab${detailTab === "personal" ? " is-active" : ""}`}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => setDetailTab("personal")}
+            >
+              {t("onboarding.tabPersonal")}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={detailTab === "medical"}
+              className={`km-member__tab${detailTab === "medical" ? " is-active" : ""}`}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => setDetailTab("medical")}
+            >
+              {t("onboarding.tabMedical")}
+            </button>
+          </div>
+
+          <div className="km-member__tab-stage" ref={tabStageRef}>
+          <div
+            className={`km-member__tab-panel${detailTab === "personal" ? " is-active" : ""}`}
+            aria-hidden={detailTab !== "personal"}
+            inert={detailTab !== "personal"}
+          >
           <div className="km-member__fields">
             <Field id="page-first-name" label={t("fields.firstName")} icon={<User size={14} />}>
               <input
@@ -473,6 +532,20 @@ const MemberDetailsPage: React.FC = () => {
               {saving ? "..." : t("access.save")}
             </button>
           </div>
+          </div>
+          <div
+            className={`km-member__tab-panel${detailTab === "medical" ? " is-active" : ""}`}
+            aria-hidden={detailTab !== "medical"}
+            inert={detailTab !== "medical"}
+          >
+            <MemberOnboardingCard
+              member={member}
+              onDocumentChange={(pages) =>
+                setMember((current) => (current ? { ...current, medicalDocumentPages: pages } : current))
+              }
+            />
+          </div>
+          </div>
           <input
             ref={capture.fileInputRef}
             type="file"
@@ -485,8 +558,6 @@ const MemberDetailsPage: React.FC = () => {
           />
         </div>
       </div>
-
-      <MemberOnboardingCard member={member} />
 
       <MemberLedger member={member} payments={payments} debts={debts} />
 

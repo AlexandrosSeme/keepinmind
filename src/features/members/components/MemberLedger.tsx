@@ -282,9 +282,9 @@ const MemberLedger: React.FC<MemberLedgerProps> = ({ member, payments, debts }) 
           <strong>{t("details.paymentCount", { count: charges.length })}</strong>
         </div>
         <div className="km-member__ledger-list">
-          {charges.length === 0 && refunds.length === 0 && (
+          {/* {charges.length === 0 && refunds.length === 0 && (
             <p className="km-member__ledger-empty">{t("details.noPayments")}</p>
-          )}
+          )} */}
           {charges.map((payment) => {
             const draft = paymentDrafts[payment.id] ?? {
               date: toDateInput(payment.date),

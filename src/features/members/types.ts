@@ -27,6 +27,8 @@ export interface Member {
   dateBirth?: string;
   territory?: string;
   photo_url?: string;
+  /** Compressed doctor-note pages stored for this member. */
+  medicalDocumentPages?: number;
   card_lost?: boolean;
   /** Portal walk-in still waiting for reception to check and approve. */
   awaitingApproval?: boolean;

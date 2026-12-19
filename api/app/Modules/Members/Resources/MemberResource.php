@@ -43,6 +43,7 @@ class MemberResource extends JsonResource
             'photo_url' => $this->photo_path !== null
                 ? url('/api/v1/members/'.$this->id.'/photo')
                 : null,
+            'medical_document_pages' => is_array($this->medical_document) ? count($this->medical_document) : 0,
             'current_membership' => $this->whenLoaded(
                 'currentMembership',
                 fn () => new MembershipResource($this->currentMembership),

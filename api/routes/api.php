@@ -15,6 +15,7 @@ use App\Modules\Identity\Controllers\RoleController;
 use App\Modules\Identity\Controllers\UserController;
 use App\Modules\Members\Controllers\MeasurementController;
 use App\Modules\Members\Controllers\MemberController;
+use App\Modules\Members\Controllers\MemberMedicalDocumentController;
 use App\Modules\Members\Controllers\MemberPhotoController;
 use App\Modules\Memberships\Controllers\MembershipController;
 use App\Modules\Memberships\Controllers\MembershipPlanController;
@@ -156,9 +157,15 @@ Route::prefix('v1')->name('api.')->group(function (): void {
         // Member photos (dashboard upload; authenticated streaming — never public)
         Route::middleware('permission:members.view')
             ->get('/members/{member}/photo', [MemberPhotoController::class, 'show'])->name('members.photo.show');
+        Route::middleware('permission:members.view')
+            ->get('/members/{member}/medical-document/{page}', [MemberMedicalDocumentController::class, 'show'])
+            ->whereNumber('page')
+            ->name('members.medical.show');
         Route::middleware('permission:members.update')->group(function (): void {
             Route::post('/members/{member}/photo', [MemberPhotoController::class, 'store'])->name('members.photo.store');
             Route::delete('/members/{member}/photo', [MemberPhotoController::class, 'destroy'])->name('members.photo.destroy');
+            Route::post('/members/{member}/medical-document', [MemberMedicalDocumentController::class, 'store'])->name('members.medical.store');
+            Route::delete('/members/{member}/medical-document', [MemberMedicalDocumentController::class, 'destroy'])->name('members.medical.destroy');
 
             // Body measurements (record from reception / bioanalysis)
             Route::post('/members/{member}/measurements', [MeasurementController::class, 'store'])->name('measurements.store');

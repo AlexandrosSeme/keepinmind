@@ -1,5 +1,13 @@
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { FileText, Paperclip, Trash2 } from "lucide-react";
+import { ImageModal } from "@/shared/ui";
 import type { Member } from "../types";
+import {
+  deleteMedicalDocument,
+  loadMedicalDocumentUrl,
+  uploadMedicalDocument,
+} from "../medicalDocumentApi";
 
 const HEALTH = ["chest", "breathing", "dizzy", "musculoskeletal", "medication", "exercise_allowed"] as const;
 const NOTES = ["conditions", "cause", "medication_note", "hospital", "other_note"] as const;
@@ -7,67 +15,203 @@ const CONSENTS = ["rules", "declaration", "contact"] as const;
 
 const flag = (value: unknown): boolean | null => (typeof value === "boolean" ? value : null);
 
-/** Health answers and consents captured when the member registered from the reception QR. */
-const MemberOnboardingCard: React.FC<{ member: Member }> = ({ member }) => {
+/** Health answers, consents, and the doctor certificate for this member. */
+const MemberOnboardingCard: React.FC<{
+  member: Member;
+  onDocumentChange: (pages: number) => void;
+}> = ({ member, onDocumentChange }) => {
   const { t } = useTranslation("members");
   const health = member.onboarding?.health;
   const consents = member.onboarding?.consents;
-  if (!health && !consents) return null;
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [pages, setPages] = useState(member.medicalDocumentPages ?? 0);
+  const [revision, setRevision] = useState(0);
+  const [previews, setPreviews] = useState<string[]>([]);
+  const [openPreview, setOpenPreview] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPages(member.medicalDocumentPages ?? 0);
+  }, [member.id, member.medicalDocumentPages]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const urls: string[] = [];
+    (async () => {
+      const next: string[] = [];
+      for (let page = 1; page <= pages; page += 1) {
+        const url = await loadMedicalDocumentUrl(member.id, page, revision);
+        if (url) {
+          urls.push(url);
+          next.push(url);
+        }
+      }
+      if (!cancelled) setPreviews(next);
+      else urls.forEach((url) => URL.revokeObjectURL(url));
+    })();
+    return () => {
+      cancelled = true;
+      urls.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [member.id, pages, revision]);
 
   const accepted = typeof consents?.accepted_at === "string" ? consents.accepted_at.slice(0, 10) : "";
 
+  const attach = async (file: File | undefined) => {
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const count = await uploadMedicalDocument(member.id, file);
+      setPages(count);
+      setRevision((current) => current + 1);
+      onDocumentChange(count);
+    } catch {
+      setError(t("onboarding.documentFailed"));
+    } finally {
+      setBusy(false);
+      if (inputRef.current) inputRef.current.value = "";
+    }
+  };
+
+  const remove = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await deleteMedicalDocument(member.id);
+      setPages(0);
+      setRevision((current) => current + 1);
+      onDocumentChange(0);
+    } catch {
+      setError(t("onboarding.documentFailed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const answer = (
+    key: (typeof HEALTH)[number] | (typeof CONSENTS)[number],
+    value: boolean,
+    yesMeans: "ok" | "alert",
+  ) => {
+    const tone = yesMeans === "ok" ? (value ? "ok" : "alert") : value ? "alert" : "calm";
+    return (
+      <div className={`km-member__answer is-${tone}`} key={key}>
+        <span>{t(`onboarding.${key}`)}</span>
+        <strong>{value ? t("onboarding.yes") : t("onboarding.no")}</strong>
+      </div>
+    );
+  };
+
   return (
-    <div className="card border-0 shadow-sm mt-3">
-      <div className="card-body">
-        <h2 className="h6 text-uppercase fw-bold mb-3">{t("onboarding.title")}</h2>
-        {health && (
+    <div className="km-member__medical">
+      <section className="km-member__medical-block">
+        <h2>{t("onboarding.health")}</h2>
+        {health ? (
           <>
-            <div className="text-uppercase text-muted small fw-bold mb-2">{t("onboarding.health")}</div>
-            <div className="row g-2 mb-3">
+            <div className="km-member__answers">
               {HEALTH.map((key) => {
                 const value = flag(health[key]);
-                if (value === null) return null;
-                return (
-                  <div className="col-6 col-md-4" key={key}>
-                    <div className="text-muted small">{t(`onboarding.${key}`)}</div>
-                    <div className="fw-semibold">{value ? t("onboarding.yes") : t("onboarding.no")}</div>
-                  </div>
-                );
-              })}
-              {NOTES.map((key) => {
-                const value = health[key];
-                if (typeof value !== "string" || value.trim() === "") return null;
-                return (
-                  <div className="col-12" key={key}>
-                    <div className="text-muted small">{t(`onboarding.${key}`)}</div>
-                    <div className="fw-semibold">{value}</div>
-                  </div>
-                );
+                return value === null ? null : answer(key, value, key === "exercise_allowed" ? "ok" : "alert");
               })}
             </div>
+            {NOTES.map((key) => {
+              const value = health[key];
+              if (typeof value !== "string" || value.trim() === "") return null;
+              return (
+                <p className="km-member__medical-note" key={key} title={value}>
+                  <span>{t(`onboarding.${key}`)}</span>
+                  {value}
+                </p>
+              );
+            })}
           </>
+        ) : (
+          <p className="km-member__medical-empty">{t("onboarding.noHealth")}</p>
         )}
-        {consents && (
-          <>
-            <div className="text-uppercase text-muted small fw-bold mb-2">
-              {t("onboarding.consents")}
-              {accepted ? ` · ${accepted}` : ""}
-            </div>
-            <div className="row g-2">
-              {CONSENTS.map((key) => {
-                const value = flag(consents[key]);
-                if (value === null) return null;
-                return (
-                  <div className="col-6 col-md-3" key={key}>
-                    <div className="text-muted small">{t(`onboarding.${key}`)}</div>
-                    <div className="fw-semibold">{value ? t("onboarding.yes") : t("onboarding.no")}</div>
-                  </div>
-                );
-              })}
-            </div>
-          </>
+      </section>
+
+      <section className="km-member__medical-block">
+        <h2>
+          {t("onboarding.consents")}
+          {accepted ? <em>{accepted}</em> : null}
+        </h2>
+        {consents ? (
+          <div className="km-member__answers">
+            {CONSENTS.map((key) => {
+              const value = flag(consents[key]);
+              return value === null ? null : answer(key, value, "ok");
+            })}
+          </div>
+        ) : (
+          <p className="km-member__medical-empty">{t("onboarding.noConsents")}</p>
         )}
-      </div>
+      </section>
+
+      <section className="km-member__medical-block km-member__medical-doc">
+        <div className="km-member__medical-doc-head">
+          <h2>
+            <FileText size={14} />
+            {t("onboarding.document")}
+          </h2>
+          <div className="km-member__medical-doc-actions">
+            <button
+              type="button"
+              className="btn btn-outline-secondary btn-sm"
+              disabled={busy}
+              onClick={() => inputRef.current?.click()}
+            >
+              <Paperclip size={13} className="me-1" />
+              {pages > 0 ? t("onboarding.replaceDocument") : t("onboarding.attachDocument")}
+            </button>
+            {pages > 0 && (
+              <button
+                type="button"
+                className="btn btn-outline-danger btn-sm"
+                disabled={busy}
+                aria-label={t("onboarding.removeDocument")}
+                onClick={() => void remove()}
+              >
+                <Trash2 size={13} />
+              </button>
+            )}
+          </div>
+        </div>
+        {error && <div className="alert alert-danger py-1 px-2 mb-0">{error}</div>}
+        {previews.length > 0 ? (
+          <div className="km-member__medical-pages">
+            {previews.map((src, index) => (
+              <button
+                key={src}
+                type="button"
+                className="km-member__medical-page"
+                onClick={() => setOpenPreview(index)}
+              >
+                <img src={src} alt={`${t("onboarding.document")} ${index + 1}`} />
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="km-member__medical-empty">{t("onboarding.noDocument")}</p>
+        )}
+        <input
+          ref={inputRef}
+          type="file"
+          accept="application/pdf,image/jpeg,image/png,image/webp"
+          className="d-none"
+          onChange={(event) => void attach(event.target.files?.[0])}
+        />
+      </section>
+
+      {openPreview != null && previews[openPreview] && (
+        <ImageModal
+          title={t("onboarding.document")}
+          src={previews[openPreview]}
+          alt={t("onboarding.document")}
+          onClose={() => setOpenPreview(null)}
+        />
+      )}
     </div>
   );
 };

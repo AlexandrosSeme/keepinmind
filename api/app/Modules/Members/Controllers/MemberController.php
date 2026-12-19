@@ -14,6 +14,7 @@ use App\Modules\Members\Requests\StoreMemberRequest;
 use App\Modules\Members\Requests\UpdateMemberRequest;
 use App\Modules\Members\Resources\MemberResource;
 use App\Modules\Members\Services\MemberImportService;
+use App\Modules\Members\Services\MemberMedicalDocumentService;
 use App\Modules\Members\Services\MemberService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,6 +25,7 @@ class MemberController extends Controller
     public function __construct(
         private readonly MemberService $members,
         private readonly MemberImportService $imports,
+        private readonly MemberMedicalDocumentService $documents,
         private readonly AuditTrail $audit,
     ) {}
 
@@ -93,6 +95,7 @@ class MemberController extends Controller
             'code' => $member->code,
         ]);
 
+        $this->documents->delete($member);
         $this->members->delete($member);
 
         return $this->noContent();
