@@ -41,14 +41,18 @@ final class SettingsRegistry
             'finance.invoice_due_days' => ['type' => self::TYPE_INT, 'default' => 14, 'group' => 'finance', 'label' => 'Invoice due days', 'validation' => ['required', 'integer', 'min:0', 'max:120']],
 
             'memberships.allow_overlap' => ['type' => self::TYPE_BOOL, 'default' => false, 'group' => 'memberships', 'label' => 'Allow overlapping memberships', 'validation' => ['boolean']],
-            'memberships.expiring_soon_days' => ['type' => self::TYPE_INT, 'default' => 7, 'group' => 'memberships', 'label' => 'Expiring-soon window (days)', 'validation' => ['required', 'integer', 'min:1', 'max:60']],
+            'memberships.expiring_soon_enabled' => ['type' => self::TYPE_BOOL, 'default' => true, 'group' => 'memberships', 'label' => 'Mark memberships as expiring soon', 'validation' => ['boolean']],
+            'memberships.expiring_soon_days' => ['type' => self::TYPE_INT, 'default' => 14, 'group' => 'memberships', 'label' => 'Expiring-soon window (days)', 'validation' => ['required', 'integer', 'min:1', 'max:60']],
 
+            'attendance.grace_period_enabled' => ['type' => self::TYPE_BOOL, 'default' => true, 'group' => 'attendance', 'label' => 'Allow entry after expiry', 'validation' => ['boolean']],
             'attendance.grace_period_days' => ['type' => self::TYPE_INT, 'default' => 3, 'group' => 'attendance', 'label' => 'Entry grace after expiry (days)', 'validation' => ['required', 'integer', 'min:0', 'max:30']],
+            'attendance.capacity_limit_enabled' => ['type' => self::TYPE_BOOL, 'default' => true, 'group' => 'attendance', 'label' => 'Limit people inside the gym', 'validation' => ['boolean']],
             'attendance.max_concurrent_visits' => ['type' => self::TYPE_INT, 'default' => 100, 'group' => 'attendance', 'label' => 'Max concurrent visits', 'validation' => ['required', 'integer', 'min:1', 'max:10000']],
 
             'portal.auth_methods' => ['type' => self::TYPE_STRING, 'default' => 'both', 'group' => 'portal', 'label' => 'Portal sign-in methods', 'validation' => ['required', 'string', 'in:phone,email,both']],
             'portal.phone_otp' => ['type' => self::TYPE_BOOL, 'default' => false, 'group' => 'portal', 'label' => 'Require an SMS code for phone sign-in', 'validation' => ['boolean']],
 
+            'classes.cancel_cutoff_enabled' => ['type' => self::TYPE_BOOL, 'default' => true, 'group' => 'classes', 'label' => 'Limit booking cancellation', 'validation' => ['boolean']],
             'classes.cancel_min_hours' => ['type' => self::TYPE_INT, 'default' => 2, 'group' => 'classes', 'label' => 'Booking cancel cutoff (hours)', 'validation' => ['required', 'integer', 'min:0', 'max:48']],
             'classes.require_membership' => ['type' => self::TYPE_BOOL, 'default' => true, 'group' => 'classes', 'label' => 'Require active membership to book', 'validation' => ['boolean']],
 

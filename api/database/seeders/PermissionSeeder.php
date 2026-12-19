@@ -90,6 +90,7 @@ class PermissionSeeder extends Seeder
             'classes.view', 'classes.manage', 'classes.bookings',
             'staff.view', 'staff.manage',
             'reports.view',
+            'settings.manage',
             'users.view', 'users.manage',
             'notifications.view', 'notifications.send',
             'announcements.view', 'announcements.manage',

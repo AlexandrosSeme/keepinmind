@@ -8,6 +8,7 @@ use App\Core\Shared\Http\QueryParameters;
 use App\Modules\Members\Models\Enums\MemberStatus;
 use App\Modules\Members\Models\Member;
 use App\Modules\Members\Repositories\Contracts\MemberRepositoryContract;
+use App\Modules\Memberships\Support\ExpiringSoon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -36,8 +37,13 @@ class MemberRepository implements MemberRepositoryContract
                         $membership->whereNotIn('status', ['cancelled', 'expired'])
                             ->whereDate('ends_at', '>=', now()->toDateString());
                     } elseif ($params->filters['membership'] === 'expiring') {
-                        $membership->whereNotIn('status', ['cancelled'])
-                            ->whereBetween('ends_at', [now()->toDateString(), now()->addDays(7)->toDateString()]);
+                        $days = ExpiringSoon::days();
+                        if ($days < 1) {
+                            $membership->whereRaw('1 = 0');
+                        } else {
+                            $membership->whereNotIn('status', ['cancelled'])
+                                ->whereBetween('ends_at', [now()->toDateString(), now()->addDays($days)->toDateString()]);
+                        }
                     } elseif ($params->filters['membership'] === 'none') {
                         $membership->where('status', 'cancelled');
                     }

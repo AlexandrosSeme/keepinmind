@@ -218,6 +218,10 @@ const memberPortal = {
     memberId: "Member ID",
     recentVisits: "Τελευταίες προσελεύσεις",
     noVisits: "Καμία καταγραφή ακόμα",
+    gym: "Γυμναστήριο",
+    gymPhone: "Τηλέφωνο γυμναστηρίου",
+    gymEmail: "Email γυμναστηρίου",
+    gymAddress: "Διεύθυνση",
     logout: "Αποσύνδεση",
   },
 } as const;

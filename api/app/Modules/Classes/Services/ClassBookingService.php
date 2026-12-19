@@ -87,7 +87,9 @@ class ClassBookingService
             throw DomainRuleViolationException::because('This booking cannot be cancelled.');
         }
 
-        $cutoffHours = $this->settings->getInt('classes.cancel_min_hours');
+        $cutoffHours = $this->settings->getBool('classes.cancel_cutoff_enabled')
+            ? $this->settings->getInt('classes.cancel_min_hours')
+            : 0;
         $deadline = CarbonImmutable::parse($booking->session->starts_at->toDateTimeString())->subHours($cutoffHours);
 
         if (CarbonImmutable::now()->gte($deadline)) {

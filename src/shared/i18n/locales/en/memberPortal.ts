@@ -220,6 +220,10 @@ const memberPortal: LocaleShape<typeof el> = {
     memberId: "Member ID",
     recentVisits: "Recent visits",
     noVisits: "No visits yet",
+    gym: "Gym",
+    gymPhone: "Gym phone",
+    gymEmail: "Gym email",
+    gymAddress: "Address",
     logout: "Sign out",
   },
 };

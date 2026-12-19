@@ -1,0 +1,88 @@
+.km-settings-card .card-header {
+  background: transparent;
+}
+
+.km-settings-toggle-block {
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--km-border, #eeeae3);
+}
+
+.km-settings-toggle-block:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.km-settings-toggle {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.km-settings-toggle-copy {
+  min-width: 0;
+}
+
+.km-settings-toggle-control {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex: 0 0 auto;
+  padding-top: 0.1rem;
+}
+
+.km-settings-status {
+  display: inline-flex;
+  align-items: center;
+  min-width: 5.4rem;
+  justify-content: center;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.km-settings-status.is-on {
+  background: var(--km-success-soft, rgba(31, 157, 99, 0.12));
+  color: var(--km-success, #1f9d63);
+}
+
+.km-settings-status.is-off {
+  background: var(--km-canvas, #e8e5df);
+  color: var(--km-text-muted, #8a8680);
+}
+
+.km-settings-toggle-extra {
+  margin-top: 0.75rem;
+}
+
+.km-settings-toggle .form-check {
+  padding-left: 2.5em;
+  min-height: 1.4rem;
+}
+
+.km-settings-toggle .form-check-input {
+  width: 2.4em;
+  height: 1.25em;
+  margin-top: 0.1rem;
+  margin-left: -2.5em;
+  cursor: pointer;
+}
+
+.km-settings-toggle .form-check-input:checked {
+  background-color: var(--km-brand, #f5c400);
+  border-color: var(--km-brand, #f5c400);
+}
+
+@media (max-width: 575.98px) {
+  .km-settings-toggle {
+    flex-wrap: wrap;
+  }
+
+  .km-settings-toggle-control {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}

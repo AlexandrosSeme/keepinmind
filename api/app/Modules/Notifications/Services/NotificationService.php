@@ -140,6 +140,10 @@ class NotificationService
 
     public function sendPaymentReceiptEmail(Payment $payment): void
     {
+        if (! $this->settings->getBool('notifications.payment_receipt')) {
+            return;
+        }
+
         $member = $payment->member;
         $member?->loadMissing('user');
 
@@ -176,12 +180,16 @@ class NotificationService
 
     public function sendMembershipExpiryEmail(Membership $membership): void
     {
-        if (! $this->memberWantsEmail($member)) {
+        if (! $this->settings->getBool('notifications.membership_expiring')) {
             return;
         }
 
         $member = $membership->member;
         $member?->loadMissing('user');
+
+        if (! $this->memberWantsEmail($member)) {
+            return;
+        }
 
         if ($member?->email === null) {
             return;
@@ -218,6 +226,10 @@ class NotificationService
 
     public function sendMembershipExpirySms(Membership $membership): void
     {
+        if (! $this->settings->getBool('notifications.membership_expiring')) {
+            return;
+        }
+
         if (! $this->settings->getBool('notifications.sms_enabled')) {
             return;
         }

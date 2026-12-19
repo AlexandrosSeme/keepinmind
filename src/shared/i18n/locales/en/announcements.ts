@@ -69,7 +69,7 @@ const announcements: LocaleShape<typeof el> = {
   groups: {
     all: "All members",
     active: "Active",
-    expiring: "Expiring in 14 days",
+    expiring: "Expiring soon",
     expired: "Expired",
     pending: "Awaiting approval",
     subscription: "Subscription",

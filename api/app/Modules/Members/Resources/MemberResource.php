@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Members\Resources;
 
 use App\Modules\Memberships\Resources\MembershipResource;
+use App\Modules\Memberships\Support\ExpiringSoon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -84,8 +85,8 @@ class MemberResource extends JsonResource
     }
 
     /**
-     * Subscription status derived from the current membership end date:
-     * active (> 14 days left), expiring_soon (0–14 days), expired.
+     * Subscription status derived from the current membership end date
+     * and the gym's expiring-soon window.
      */
     private function subscriptionStatus(): ?string
     {
@@ -99,8 +100,8 @@ class MemberResource extends JsonResource
             return 'expired';
         }
 
-        return (int) today()->diffInDays($membership->ends_at, false) <= 14
-            ? 'expiring_soon'
-            : 'active';
+        $daysLeft = (int) today()->diffInDays($membership->ends_at, false);
+
+        return ExpiringSoon::matches($daysLeft) ? 'expiring_soon' : 'active';
     }
 }

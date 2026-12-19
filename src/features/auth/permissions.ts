@@ -13,7 +13,7 @@ export type Permission =
   | "finance"
   /** Create, edit and price subscription packages. */
   | "packages.manage"
-  /** Gym info, automatic notifications, appearance. */
+  /** Gym info, memberships, entry, portal, classes, notifications, finance defaults. */
   | "settings.business"
   /** Messaging providers, credentials, send rate (developer settings). */
   | "settings.dev"
@@ -25,7 +25,7 @@ const ROLE_PERMISSIONS: Record<StaffRole, readonly Permission[]> = {
   owner: ["packages.manage", "settings.business", "staff.manage"],
   trainer: [],
   // Same pages as the owner, plus the finance section.
-  accountant: ["finance", "packages.manage", "settings.business", "staff.manage"],
+  accountant: ["finance", "packages.manage", "staff.manage"],
 };
 
 /** Roles a user may create, edit, delete or assign. Owners cannot touch admins. */

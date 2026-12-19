@@ -142,7 +142,7 @@ const dashboard: LocaleShape<typeof el> = {
       rejectedHint: "expired or cancelled cards",
       activeMembers: "Active members",
       activeMembersHint: "with a current plan",
-      expiringSoon: "Expiring in 14 days",
+      expiringSoon: "Expiring soon",
       expiringSoonHint: "need a renewal",
     },
     schedule: {

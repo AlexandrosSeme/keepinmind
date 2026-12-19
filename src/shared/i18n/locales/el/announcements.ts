@@ -66,7 +66,7 @@ const announcements = {
   groups: {
     all: "Όλα τα μέλη",
     active: "Ενεργά",
-    expiring: "Λήγουν σε 14 ημέρες",
+    expiring: "Λήγουν σύντομα",
     expired: "Ληγμένα",
     pending: "Εκκρεμεί έγκριση",
     subscription: "Συνδρομή",

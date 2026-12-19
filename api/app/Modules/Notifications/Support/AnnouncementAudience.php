@@ -139,7 +139,9 @@ final class AnnouncementAudience
             return 'expired';
         }
 
-        return (int) today()->diffInDays($membership->ends_at, false) <= 14
+        $daysLeft = (int) today()->diffInDays($membership->ends_at, false);
+
+        return \App\Modules\Memberships\Support\ExpiringSoon::matches($daysLeft)
             ? 'expiring_soon'
             : 'active';
     }

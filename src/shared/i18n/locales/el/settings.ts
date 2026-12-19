@@ -1,61 +1,73 @@
 const settings = {
   page: {
     title: "Ρυθμίσεις",
-    fromEmailRequired:
-      'Παρακαλώ εισάγετε ένα email address στο πεδίο "Αποστολέας Email". Το email πρέπει να είναι verified στο Maileroo account σας.',
-    saved: "Οι ρυθμίσεις αποθηκεύτηκαν επιτυχώς!",
+    subtitle: "Κάθε κανόνας ανοίγει ή κλείνει από τον διαχειριστή. Τίποτα δεν είναι υποχρεωτικό.",
+    saved: "Οι ρυθμίσεις αποθηκεύτηκαν.",
+    loadError: "Οι ρυθμίσεις δεν φορτώθηκαν.",
+    saveError: "Οι ρυθμίσεις δεν αποθηκεύτηκαν.",
+    unauthorized: "Δεν έχεις δικαίωμα να δεις ή να αλλάξεις τις ρυθμίσεις.",
+  },
+  status: {
+    enabled: "Ενεργό",
+    disabled: "Ανενεργό",
   },
   gymInfo: {
-    title: "Στοιχεία Γυμναστηρίου",
+    title: "Στοιχεία γυμναστηρίου",
+    hint: "Προαιρετικά. Αν συμπληρωθούν, εμφανίζονται στην πύλη μελών.",
     name: "Όνομα",
+    address: "Διεύθυνση",
     phone: "Τηλέφωνο",
+    email: "Email",
   },
-  sms: {
-    usernameHint: "Το email που χρησιμοποιείτε για login στο SMSme.gr",
-    passwordPlaceholder: "Εισάγετε τον κωδικό πρόσβασης",
-    createAccount: "Δημιουργήστε λογαριασμό στο SMSme.gr",
-    senderIdHint:
-      "Το όνομα που θα εμφανίζεται ως αποστολέας (μέχρι 11 χαρακτήρες, αλφαριθμητικό)",
-    senderIdWarning:
-      '<strong>Σημαντικό:</strong> Τα alphanumeric sender IDs (όπως "ColosseumGym") πρέπει να είναι <strong>approved</strong> από το SMSme.gr support. Εάν λαμβάνετε 500 error, πιθανότατα το sender ID δεν είναι approved. Επικοινωνήστε με το SMSme.gr support για να γίνει approve το sender ID σας ή χρησιμοποιήστε numeric sender (π.χ. "1234567890").',
+  memberships: {
+    title: "Συνδρομές",
+    hint: "Άνοιξε μόνο ό,τι θέλεις να ισχύει.",
+    expiringSoon: "Επισήμανση συνδρομών που λήγουν σύντομα",
+    expiringSoonHint: "Όταν είναι ανοιχτό, τα μέλη μέσα στο διάστημα φαίνονται ως «λήγει σύντομα».",
+    expiringSoonDays: "Ημέρες πριν τη λήξη",
+    allowOverlap: "Επικαλυπτόμενες συνδρομές",
+    allowOverlapHint: "Όταν είναι κλειστό, η νέα αγορά ξεκινά την επόμενη ημέρα μετά τη λήξη.",
   },
-  email: {
-    apiKeyPlaceholder: "Εισάγετε το API Key από το Maileroo",
-    freeTier: "Δωρεάν: 3.000 emails/μήνα - Maileroo",
-    fromEmail: "Αποστολέας Email",
-    important:
-      "<strong>Σημαντικό:</strong> Το Maileroo απαιτεί verified domain. Το Gmail δεν λειτουργεί σε sandbox mode.",
-    solution:
-      "<strong>Λύση:</strong> Πρέπει να κάνετε verify το domain σας (π.χ. fightingrooster.gr) στο <link>Maileroo Dashboard → Domains</link> προσθέτοντας DNS records (SPF, DKIM, DMARC).",
-    steps:
-      "<strong>Βήματα:</strong> 1) Προσθέστε domain στο Maileroo, 2) Προσθέστε DNS records, 3) Verify, 4) Χρησιμοποιήστε email@yourdomain.com",
-    fromName: "Όνομα Αποστολέα",
+  attendance: {
+    title: "Είσοδος",
+    hint: "Προαιρετικοί έλεγχοι στην πόρτα και στη ρεσεψιόν.",
+    gracePeriod: "Είσοδος μετά τη λήξη",
+    gracePeriodHint: "Όταν είναι ανοιχτό, το μέλος μπορεί να μπει για λίγες ημέρες μετά τη λήξη.",
+    gracePeriodDays: "Ημέρες χάριτος",
+    capacityLimit: "Όριο ατόμων μέσα στο γυμναστήριο",
+    capacityLimitHint: "Όταν είναι ανοιχτό, η είσοδος σταματά μόλις συμπληρωθεί ο αριθμός.",
+    maxConcurrentVisits: "Μέγιστα άτομα",
   },
-  sendRate: {
-    title: "Ρυθμός Αποστολής",
-    hints: {
-      verySlow: "Πολύ αργή αποστολή (1 email/SMS ανά batch)",
-      slow: "Αργή αποστολή (2-5 emails/SMS ανά batch)",
-      medium: "Μέτρια αποστολή (5-10 emails/SMS ανά batch) - Προτεινόμενη",
-      fast: "Γρήγορη αποστολή (10-20 emails/SMS ανά batch)",
-      veryFast: "Πολύ γρήγορη αποστολή (20-50 emails/SMS ανά batch)",
-    },
-    note: "<strong>Σημείωση:</strong> Χρησιμοποιείται για να ελέγξετε τον ρυθμό αποστολής και να αποφύγετε rate limits από τα APIs.",
+  portal: {
+    title: "Πύλη μελών",
+    hint: "Διάλεξε ποιους τρόπους σύνδεσης θα έχουν τα μέλη. Τουλάχιστον ένας μένει ανοιχτός.",
+    authPhone: "Σύνδεση με κινητό",
+    authPhoneHint: "Το μέλος μπαίνει με το κινητό που είναι στη λίστα.",
+    authEmail: "Σύνδεση με email",
+    authEmailHint: "Το μέλος μπαίνει με email και κωδικό.",
+    phoneOtp: "Κωδικός SMS στην είσοδο με κινητό",
+    phoneOtpHint: "Ισχύει μόνο αν έχει ρυθμιστεί αποστολή SMS.",
   },
-  autoNotifications: {
-    title: "Αυτόματες Ειδοποιήσεις",
-    sevenDays: "7 ημέρες πριν τη λήξη",
-    threeDays: "3 ημέρες πριν τη λήξη",
-    expiryDay: "Ημέρα λήξης",
-    threeDaysAfter: "3 ημέρες μετά τη λήξη",
-    sendTime: "Ώρα Αποστολής",
+  classes: {
+    title: "Μαθήματα",
+    hint: "Προαιρετικοί κανόνες για κρατήσεις.",
+    requireMembership: "Απαίτηση ενεργής συνδρομής για κράτηση",
+    requireMembershipHint: "Όταν είναι κλειστό, μπορεί να κλείσει θέση και μέλος χωρίς ενεργό πακέτο.",
+    cancelCutoff: "Προθεσμία ακύρωσης κράτησης",
+    cancelCutoffHint: "Όταν είναι ανοιχτό, η ακύρωση σταματά λίγες ώρες πριν το μάθημα.",
+    cancelMinHours: "Ώρες πριν το μάθημα",
   },
-  appearance: {
-    title: "Εμφάνιση",
-    theme: "Θέμα",
-    light: "Ανοιχτό",
-    dark: "Σκούρο",
-    currency: "Νόμισμα",
+  notifications: {
+    title: "Ειδοποιήσεις",
+    hint: "Άνοιξε μόνο τα μηνύματα που θέλεις να φεύγουν. Οι ανακοινώσεις μένουν μόνο στην πύλη.",
+    membershipExpiring: "Υπενθύμιση λήξης συνδρομής",
+    membershipExpiringHint: "Ενημερώνει τα μέλη που λήγουν σύντομα.",
+    paymentReceipt: "Απόδειξη μετά από πληρωμή",
+    paymentReceiptHint: "Στέλνει email απόδειξης όταν καταχωρείται πληρωμή ή επιστροφή.",
+    emailEnabled: "Αποστολή email",
+    emailEnabledHint: "Κεντρικός διακόπτης για email καλωσορίσματος, λήξης και αποδείξεων.",
+    smsEnabled: "Αποστολή SMS",
+    smsEnabledHint: "Κεντρικός διακόπτης για SMS. Χρειάζεται ρυθμισμένος πάροχος στον server.",
   },
 } as const;
 

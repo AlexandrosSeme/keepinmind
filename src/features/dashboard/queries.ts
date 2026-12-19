@@ -6,6 +6,7 @@ import { getEntranceLogsBetween, subscribeEntrances } from "@/features/attendanc
 import type { EntranceLog } from "@/features/attendance";
 import { fetchBookings } from "@/features/bookings";
 import { useMembers } from "@/features/members";
+import { useExpiringSoonDays } from "@/shared/lib/expiringSoon";
 import { addDays, startOfDay } from "./lib/analytics";
 import type { UpcomingExpiry } from "./types";
 
@@ -54,21 +55,24 @@ function mergeLiveScans(server: EntranceLog[], cached: EntranceLog[] | undefined
   return merged;
 }
 
-/** Members whose subscription ends within `days` days (today included), soonest first. */
-export function useUpcomingExpiries(days = 14) {
+/** Members whose subscription ends within the gym's expiring-soon window, soonest first. */
+export function useUpcomingExpiries(days?: number) {
+  const configuredDays = useExpiringSoonDays();
+  const windowDays = days ?? configuredDays;
   const { members, ...rest } = useMembers();
   const upcomingExpiries = useMemo<UpcomingExpiry[]>(() => {
+    if (windowDays < 1) return [];
     const today = startOfDay(new Date());
     return members
       .flatMap((m) => {
         const expiry = parseGRDate(m.expiry);
         if (!expiry || m.card_lost) return [];
         const left = Math.round((startOfDay(expiry).getTime() - today.getTime()) / 86400000);
-        if (left < 0 || left > days) return [];
+        if (left < 0 || left > windowDays) return [];
         return [{ id: m.id, name: m.name, phone: m.phone, expiry: m.expiry, days: left, package: m.package }];
       })
       .sort((a, b) => a.days - b.days);
-  }, [members, days]);
+  }, [members, windowDays]);
   return { upcomingExpiries, ...rest };
 }
 

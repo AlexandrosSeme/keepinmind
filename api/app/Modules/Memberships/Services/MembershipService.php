@@ -217,7 +217,11 @@ class MembershipService
      */
     public function expiringSoon(): Collection
     {
-        $days = $this->settings->getInt('memberships.expiring_soon_days');
+        $days = \App\Modules\Memberships\Support\ExpiringSoon::days();
+
+        if ($days < 1) {
+            return collect();
+        }
 
         return $this->memberships->expiringBetween(
             CarbonImmutable::today()->toDateString(),

@@ -38,7 +38,8 @@ class DashboardStatsQuery
     public function get(): array
     {
         $today = CarbonImmutable::today();
-        $expiringWindow = CarbonImmutable::today()->addDays($this->settings->getInt('memberships.expiring_soon_days'));
+        $expiringDays = \App\Modules\Memberships\Support\ExpiringSoon::days();
+        $expiringWindow = CarbonImmutable::today()->addDays(max(0, $expiringDays));
 
         return [
             'members' => [
@@ -47,7 +48,7 @@ class DashboardStatsQuery
                 'inactive' => $this->countMembersByStatus('inactive'),
                 'blacklisted' => $this->countMembersByStatus('blacklisted'),
                 'with_active_membership' => $this->countMembersWithActiveMembership(),
-                'expiring_soon' => $this->countExpiringMemberships($today->toDateString(), $expiringWindow->toDateString()),
+                'expiring_soon' => $expiringDays < 1 ? 0 : $this->countExpiringMemberships($today->toDateString(), $expiringWindow->toDateString()),
                 'with_debts' => $this->invoices->debtSummary()['members'],
                 'new_this_month' => $this->countNewMembersThisMonth(),
             ],
@@ -61,7 +62,7 @@ class DashboardStatsQuery
                 'visits_today' => $this->visitsToday(),
                 'currently_inside' => $this->visits->countOpenVisits(),
             ],
-            'expiring_memberships' => $this->serializeExpiring($today->toDateString(), $expiringWindow->toDateString()),
+            'expiring_memberships' => $expiringDays < 1 ? [] : $this->serializeExpiring($today->toDateString(), $expiringWindow->toDateString()),
             'debts' => [
                 'summary' => $this->invoices->debtSummary(),
                 'invoices' => $this->serializeDebts(8),

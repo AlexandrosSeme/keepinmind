@@ -1,29 +1,34 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import SettingsCard from "./SettingsCard";
-
-export interface GymInfo {
-  name: string;
-  phone: string;
-  email: string;
-}
+import { asString } from "../api";
+import type { SettingsDraft } from "../types";
 
 interface GymInfoSectionProps {
-  value: GymInfo;
-  onChange: (value: GymInfo) => void;
+  value: SettingsDraft;
+  onChange: (patch: SettingsDraft) => void;
 }
 
 const GymInfoSection: React.FC<GymInfoSectionProps> = ({ value, onChange }) => {
   const { t } = useTranslation("settings");
   return (
-    <SettingsCard title={t("gymInfo.title")}>
+    <SettingsCard title={t("gymInfo.title")} hint={t("gymInfo.hint")}>
       <div className="mb-3">
         <label className="form-label fw-semibold">{t("gymInfo.name")}</label>
         <input
           type="text"
           className="form-control"
-          value={value.name}
-          onChange={(e) => onChange({ ...value, name: e.target.value })}
+          value={asString(value, "gym.name")}
+          onChange={(e) => onChange({ "gym.name": e.target.value })}
+        />
+      </div>
+      <div className="mb-3">
+        <label className="form-label fw-semibold">{t("gymInfo.address")}</label>
+        <input
+          type="text"
+          className="form-control"
+          value={asString(value, "gym.address")}
+          onChange={(e) => onChange({ "gym.address": e.target.value })}
         />
       </div>
       <div className="mb-3">
@@ -31,17 +36,17 @@ const GymInfoSection: React.FC<GymInfoSectionProps> = ({ value, onChange }) => {
         <input
           type="text"
           className="form-control"
-          value={value.phone}
-          onChange={(e) => onChange({ ...value, phone: e.target.value })}
+          value={asString(value, "gym.phone")}
+          onChange={(e) => onChange({ "gym.phone": e.target.value })}
         />
       </div>
       <div className="mb-0">
-        <label className="form-label fw-semibold">Email</label>
+        <label className="form-label fw-semibold">{t("gymInfo.email")}</label>
         <input
           type="email"
           className="form-control"
-          value={value.email}
-          onChange={(e) => onChange({ ...value, email: e.target.value })}
+          value={asString(value, "gym.email")}
+          onChange={(e) => onChange({ "gym.email": e.target.value })}
         />
       </div>
     </SettingsCard>

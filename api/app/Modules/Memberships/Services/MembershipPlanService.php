@@ -7,6 +7,7 @@ namespace App\Modules\Memberships\Services;
 use App\Core\Domain\Exceptions\DomainRuleViolationException;
 use App\Modules\Memberships\Models\MembershipPlan;
 use App\Modules\Memberships\Repositories\Contracts\MembershipPlanRepositoryContract;
+use App\Modules\Settings\Services\SettingsService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -14,6 +15,7 @@ class MembershipPlanService
 {
     public function __construct(
         private readonly MembershipPlanRepositoryContract $plans,
+        private readonly SettingsService $settings,
     ) {}
 
     /**
@@ -31,6 +33,7 @@ class MembershipPlanService
     {
         return $this->plans->create([
             ...$data,
+            'vat_rate' => $data['vat_rate'] ?? $this->settings->getFloat('finance.vat_rate'),
             'slug' => $this->uniqueSlug((string) $data['name']),
         ]);
     }

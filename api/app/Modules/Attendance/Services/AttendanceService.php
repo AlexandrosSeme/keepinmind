@@ -128,7 +128,9 @@ class AttendanceService
             throw DomainRuleViolationException::because($message);
         }
 
-        $graceDays = $this->settings->getInt('attendance.grace_period_days');
+        $graceDays = $this->settings->getBool('attendance.grace_period_enabled')
+            ? $this->settings->getInt('attendance.grace_period_days')
+            : 0;
         $membership = $this->memberships->liveForMember($member->id, $graceDays);
 
         if ($membership === null || ! MembershipRules::admitsOnDate($membership->status, $membership->ends_at, today(), $graceDays)) {
@@ -145,7 +147,10 @@ class AttendanceService
             throw DomainRuleViolationException::because($message);
         }
 
-        if ($this->visits->countOpenVisits() >= $this->settings->getInt('attendance.max_concurrent_visits')) {
+        if (
+            $this->settings->getBool('attendance.capacity_limit_enabled')
+            && $this->visits->countOpenVisits() >= $this->settings->getInt('attendance.max_concurrent_visits')
+        ) {
             $message = 'The gym is at maximum capacity right now.';
             $this->recordEntrance($member, $membership, EntranceValidationStatus::Invalid, $message, $method);
 
@@ -153,7 +158,7 @@ class AttendanceService
         }
 
         $daysLeft = (int) today()->diffInDays($membership->ends_at, false);
-        $validationStatus = $daysLeft <= 14
+        $validationStatus = \App\Modules\Memberships\Support\ExpiringSoon::matches($daysLeft)
             ? EntranceValidationStatus::ExpiringSoon
             : EntranceValidationStatus::Valid;
         $validationMessage = $validationStatus === EntranceValidationStatus::ExpiringSoon
@@ -212,7 +217,9 @@ class AttendanceService
             return 'expired';
         }
 
-        return (int) today()->diffInDays($membership->ends_at, false) <= 14
+        $daysLeft = (int) today()->diffInDays($membership->ends_at, false);
+
+        return \App\Modules\Memberships\Support\ExpiringSoon::matches($daysLeft)
             ? 'expiring_soon'
             : 'active';
     }

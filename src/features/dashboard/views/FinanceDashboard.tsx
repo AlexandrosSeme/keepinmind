@@ -54,7 +54,7 @@ const FinanceDashboard: React.FC = () => {
   const { packages } = usePackages();
   const { payments } = usePayments();
   const { debts } = useDebts();
-  const { upcomingExpiries } = useUpcomingExpiries(14);
+  const { upcomingExpiries } = useUpcomingExpiries();
 
   const mtd = useMemo(() => monthToDate(payments), [payments]);
   const months = useMemo(() => revenueByMonth(payments, 12), [payments]);

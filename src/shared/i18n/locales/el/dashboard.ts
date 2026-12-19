@@ -139,7 +139,7 @@ const dashboard = {
       rejectedHint: "ληγμένες ή ακυρωμένες κάρτες",
       activeMembers: "Ενεργά μέλη",
       activeMembersHint: "με συνδρομή σε ισχύ",
-      expiringSoon: "Λήγουν σε 14 ημέρες",
+      expiringSoon: "Λήγουν σύντομα",
       expiringSoonHint: "χρειάζονται ανανέωση",
     },
     schedule: {

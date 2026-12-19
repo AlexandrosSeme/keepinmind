@@ -21,6 +21,7 @@ use App\Modules\Portal\Resources\PortalMemberResource;
 use App\Modules\Portal\Services\PortalAuthService;
 use App\Modules\Portal\Services\PortalOtpService;
 use App\Modules\Portal\Services\PortalService;
+use App\Modules\Settings\Services\SettingsService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -32,6 +33,7 @@ class PortalAuthController extends Controller
         private readonly PortalService $portal,
         private readonly PortalOtpService $otp,
         private readonly MemberService $members,
+        private readonly SettingsService $settings,
     ) {}
 
     /**
@@ -269,6 +271,13 @@ class PortalAuthController extends Controller
                 'auth_methods' => $methods === [] ? ['phone'] : $methods,
                 'phone_otp' => $this->otp->otpRequired(),
                 'sms_available' => $this->otp->smsConfigured(),
+                'expiring_soon_days' => \App\Modules\Memberships\Support\ExpiringSoon::days(),
+                'gym' => [
+                    'name' => (string) $this->settings->get('gym.name'),
+                    'address' => (string) $this->settings->get('gym.address'),
+                    'phone' => (string) $this->settings->get('gym.phone'),
+                    'email' => (string) $this->settings->get('gym.email'),
+                ],
             ],
         ]);
     }

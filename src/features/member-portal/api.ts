@@ -86,6 +86,7 @@ interface PortalMemberPayload {
   phone?: string;
   email?: string;
   card_status?: string;
+  subscription_status?: string | null;
   awaiting_approval?: boolean;
   membership?: PortalMembership | null;
 }
@@ -96,15 +97,26 @@ function isoToGR(value: unknown): string {
   return match ? `${match[3]}/${match[2]}/${match[1]}` : "";
 }
 
-function membershipStatus(endsAt: string): MemberStatus {
+function membershipStatus(endsAt: string, windowDays = 14): MemberStatus {
   if (!endsAt) return "expired";
   const end = new Date(`${endsAt}T00:00:00`);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const days = Math.round((end.getTime() - today.getTime()) / 86_400_000);
   if (days < 0) return "expired";
-  if (days <= 14) return "expiring_soon";
+  if (windowDays > 0 && days <= windowDays) return "expiring_soon";
   return "active";
+}
+
+function portalStatus(raw: PortalMemberPayload): MemberStatus {
+  if (
+    raw.subscription_status === "active" ||
+    raw.subscription_status === "expiring_soon" ||
+    raw.subscription_status === "expired"
+  ) {
+    return raw.subscription_status;
+  }
+  return membershipStatus(raw.membership?.ends_at ?? "");
 }
 
 function readPortalAuth(payload: {
@@ -128,7 +140,7 @@ function portalMemberToMember(raw: PortalMemberPayload, fallbackPhone = ""): Mem
     last_name: raw.last_name,
     phone: raw.phone || fallbackPhone,
     email: raw.email,
-    status: membershipStatus(endsAt),
+    status: portalStatus(raw),
     expiry: isoToGR(endsAt),
     package: raw.membership?.plan ?? "",
     card_lost: raw.card_status === "lost",
@@ -215,6 +227,31 @@ async function portalGet<T>(path: string): Promise<T | null> {
   if (!token) return null;
   try {
     return await portalCall<T>(path, { token });
+  } catch {
+    return null;
+  }
+}
+
+export interface PortalGymContact {
+  name: string;
+  address: string;
+  phone: string;
+  email: string;
+}
+
+export async function fetchPortalGymContact(): Promise<PortalGymContact | null> {
+  try {
+    const payload = await portalCall<{
+      data?: { gym?: Partial<PortalGymContact> };
+    }>("/portal/config");
+    const gym = payload.data?.gym;
+    if (!gym) return null;
+    return {
+      name: gym.name ?? "",
+      address: gym.address ?? "",
+      phone: gym.phone ?? "",
+      email: gym.email ?? "",
+    };
   } catch {
     return null;
   }

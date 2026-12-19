@@ -14,18 +14,21 @@ import { useMemberPhoto } from "@/features/members/hooks/useMemberPhoto";
 import { useMemberSession } from "../session/useMemberSession";
 import InstallAppButton from "../components/InstallAppButton";
 import MemberWait from "../components/MemberWait";
+import { fetchPortalGymContact, type PortalGymContact } from "../api";
 
 const MemberProfile: React.FC = () => {
   const { t } = useTranslation("memberPortal");
   const { member, logout } = useMemberSession();
   const navigate = useNavigate();
   const [logs, setLogs] = useState<EntranceLog[]>([]);
+  const [gym, setGym] = useState<PortalGymContact | null>(null);
 
   useEffect(() => {
     if (!member) return;
     getEntranceLogsByMember(member.id).then((data) =>
       setLogs(data.slice(0, 8)),
     );
+    fetchPortalGymContact().then(setGym);
   }, [member]);
 
   const photoSrc = useMemberPhoto(member?.photo_url ? member.id : undefined);
@@ -80,6 +83,32 @@ const MemberProfile: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {gym && (gym.phone || gym.email || gym.address || gym.name) && (
+        <div className="mp-card">
+          <div className="mp-card-title">{gym.name || t("profile.gym")}</div>
+          <div className="row g-2">
+            {gym.phone && (
+              <div className="col-6">
+                <div className="mp-stat-label">{t("profile.gymPhone")}</div>
+                <div className="fw-semibold">{gym.phone}</div>
+              </div>
+            )}
+            {gym.email && (
+              <div className="col-6">
+                <div className="mp-stat-label">{t("profile.gymEmail")}</div>
+                <div className="fw-semibold">{gym.email}</div>
+              </div>
+            )}
+            {gym.address && (
+              <div className="col-12">
+                <div className="mp-stat-label">{t("profile.gymAddress")}</div>
+                <div className="fw-semibold">{gym.address}</div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="mp-card">
         <div className="mp-card-title">{t("profile.recentVisits")}</div>

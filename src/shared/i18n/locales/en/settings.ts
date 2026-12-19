@@ -4,61 +4,73 @@ import type el from "../el/settings";
 const settings: LocaleShape<typeof el> = {
   page: {
     title: "Settings",
-    fromEmailRequired:
-      'Please enter an email address in the "Sender Email" field. The email must be verified in your Maileroo account.',
-    saved: "Settings saved successfully!",
+    subtitle: "The admin turns each rule on or off. None of them are required.",
+    saved: "Settings saved.",
+    loadError: "Settings could not be loaded.",
+    saveError: "Settings could not be saved.",
+    unauthorized: "You do not have permission to view or change settings.",
+  },
+  status: {
+    enabled: "Enabled",
+    disabled: "Disabled",
   },
   gymInfo: {
-    title: "Gym Details",
+    title: "Gym details",
+    hint: "Optional. When filled in, they appear in the member portal.",
     name: "Name",
+    address: "Address",
     phone: "Phone",
+    email: "Email",
   },
-  sms: {
-    usernameHint: "The email you use to log in to SMSme.gr",
-    passwordPlaceholder: "Enter your password",
-    createAccount: "Create an account on SMSme.gr",
-    senderIdHint:
-      "The name shown as the sender (up to 11 characters, alphanumeric)",
-    senderIdWarning:
-      '<strong>Important:</strong> Alphanumeric sender IDs (such as "ColosseumGym") must be <strong>approved</strong> by SMSme.gr support. If you get a 500 error, the sender ID is most likely not approved. Contact SMSme.gr support to approve your sender ID, or use a numeric sender (e.g. "1234567890").',
+  memberships: {
+    title: "Memberships",
+    hint: "Turn on only the rules you want to use.",
+    expiringSoon: "Mark memberships that expire soon",
+    expiringSoonHint: "When on, members inside the window are shown as expiring soon.",
+    expiringSoonDays: "Days before expiry",
+    allowOverlap: "Overlapping memberships",
+    allowOverlapHint: "When off, a new purchase starts the day after the current membership ends.",
   },
-  email: {
-    apiKeyPlaceholder: "Enter your Maileroo API Key",
-    freeTier: "Free: 3,000 emails/month - Maileroo",
-    fromEmail: "Sender Email",
-    important:
-      "<strong>Important:</strong> Maileroo requires a verified domain. Gmail does not work in sandbox mode.",
-    solution:
-      "<strong>Solution:</strong> You need to verify your domain (e.g. fightingrooster.gr) in the <link>Maileroo Dashboard → Domains</link> by adding DNS records (SPF, DKIM, DMARC).",
-    steps:
-      "<strong>Steps:</strong> 1) Add the domain in Maileroo, 2) Add the DNS records, 3) Verify, 4) Use email@yourdomain.com",
-    fromName: "Sender Name",
+  attendance: {
+    title: "Entry",
+    hint: "Optional checks at the door and at reception.",
+    gracePeriod: "Entry after expiry",
+    gracePeriodHint: "When on, the member can still enter for a few days after expiry.",
+    gracePeriodDays: "Grace days",
+    capacityLimit: "Limit people inside the gym",
+    capacityLimitHint: "When on, entry stops once this number is reached.",
+    maxConcurrentVisits: "Maximum people",
   },
-  sendRate: {
-    title: "Send Rate",
-    hints: {
-      verySlow: "Very slow sending (1 email/SMS per batch)",
-      slow: "Slow sending (2-5 emails/SMS per batch)",
-      medium: "Moderate sending (5-10 emails/SMS per batch) - Recommended",
-      fast: "Fast sending (10-20 emails/SMS per batch)",
-      veryFast: "Very fast sending (20-50 emails/SMS per batch)",
-    },
-    note: "<strong>Note:</strong> Used to control the sending rate and avoid API rate limits.",
+  portal: {
+    title: "Member portal",
+    hint: "Choose which sign-in methods members can use. At least one stays on.",
+    authPhone: "Sign in with phone",
+    authPhoneHint: "The member enters with the mobile number on the list.",
+    authEmail: "Sign in with email",
+    authEmailHint: "The member enters with email and password.",
+    phoneOtp: "SMS code for phone sign-in",
+    phoneOtpHint: "Applies only when SMS sending is configured.",
   },
-  autoNotifications: {
-    title: "Automatic Notifications",
-    sevenDays: "7 days before expiry",
-    threeDays: "3 days before expiry",
-    expiryDay: "Expiry day",
-    threeDaysAfter: "3 days after expiry",
-    sendTime: "Send Time",
+  classes: {
+    title: "Classes",
+    hint: "Optional booking rules.",
+    requireMembership: "Require an active membership to book",
+    requireMembershipHint: "When off, a member without an active package can still book a spot.",
+    cancelCutoff: "Booking cancel deadline",
+    cancelCutoffHint: "When on, cancellation stops a few hours before the class.",
+    cancelMinHours: "Hours before class",
   },
-  appearance: {
-    title: "Appearance",
-    theme: "Theme",
-    light: "Light",
-    dark: "Dark",
-    currency: "Currency",
+  notifications: {
+    title: "Notifications",
+    hint: "Turn on only the messages you want to send. Announcements stay portal-only.",
+    membershipExpiring: "Membership expiry reminder",
+    membershipExpiringHint: "Notifies members whose membership expires soon.",
+    paymentReceipt: "Receipt after a payment",
+    paymentReceiptHint: "Sends a receipt email when a payment or refund is recorded.",
+    emailEnabled: "Send email",
+    emailEnabledHint: "Master switch for welcome, expiry and receipt emails.",
+    smsEnabled: "Send SMS",
+    smsEnabledHint: "Master switch for SMS. Needs a provider configured on the server.",
   },
 };
 

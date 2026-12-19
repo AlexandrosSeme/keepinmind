@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Portal\Resources;
 
 use App\Modules\Members\Models\Member;
-use App\Modules\Memberships\Models\Membership;
+use App\Modules\Memberships\Support\ExpiringSoon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -40,6 +40,7 @@ class PortalMemberResource extends JsonResource
                 'phone_verified' => $this->user?->phone_verified_at !== null,
             ],
             'status' => $this->status->value,
+            'subscription_status' => $this->subscriptionStatus(),
             'awaiting_approval' => $this->awaitingPortalApproval(),
             'card_status' => $this->card_status?->value,
             'joined_at' => $this->joined_at?->toDateString(),
@@ -53,5 +54,22 @@ class PortalMemberResource extends JsonResource
             ]),
             'visits_count' => $this->whenCounted('visits'),
         ];
+    }
+
+    private function subscriptionStatus(): ?string
+    {
+        $membership = $this->currentMembership;
+
+        if ($membership === null || $membership->ends_at === null) {
+            return null;
+        }
+
+        if ($membership->ends_at->toDateString() < today()->toDateString()) {
+            return 'expired';
+        }
+
+        $daysLeft = (int) today()->diffInDays($membership->ends_at, false);
+
+        return ExpiringSoon::matches($daysLeft) ? 'expiring_soon' : 'active';
     }
 }

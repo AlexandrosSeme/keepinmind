@@ -86,4 +86,44 @@ final class SettingsTest extends TestCase
             ->putJson('/api/v1/settings', $this->fullDraft())
             ->assertForbidden();
     }
+
+    #[Test]
+    public function a_manager_with_settings_manage_can_update_gym_details(): void
+    {
+        $this->actingAs($this->userWithPermissions(['settings.manage'], 'manager-settings@melos.local'), 'sanctum')
+            ->putJson('/api/v1/settings', $this->fullDraft([
+                'gym.name' => 'MELOS Kifisia',
+                'gym.phone' => '2106536082',
+                'memberships.expiring_soon_days' => 10,
+            ]))
+            ->assertOk()
+            ->assertJsonPath('data.gym.0.value', 'MELOS Kifisia');
+
+        $this->getJson('/api/v1/portal/config')
+            ->assertOk()
+            ->assertJsonPath('data.gym.name', 'MELOS Kifisia')
+            ->assertJsonPath('data.gym.phone', '2106536082')
+            ->assertJsonPath('data.expiring_soon_days', 10);
+    }
+
+    #[Test]
+    public function optional_rules_can_be_disabled(): void
+    {
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->putJson('/api/v1/settings', $this->fullDraft([
+                'memberships.expiring_soon_enabled' => false,
+                'attendance.grace_period_enabled' => false,
+                'attendance.capacity_limit_enabled' => false,
+                'classes.cancel_cutoff_enabled' => false,
+            ]))
+            ->assertOk();
+
+        $service = $this->app->make(SettingsService::class);
+
+        $this->assertFalse($service->getBool('memberships.expiring_soon_enabled'));
+        $this->assertFalse($service->getBool('attendance.grace_period_enabled'));
+        $this->assertFalse($service->getBool('attendance.capacity_limit_enabled'));
+        $this->assertFalse($service->getBool('classes.cancel_cutoff_enabled'));
+        $this->assertSame(0, \App\Modules\Memberships\Support\ExpiringSoon::days());
+    }
 }
