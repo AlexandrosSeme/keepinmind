@@ -1,393 +1,207 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Loader2, Send } from "lucide-react";
+import { Plus } from "lucide-react";
 import { PageHeader } from "@/shared/ui";
-import { formatDateTime } from "@/shared/lib/date";
-import { isValidEmail, isValidPhone } from "@/shared/lib/validation";
+import { ApiError } from "@/shared/api/apiError";
 import { useMembers } from "@/features/members";
-import { initNotificationServices, smsService } from "@/features/notifications";
-import type {
-  MessageChannel,
-  RecipientGroup,
-  SendResult,
-  SentAnnouncement,
-} from "../types";
-import { buildRecipientOptions, filterMembersByGroup } from "../lib/recipients";
-import { CHRISTMAS_TEMPLATE } from "../lib/emailTemplate";
 import {
-  describeSendError,
-  sendAnnouncement,
-  validateRecipients,
-} from "../sendAnnouncement";
-import ChannelSelector from "../components/ChannelSelector";
-import ManualRecipientsInput from "../components/ManualRecipientsInput";
-import SendResultAlert from "../components/SendResultAlert";
+  deleteAnnouncementTemplate,
+  fetchAnnouncementTemplates,
+  fetchAnnouncements,
+  updateAnnouncement,
+} from "../api";
+import type { Announcement, AnnouncementTemplate, SendResult } from "../types";
+import AnnouncementComposeModal from "../components/AnnouncementComposeModal";
+import AnnouncementTemplates, {
+  type TemplatePick,
+} from "../components/AnnouncementTemplates";
 import RecentAnnouncements from "../components/RecentAnnouncements";
+import SendResultAlert from "../components/SendResultAlert";
+import "./AnnouncementsPage.scss";
 
-const INITIAL_HISTORY: SentAnnouncement[] = [
-  {
-    id: 1,
-    title: "Χριστουγεννιατικες Προσφορες",
-    recipientCount: 142,
-    channel: "SMS",
-    date: "10/12/2024 10:00",
-    status: "sent",
-    successful: 138,
-  },
-];
+type HistoryFilter = "all" | "published" | "drafts";
 
 const AnnouncementsPage: React.FC = () => {
   const { t } = useTranslation("announcements");
   const { members } = useMembers();
-  const [message, setMessage] = useState("");
-  const [recipients, setRecipients] = useState<RecipientGroup>("all");
-  const [channel, setChannel] = useState<MessageChannel>("email");
-  const [sending, setSending] = useState(false);
-  const [sendResult, setSendResult] = useState<SendResult | null>(null);
-  const [manualEmails, setManualEmails] = useState<string[]>([]);
-  const [newEmailInput, setNewEmailInput] = useState("");
-  const [manualPhones, setManualPhones] = useState<string[]>([]);
-  const [newPhoneInput, setNewPhoneInput] = useState("");
-  const [history, setHistory] = useState<SentAnnouncement[]>(INITIAL_HISTORY);
+  const [templates, setTemplates] = useState<AnnouncementTemplate[]>([]);
+  const [history, setHistory] = useState<Announcement[]>([]);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [filter, setFilter] = useState<HistoryFilter>("all");
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [editing, setEditing] = useState<Announcement | null>(null);
+  const [initialPick, setInitialPick] = useState<TemplatePick | null>(null);
+  const [publishingId, setPublishingId] = useState<number | null>(null);
+  const [deletingTemplateId, setDeletingTemplateId] = useState<number | null>(null);
+  const [result, setResult] = useState<SendResult | null>(null);
 
-  const filteredMembers = filterMembersByGroup(members, recipients);
-  const recipientOptions = buildRecipientOptions(members);
-  const usesEmail = channel === "email" || channel === "both";
-  const usesSmsCount = channel === "sms" || channel === "both";
-  const memberEmailCount = filteredMembers.filter((m) => m.email).length;
-  const memberPhoneCount = filteredMembers.filter((m) => m.phone).length;
+  const visible = useMemo(() => {
+    if (filter === "published") return history.filter((item) => item.published);
+    if (filter === "drafts") return history.filter((item) => !item.published);
+    return history;
+  }, [filter, history]);
 
-  const estimatedCost = (() => {
-    if (!message || channel === "email") return 0;
-    const totalRecipients = memberPhoneCount + manualPhones.length;
-    if (totalRecipients === 0) return 0;
-    return smsService.calculateCost(
-      message,
-      totalRecipients,
-      channel === "viber" ? "viber" : "sms",
-    );
-  })();
+  const reload = async () => {
+    const items = await fetchAnnouncements(true);
+    setHistory(items);
+    setSelectedId((current) => current ?? items[0]?.id ?? null);
+    try {
+      setTemplates(await fetchAnnouncementTemplates());
+    } catch (err) {
+      setTemplates([]);
+      setResult({
+        success: false,
+        message:
+          err instanceof ApiError && err.status === 404
+            ? t("errors.templateUnavailable")
+            : t("errors.templateSave"),
+      });
+    }
+  };
 
   useEffect(() => {
-    initNotificationServices();
-  }, []);
+    reload().catch(() => setResult({ success: false, message: t("errors.load") }));
+  }, [t]);
 
-  const handleSend = async () => {
-    if (!message.trim()) {
-      setSendResult({ success: false, message: t("errors.messageRequired") });
+  useEffect(() => {
+    if (visible.length === 0) {
+      setSelectedId(null);
       return;
     }
-
-    const input = {
-      message,
-      channel,
-      members: filteredMembers,
-      manualEmails,
-      manualPhones,
-    };
-    const validationError = validateRecipients(input);
-    if (validationError) {
-      setSendResult({ success: false, message: validationError });
-      return;
+    if (selectedId != null && !visible.some((item) => item.id === selectedId)) {
+      setSelectedId(visible[0].id);
     }
+  }, [selectedId, visible]);
 
-    setSending(true);
-    setSendResult(null);
+  const openCreate = (pick: TemplatePick | null = null) => {
+    setEditing(null);
+    setInitialPick(pick);
+    setComposeOpen(true);
+  };
 
+  const openEdit = (item: Announcement) => {
+    if (item.published) return;
+    setEditing(item);
+    setInitialPick(null);
+    setComposeOpen(true);
+  };
+
+  const closeCompose = () => {
+    setComposeOpen(false);
+    setEditing(null);
+    setInitialPick(null);
+  };
+
+  const publishDraft = async (item: Announcement) => {
+    setPublishingId(item.id);
     try {
-      const { result, channels } = await sendAnnouncement(input);
-      if (!result) return;
-
-      if (result.failed > 0 && result.errors.length > 0) {
-        setSendResult({
-          success: false,
-          message: t("result.failed", { errors: result.errors.join("; ") }),
-        });
-      } else if (result.success > 0) {
-        setHistory((prev) => [
-          {
-            id: Date.now(),
-            title:
-              message.substring(0, 50) + (message.length > 50 ? "..." : ""),
-            recipientCount: result.success,
-            channel: channels.join(" + "),
-            date: formatDateTime(new Date().toISOString()),
-            status: "sent",
-            successful: result.success,
-          },
-          ...prev,
-        ]);
-        setMessage("");
-        setManualEmails([]);
-        setManualPhones([]);
-        setSendResult({
-          success: true,
-          message: t("result.success", {
-            success: result.success,
-            failed: result.failed,
-          }),
-        });
-      } else {
-        setSendResult({
-          success: false,
-          message: t("result.failed", {
-            errors: result.errors.join("; ") || t("errors.unknown"),
-          }),
-        });
-      }
-    } catch (error) {
-      console.error("Error sending announcement:", error);
-      setSendResult({ success: false, message: describeSendError(error) });
+      const updated = await updateAnnouncement(item.id, {
+        title: item.title,
+        body: item.body,
+        audiences: item.audiences,
+        published: true,
+      });
+      setHistory((prev) => prev.map((row) => (row.id === updated.id ? updated : row)));
+      setSelectedId(updated.id);
+      setFilter("all");
+      setResult({
+        success: true,
+        message: t("result.published", { count: updated.recipientCount ?? 0 }),
+      });
+    } catch {
+      setResult({ success: false, message: t("errors.save") });
     } finally {
-      setSending(false);
+      setPublishingId(null);
     }
   };
 
-  const handleAddEmail = () => {
-    const email = newEmailInput.trim();
-    if (!email) {
-      setSendResult({ success: false, message: t("errors.emailRequired") });
-      return;
-    }
-    if (!isValidEmail(email)) {
-      setSendResult({ success: false, message: t("errors.invalidEmail") });
-      return;
-    }
-    if (manualEmails.includes(email)) {
-      setSendResult({
+  const removeTemplate = async (id: number) => {
+    setDeletingTemplateId(id);
+    try {
+      await deleteAnnouncementTemplate(id);
+      setTemplates((prev) => prev.filter((item) => item.id !== id));
+      setResult({ success: true, message: t("result.templateDeleted") });
+    } catch (err) {
+      setResult({
         success: false,
-        message: t("errors.emailExists"),
+        message:
+          err instanceof ApiError && err.status === 404
+            ? t("errors.templateUnavailable")
+            : t("errors.templateSave"),
       });
-      return;
+    } finally {
+      setDeletingTemplateId(null);
     }
-    setManualEmails([...manualEmails, email]);
-    setNewEmailInput("");
-    setSendResult(null);
-  };
-
-  const handleAddPhone = () => {
-    const phone = newPhoneInput.trim();
-    if (!phone) {
-      setSendResult({
-        success: false,
-        message: t("errors.phoneRequired"),
-      });
-      return;
-    }
-    if (!isValidPhone(phone)) {
-      setSendResult({
-        success: false,
-        message: t("errors.invalidPhone"),
-      });
-      return;
-    }
-    if (manualPhones.includes(phone)) {
-      setSendResult({
-        success: false,
-        message: t("errors.phoneExists"),
-      });
-      return;
-    }
-    setManualPhones([...manualPhones, phone]);
-    setNewPhoneInput("");
-    setSendResult(null);
   };
 
   return (
-    <div>
+    <div className="km-announcements">
       <PageHeader
         title={t("page.title")}
+        subtitle={t("page.subtitle")}
         actions={
-          <button className="btn btn-primary">
-            <Send size={16} className="me-2" />
-            {t("page.new")}
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => openCreate()}
+          >
+            <Plus size={16} className="me-2" />
+            {t("page.create")}
           </button>
         }
       />
 
-      <div className="card border-0 shadow-sm mb-4 km-toolbar-card">
-        <div className="card-header border-0 py-3">
-          <h5 className="card-title mb-0">{t("page.create")}</h5>
+      {result && (
+        <div className="mb-3">
+          <SendResultAlert result={result} />
         </div>
-        <div className="card-body">
-          <div className="row g-4">
-            <div className="col-12 col-md-6">
-              <label className="form-label fw-semibold">
-                {t("page.recipients")}
-              </label>
-              <select
-                className="form-select"
-                value={recipients}
-                onChange={(e) =>
-                  setRecipients(e.target.value as RecipientGroup)
-                }
-              >
-                {recipientOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+      )}
 
-            <div className="col-12 col-md-6">
-              <label className="form-label fw-semibold">
-                {t("page.channel")}
-              </label>
-              <ChannelSelector value={channel} onChange={setChannel} />
-            </div>
+      <AnnouncementTemplates
+        templates={templates}
+        onPick={openCreate}
+        onDelete={removeTemplate}
+        deletingId={deletingTemplateId}
+      />
 
-            <div className="col-12">
-              <div className="d-flex justify-content-between align-items-center mb-2">
-                <label className="form-label fw-semibold mb-0">
-                  {t("page.message")}
-                </label>
-                {channel === "email" && (
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-outline-secondary"
-                    onClick={() => setMessage(CHRISTMAS_TEMPLATE)}
-                  >
-                    🎄 {t("page.loadChristmas")}
-                  </button>
-                )}
-              </div>
-              <textarea
-                className="form-control"
-                rows={8}
-                placeholder={t("page.messagePlaceholder")}
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-              />
-              <div className="d-flex justify-content-between mt-2 flex-wrap gap-2">
-                <small className="text-muted">
-                  {t("page.characters", { length: message.length })}
-                  {channel !== "email" && "/160"}
-                </small>
-                <small className="text-muted">
-                  {channel === "email" ? (
-                    <span className="text-success">{t("page.free")}</span>
-                  ) : (
-                    t("page.estimatedCost", { cost: estimatedCost.toFixed(2) })
-                  )}
-                </small>
-              </div>
-              <div className="d-flex flex-column gap-1 mt-1">
-                {filteredMembers.length > 0 && (
-                  <small className="text-muted">
-                    {t("page.recipientCount", {
-                      total: filteredMembers.length,
-                    })}{" "}
-                    {channel === "email" &&
-                      t("page.withEmail", { total: memberEmailCount })}
-                  </small>
-                )}
-                {manualEmails.length > 0 && usesEmail && (
-                  <small className="text-info">
-                    {t("page.manualEmails", { total: manualEmails.length })}
-                  </small>
-                )}
-                {manualPhones.length > 0 && usesSmsCount && (
-                  <small className="text-info">
-                    {t("page.manualPhones", { total: manualPhones.length })}
-                  </small>
-                )}
-                {usesEmail && (
-                  <small className="text-muted fw-semibold">
-                    {t("page.totalEmail", {
-                      total: memberEmailCount + manualEmails.length,
-                    })}
-                  </small>
-                )}
-                {usesSmsCount && (
-                  <small className="text-muted fw-semibold">
-                    {t("page.totalSms", {
-                      total: memberPhoneCount + manualPhones.length,
-                    })}
-                  </small>
-                )}
-              </div>
-            </div>
+      <RecentAnnouncements
+        items={visible}
+        totalCount={history.length}
+        filter={filter}
+        onFilter={setFilter}
+        selectedId={selectedId}
+        onSelect={setSelectedId}
+        onPublish={publishDraft}
+        onEdit={openEdit}
+        publishingId={publishingId}
+        onCreate={() => openCreate()}
+      />
 
-            {usesEmail && (
-              <ManualRecipientsInput
-                label={t("manual.emailLabel")}
-                type="email"
-                placeholder="example@email.com"
-                value={newEmailInput}
-                onValueChange={setNewEmailInput}
-                onAdd={handleAddEmail}
-                items={manualEmails}
-                onRemove={(email) =>
-                  setManualEmails(manualEmails.filter((e) => e !== email))
-                }
-                chipClassName="bg-primary"
-                addedLabel={t("manual.emailsAdded", {
-                  count: manualEmails.length,
-                })}
-                hint={t("manual.emailHint")}
-              />
-            )}
-
-            {usesSmsCount && (
-              <ManualRecipientsInput
-                label={t("manual.phoneLabel")}
-                type="tel"
-                placeholder={t("manual.phonePlaceholder")}
-                value={newPhoneInput}
-                onValueChange={setNewPhoneInput}
-                onAdd={handleAddPhone}
-                items={manualPhones}
-                onRemove={(phone) =>
-                  setManualPhones(manualPhones.filter((p) => p !== phone))
-                }
-                chipClassName="bg-success"
-                addedLabel={t("manual.phonesAdded", {
-                  count: manualPhones.length,
-                })}
-                hint={t("manual.phoneHint")}
-              />
-            )}
-
-            {sendResult && <SendResultAlert result={sendResult} />}
-
-            <div className="col-12">
-              <div className="d-flex gap-2">
-                <button
-                  className="btn btn-outline-secondary flex-fill"
-                  disabled={sending || !message.trim()}
-                >
-                  {t("page.saveDraft")}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-primary flex-fill d-flex align-items-center justify-content-center gap-2"
-                  onClick={handleSend}
-                  disabled={sending}
-                  title={t("page.sendHint")}
-                >
-                  {sending ? (
-                    <>
-                      <Loader2
-                        size={16}
-                        className="spinner-border spinner-border-sm"
-                      />
-                      {t("page.sending")}
-                    </>
-                  ) : (
-                    <>
-                      <Send size={16} />
-                      {t("page.sendNow")}
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <RecentAnnouncements items={history} />
+      {composeOpen && (
+        <AnnouncementComposeModal
+          members={members}
+          templates={templates}
+          draft={editing}
+          initialPick={initialPick}
+          onClose={closeCompose}
+          onTemplatesChange={setTemplates}
+          onSaved={(saved, published) => {
+            const wasEdit = editing != null;
+            setHistory((prev) => [saved, ...prev.filter((item) => item.id !== saved.id)]);
+            setSelectedId(saved.id);
+            setFilter(published ? "all" : "drafts");
+            closeCompose();
+            setResult({
+              success: true,
+              message: published
+                ? t("result.published", { count: saved.recipientCount ?? 0 })
+                : wasEdit
+                  ? t("result.draftUpdated")
+                  : t("result.draft"),
+            });
+          }}
+        />
+      )}
     </div>
   );
 };

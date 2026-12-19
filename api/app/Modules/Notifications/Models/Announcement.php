@@ -18,11 +18,13 @@ class Announcement extends Model
 
     public const string AUDIENCE_STAFF = 'staff';
 
-    protected $fillable = ['title', 'body', 'audience', 'is_active', 'published_at', 'created_by'];
+    protected $fillable = ['title', 'body', 'audience', 'audiences', 'recipient_count', 'is_active', 'published_at', 'created_by'];
 
     protected function casts(): array
     {
         return [
+            'audiences' => 'array',
+            'recipient_count' => 'integer',
             'is_active' => 'boolean',
             'published_at' => 'datetime',
         ];

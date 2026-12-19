@@ -20,6 +20,7 @@ use App\Modules\Members\Controllers\MemberPhotoController;
 use App\Modules\Memberships\Controllers\MembershipController;
 use App\Modules\Memberships\Controllers\MembershipPlanController;
 use App\Modules\Notifications\Controllers\AnnouncementController;
+use App\Modules\Notifications\Controllers\AnnouncementTemplateController;
 use App\Modules\Notifications\Controllers\NotificationController;
 use App\Modules\Payments\Controllers\PaymentController;
 use App\Modules\Portal\Controllers\PortalAuthController;
@@ -287,13 +288,18 @@ Route::prefix('v1')->name('api.')->group(function (): void {
         Route::put('/notifications/{notificationId}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
         Route::put('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
 
-        // Announcements
+        // Announcements (member portal only — no SMS or email)
         Route::middleware('permission:announcements.view')
             ->get('/announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
+        Route::middleware('permission:announcements.view')
+            ->get('/announcement-templates', [AnnouncementTemplateController::class, 'index'])->name('announcement-templates.index');
         Route::middleware('permission:announcements.manage')->group(function (): void {
             Route::post('/announcements', [AnnouncementController::class, 'store'])->name('announcements.store');
             Route::put('/announcements/{announcement}', [AnnouncementController::class, 'update'])->name('announcements.update');
             Route::delete('/announcements/{announcement}', [AnnouncementController::class, 'destroy'])->name('announcements.destroy');
+            Route::post('/announcement-templates', [AnnouncementTemplateController::class, 'store'])->name('announcement-templates.store');
+            Route::put('/announcement-templates/{announcement_template}', [AnnouncementTemplateController::class, 'update'])->name('announcement-templates.update');
+            Route::delete('/announcement-templates/{announcement_template}', [AnnouncementTemplateController::class, 'destroy'])->name('announcement-templates.destroy');
         });
 
         // Staff audit trail

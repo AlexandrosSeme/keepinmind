@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Notifications\Requests;
 
+use App\Modules\Notifications\Support\AnnouncementAudience;
+use App\Modules\Notifications\Support\AnnouncementHtml;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StoreAnnouncementRequest extends FormRequest
 {
@@ -21,10 +24,22 @@ class StoreAnnouncementRequest extends FormRequest
     {
         return [
             'title' => ['required', 'string', 'max:160'],
-            'body' => ['required', 'string', 'max:5000'],
-            'audience' => ['nullable', Rule::in(['all', 'members', 'staff'])],
+            'body' => ['required', 'string', 'max:20000'],
+            'audience' => ['nullable', 'string', Rule::in([...AnnouncementAudience::KEYS, 'members', 'staff'])],
+            'audiences' => ['nullable', 'array', 'min:1'],
+            'audiences.*' => ['string', Rule::in(AnnouncementAudience::KEYS)],
             'published' => ['boolean'],
             'published_at' => ['nullable', 'date'],
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            $body = $this->input('body');
+            if (is_string($body) && AnnouncementHtml::plain(AnnouncementHtml::clean($body)) === '') {
+                $validator->errors()->add('body', 'The announcement text is required.');
+            }
+        });
     }
 }

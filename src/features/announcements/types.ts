@@ -1,31 +1,42 @@
+export const ANNOUNCEMENT_AUDIENCES = [
+  "all",
+  "active",
+  "expiring",
+  "expired",
+  "pending",
+  "subscription",
+  "hourly",
+  "kids",
+] as const;
+
+export type AnnouncementAudience = (typeof ANNOUNCEMENT_AUDIENCES)[number];
+
 export interface Announcement {
   id: number;
   title: string;
   body: string;
-  audience: "all" | "active" | "expiring" | "members";
+  audience: AnnouncementAudience | "members" | "staff";
+  audiences: AnnouncementAudience[];
+  recipientCount?: number | null;
   published: boolean;
+  publishedAt?: string | null;
+  author?: string | null;
   created_at: string;
 }
 
-export type MessageChannel = "sms" | "viber" | "email" | "both";
-
-export type RecipientGroup =
-  | "all"
-  | "active"
-  | "expiring"
-  | "overdue"
-  | "monthly"
-  | "yearly";
-
-/** An announcement sent from the admin panel during this session. */
-export interface SentAnnouncement {
+export interface AnnouncementTemplate {
   id: number;
+  name: string;
   title: string;
-  recipientCount: number;
-  channel: string;
-  date: string;
-  status: "sent" | "scheduled" | "draft";
-  successful: number;
+  body: string;
+  audiences: AnnouncementAudience[];
+}
+
+export interface AnnouncementInput {
+  title: string;
+  body: string;
+  audiences: AnnouncementAudience[];
+  published: boolean;
 }
 
 export interface SendResult {

@@ -229,7 +229,8 @@ export async function fetchPortalAnnouncements(): Promise<Announcement[]> {
     id: Number(item.id),
     title: item.title ?? "",
     body: item.body ?? "",
-    audience: "members",
+    audience: "all",
+    audiences: ["all"],
     published: true,
     created_at: item.published_at ?? "",
   }));

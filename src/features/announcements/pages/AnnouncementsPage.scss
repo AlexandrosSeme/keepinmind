@@ -1,0 +1,34 @@
+.km-announcements__groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.km-announcements__group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--km-border, #e4e0d8);
+  border-radius: 999px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.km-announcements__group input {
+  margin: 0;
+}
+
+.km-announcements__group small {
+  color: #8a8680;
+}
+
+.km-announcements__group.is-on {
+  border-color: #f5c400;
+  background: #fff8d6;
+}
+
+.km-announcement-plain {
+  white-space: pre-wrap;
+}

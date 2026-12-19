@@ -73,11 +73,14 @@ class PortalController extends Controller
     /**
      * Active announcements addressed to members.
      */
-    public function announcements(): JsonResponse
+    public function announcements(Request $request): JsonResponse
     {
+        /** @var Member $member */
+        $member = $request->user();
+
         return response()->json([
             'data' => \App\Modules\Portal\Resources\PortalAnnouncementResource::collection(
-                $this->portal->announcements(),
+                $this->portal->announcements($member),
             )->resolve(),
         ]);
     }

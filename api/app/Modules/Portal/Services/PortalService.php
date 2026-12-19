@@ -10,6 +10,7 @@ use App\Modules\Finance\Models\Enums\InvoiceStatus;
 use App\Modules\Finance\Models\Invoice;
 use App\Modules\Members\Models\Member;
 use App\Modules\Notifications\Models\Announcement;
+use App\Modules\Notifications\Support\AnnouncementAudience;
 use App\Modules\Classes\Repositories\Contracts\ClassSessionRepositoryContract;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -60,15 +61,20 @@ class PortalService
      *
      * @return array<int, Announcement>
      */
-    public function announcements(int $limit = 10): array
+    public function announcements(Member $member, int $limit = 50): array
     {
+        $member->loadMissing('currentMembership.plan');
+
         return Announcement::query()
             ->where('is_active', true)
-            ->whereIn('audience', [Announcement::AUDIENCE_ALL, Announcement::AUDIENCE_MEMBERS])
-            ->where('published_at', '<=', now())
+            ->where(function ($query): void {
+                $query->whereNull('published_at')->orWhere('published_at', '<=', now());
+            })
             ->orderByDesc('published_at')
-            ->limit($limit)
             ->get()
+            ->filter(fn (Announcement $announcement) => AnnouncementAudience::visibleTo($member, $announcement))
+            ->take($limit)
+            ->values()
             ->all();
     }
 

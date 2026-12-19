@@ -23,6 +23,7 @@ class MembershipResource extends JsonResource
             'plan' => $this->whenLoaded('plan', fn () => [
                 'id' => $this->plan->id,
                 'name' => $this->plan->name,
+                'category' => $this->plan->category?->value,
                 'duration_days' => $this->plan->duration_days,
                 'freeze_days_allowed' => $this->plan->freeze_days_allowed,
             ]),

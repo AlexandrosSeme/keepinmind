@@ -3,7 +3,8 @@ import { Megaphone } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { formatDate } from "@/shared/lib/date";
 import { fetchPortalAnnouncements } from "../api";
-import type { Announcement } from "@/features/announcements";
+import { AnnouncementBody, type Announcement } from "@/features/announcements";
+import "@/features/announcements/components/RichTextEditor.scss";
 import MemberWait from "../components/MemberWait";
 
 const MemberAnnouncements: React.FC = () => {
@@ -39,7 +40,7 @@ const MemberAnnouncements: React.FC = () => {
             <small className="text-muted d-block mb-2">
               {formatDate(new Date(a.created_at))}
             </small>
-            <p className="mb-0 mp-text-pre">{a.body}</p>
+            <AnnouncementBody html={a.body} />
           </article>
         ))
       )}

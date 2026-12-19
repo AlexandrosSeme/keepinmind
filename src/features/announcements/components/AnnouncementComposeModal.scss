@@ -1,0 +1,177 @@
+.km-announcement-modal .modal-dialog {
+  max-width: min(1120px, calc(100vw - 2.5rem));
+  margin: 1.25rem auto;
+}
+
+.km-announcement-modal .modal-content {
+  border: 0;
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.km-announcement-modal .modal-header {
+  padding: 1.2rem 1.6rem 1rem;
+}
+
+.km-announcement-modal .modal-title {
+  font-size: 1.2rem;
+}
+
+.km-announcement-modal .modal-body {
+  max-height: min(82vh, 860px);
+  overflow: auto;
+  padding: 1.15rem 1.6rem 1.4rem;
+}
+
+.km-announcement-modal .modal-footer {
+  padding: 1rem 1.6rem 1.2rem;
+  gap: 0.6rem;
+}
+
+.km-announcement-compose {
+  display: grid;
+  gap: 1.3rem;
+}
+
+.km-announcement-compose__templates {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 0.75rem;
+}
+
+.km-announcement-compose__template {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  width: 100%;
+  min-height: 76px;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--km-border, #e4e0d8);
+  border-radius: 14px;
+  background: #fff;
+  text-align: left;
+}
+
+.km-announcement-compose__template:hover,
+.km-announcement-compose__template:focus-within {
+  border-color: #f5c400;
+  background: #fffdf4;
+}
+
+.km-announcement-compose__template.is-on {
+  border-color: #f5c400;
+  background: #fffdf4;
+  box-shadow: inset 0 0 0 1px #f5c400;
+}
+
+.km-announcement-compose__template:hover .km-announcement-compose__icon,
+.km-announcement-compose__template:focus-within .km-announcement-compose__icon,
+.km-announcement-compose__template.is-on .km-announcement-compose__icon {
+  background: #f5c400;
+  color: #141414;
+}
+
+.km-announcement-compose__template-main {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.km-announcement-compose__template strong,
+.km-announcement-compose__template-main strong {
+  display: block;
+  font-size: 0.95rem;
+  line-height: 1.25;
+}
+
+.km-announcement-compose__template small,
+.km-announcement-compose__template-main small {
+  display: block;
+  color: #6c675f;
+  font-size: 0.78rem;
+}
+
+.km-announcement-compose__icon {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: #141414;
+  color: #f5c400;
+}
+
+.km-announcement-compose__delete {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #6c675f;
+}
+
+.km-announcement-compose__delete:hover,
+.km-announcement-compose__delete:focus-visible {
+  background: #f3efe6;
+  color: #111;
+}
+
+.km-announcement-compose__save-template {
+  padding: 1.05rem 1.15rem;
+  border: 1px dashed var(--km-border, #e4e0d8);
+  border-radius: 14px;
+  background: #faf8f4;
+}
+
+.km-announcement-compose .form-control {
+  min-height: 46px;
+  padding: 0.65rem 0.85rem;
+}
+
+@media (max-width: 575.98px) {
+  .km-announcement-modal .modal-dialog {
+    margin: 0.5rem;
+    max-width: none;
+    height: calc(100dvh - 1rem);
+  }
+
+  .km-announcement-modal .modal-content {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .km-announcement-modal .modal-header,
+  .km-announcement-modal .modal-body,
+  .km-announcement-modal .modal-footer {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  .km-announcement-modal .modal-body {
+    max-height: none;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .km-announcement-modal .modal-footer {
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+  }
+
+  .km-announcement-modal .modal-footer .btn {
+    flex: 1 1 100%;
+  }
+}

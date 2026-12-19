@@ -16,7 +16,7 @@ import {
   fetchPortalBookings,
   fetchPortalDebt,
 } from "../api";
-import type { Announcement } from "@/features/announcements";
+import { announcementExcerpt, type Announcement } from "@/features/announcements";
 import type { Booking } from "@/features/bookings";
 import type { Debt } from "@/features/debts";
 import { useMemberSession } from "../session/useMemberSession";
@@ -133,9 +133,7 @@ const MemberHome: React.FC = () => {
           </div>
           <div className="fw-semibold mb-1">{announcement.title}</div>
           <p className="text-muted mb-2 mp-text-sm">
-            {announcement.body.length > 120
-              ? `${announcement.body.slice(0, 120)}…`
-              : announcement.body}
+            {announcementExcerpt(announcement.body)}
           </p>
           <Link to="/member/app/announcements" className="mp-btn mp-btn-ghost">
             {t("home.allAnnouncements")}

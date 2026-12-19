@@ -1,0 +1,17 @@
+import type { AnnouncementAudience } from "../types";
+
+export const DEFAULT_ANNOUNCEMENT_TEMPLATES = [
+  {
+    key: "birthday",
+    icon: "cake",
+    audiences: ["all"] as AnnouncementAudience[],
+  },
+  {
+    key: "welcome",
+    icon: "welcome",
+    audiences: ["all"] as AnnouncementAudience[],
+  },
+] as const;
+
+export type DefaultAnnouncementTemplateKey =
+  (typeof DEFAULT_ANNOUNCEMENT_TEMPLATES)[number]["key"];

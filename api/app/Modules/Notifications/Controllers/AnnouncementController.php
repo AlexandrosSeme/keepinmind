@@ -25,7 +25,7 @@ class AnnouncementController extends Controller
         $includeInactive = $request->boolean('include_inactive') && $request->user()?->hasPermission('announcements.manage');
 
         return AnnouncementResource::collection(
-            $this->announcements->list($includeInactive, $request->string('audience')->toString() ?: null)->loadMissing('author'),
+            $this->announcements->list($includeInactive, $request->string('audience')->toString() ?: null)->loadMissing($this->authorRelations()),
         );
     }
 
@@ -33,14 +33,14 @@ class AnnouncementController extends Controller
     {
         $announcement = $this->announcements->create($this->normalized($request->validated()), (int) $request->user()->id);
 
-        return $this->created(new AnnouncementResource($announcement->loadMissing('author')));
+        return $this->created(new AnnouncementResource($announcement->loadMissing($this->authorRelations())));
     }
 
     public function update(UpdateAnnouncementRequest $request, Announcement $announcement): JsonResponse
     {
         $announcement = $this->announcements->update($announcement, $this->normalized($request->validated()));
 
-        return $this->ok(new AnnouncementResource($announcement->loadMissing('author')));
+        return $this->ok(new AnnouncementResource($announcement->loadMissing($this->authorRelations())));
     }
 
     /**
@@ -55,6 +55,12 @@ class AnnouncementController extends Controller
         }
 
         return $data;
+    }
+
+    /** @return list<string> */
+    private function authorRelations(): array
+    {
+        return ['author.role', 'author.staffMember', 'author.member'];
     }
 
     public function destroy(Request $request, Announcement $announcement): JsonResponse

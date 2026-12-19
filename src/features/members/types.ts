@@ -17,6 +17,8 @@ export interface Member {
   /** Live or latest membership, when the member has one. */
   membershipId?: number;
   planId?: number;
+  /** Plan category of the current package, when the member has one. */
+  planCategory?: "subscription" | "hourly" | "kids";
   /** DD/MM/YYYY, the day the member joined. */
   dateRegistered?: string;
   /** DD/MM/YYYY, the day the current package starts. */

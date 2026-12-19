@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Notifications\Resources;
 
+use App\Modules\Notifications\Support\AnnouncementAudience;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -19,6 +20,8 @@ class AnnouncementResource extends JsonResource
             'title' => $this->title,
             'body' => $this->body,
             'audience' => $this->audience,
+            'audiences' => AnnouncementAudience::normalize($this->audiences, $this->audience),
+            'recipient_count' => $this->recipient_count,
             'published' => (bool) $this->is_active,
             'published_at' => $this->published_at?->toIso8601String(),
             'created_by' => $this->created_by,

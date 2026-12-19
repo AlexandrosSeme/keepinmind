@@ -1,0 +1,139 @@
+.km-richtext {
+  border: 1px solid var(--km-border, #e4e0d8);
+  border-radius: 12px;
+  background: #fff;
+  overflow: visible;
+}
+
+.km-richtext__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  padding: 0.55rem 0.7rem;
+  border-bottom: 1px solid var(--km-border, #e4e0d8);
+  border-radius: 12px 12px 0 0;
+  background: #faf8f4;
+}
+
+.km-richtext__btn {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #2a2a2a;
+}
+
+.km-richtext__btn:hover,
+.km-richtext__btn:focus-visible,
+.km-richtext__btn.is-on {
+  background: #fff3bf;
+  outline: none;
+}
+
+.km-richtext__emoji {
+  position: relative;
+}
+
+.km-richtext__emoji-panel {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: repeat(8, 2rem);
+  gap: 0.2rem;
+  padding: 0.45rem;
+  border: 1px solid var(--km-border, #e4e0d8);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 10px 24px rgba(17, 17, 17, 0.12);
+}
+
+.km-richtext__emoji-btn {
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.km-richtext__emoji-btn:hover,
+.km-richtext__emoji-btn:focus-visible {
+  background: #fff3bf;
+  outline: none;
+}
+
+.km-richtext__editor {
+  min-height: 220px;
+  padding: 1.05rem 1.2rem 1.2rem;
+  outline: none;
+  line-height: 1.6;
+  border-radius: 0 0 12px 12px;
+}
+
+.km-richtext--compact .km-richtext__editor {
+  min-height: 260px;
+}
+
+.km-richtext__editor b,
+.km-richtext__editor strong,
+.km-announcement-body b,
+.km-announcement-body strong {
+  font-weight: 700;
+}
+
+.km-richtext__editor i,
+.km-richtext__editor em,
+.km-announcement-body i,
+.km-announcement-body em {
+  font-style: italic;
+}
+
+.km-richtext__editor u,
+.km-announcement-body u {
+  text-decoration: underline;
+}
+
+.km-richtext__editor:empty::before {
+  content: attr(data-placeholder);
+  color: #8a8680;
+}
+
+.km-richtext__editor p,
+.km-announcement-body p {
+  margin-bottom: 0.55rem;
+}
+
+.km-richtext__editor ul,
+.km-announcement-body ul {
+  padding-left: 1.3rem;
+  margin-bottom: 0.55rem;
+  list-style: disc;
+}
+
+.km-richtext__editor ol,
+.km-announcement-body ol {
+  padding-left: 1.3rem;
+  margin-bottom: 0.55rem;
+  list-style: decimal;
+}
+
+.km-richtext__editor li,
+.km-announcement-body li {
+  margin-bottom: 0.2rem;
+}
+
+.km-announcement-body {
+  line-height: 1.55;
+}
+
+.km-announcement-body a {
+  color: inherit;
+  text-decoration: underline;
+}

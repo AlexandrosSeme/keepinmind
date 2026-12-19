@@ -137,6 +137,10 @@ function mapMember(raw: Row): Row {
     package: typeof plan?.name === "string" ? plan.name : "",
     membershipId: typeof membership?.id === "number" ? membership.id : undefined,
     planId: typeof plan?.id === "number" ? plan.id : undefined,
+    planCategory:
+      plan?.category === "subscription" || plan?.category === "hourly" || plan?.category === "kids"
+        ? plan.category
+        : undefined,
     dateRegistered: isoToGR(raw.joined_at) || undefined,
     packageStart: isoToGR(membership?.starts_at) || undefined,
     dateExpired: isoToGR(membership?.ends_at) || undefined,
@@ -291,19 +295,28 @@ function mapSession(raw: Row): Row {
 }
 
 function mapAnnouncement(raw: Row): Row {
-  const audience = raw.audience;
+  const allowed = ["all", "active", "expiring", "expired", "pending", "subscription", "hourly", "kids"];
+  const audiences = Array.isArray(raw.audiences)
+    ? raw.audiences.filter((item): item is string => typeof item === "string" && allowed.includes(item))
+    : [];
+  const audience = typeof raw.audience === "string" ? raw.audience : "all";
   return {
     id: raw.id,
     title: raw.title ?? "",
     body: raw.body ?? "",
-    audience:
-      audience === "active" ||
-      audience === "expiring" ||
-      audience === "members" ||
-      audience === "all"
-        ? audience
-        : "all",
+    audience: allowed.includes(audience) || audience === "members" || audience === "staff" ? audience : "all",
+    audiences:
+      audiences.length > 0
+        ? audiences
+        : audience === "staff"
+          ? []
+          : audience === "members" || !allowed.includes(audience)
+            ? ["all"]
+            : [audience],
+    recipientCount: typeof raw.recipient_count === "number" ? raw.recipient_count : null,
     published: Boolean(raw.published ?? raw.is_active),
+    publishedAt: typeof raw.published_at === "string" ? raw.published_at : null,
+    author: typeof raw.author === "string" ? raw.author : null,
     created_at: typeof raw.created_at === "string" ? raw.created_at : new Date().toISOString(),
   };
 }
@@ -329,7 +342,9 @@ function adaptOne(pathname: string, raw: unknown): unknown {
   if (pathname.startsWith("/finance/debts")) return mapDebt(raw);
   if (pathname.startsWith("/entrance-logs")) return mapEntrance(raw);
   if (pathname.startsWith("/class-sessions")) return mapSession(raw);
-  if (pathname.startsWith("/announcements")) return mapAnnouncement(raw);
+  if (pathname === "/announcements" || pathname.startsWith("/announcements/")) {
+    return mapAnnouncement(raw);
+  }
   if (pathname.startsWith("/users")) return mapUser(raw);
   return raw;
 }
@@ -429,12 +444,13 @@ export function adaptOutgoing(pathname: string, body: unknown, roleId?: number):
     };
   }
 
-  if (pathname.startsWith("/announcements")) {
-    const audience = body.audience;
+  if (pathname === "/announcements" || pathname.startsWith("/announcements/")) {
+    const audiences = Array.isArray(body.audiences) ? body.audiences : undefined;
     return {
       title: body.title,
       body: body.body,
-      audience: audience === "members" || audience === "staff" ? audience : "all",
+      audiences,
+      audience: Array.isArray(audiences) && typeof audiences[0] === "string" ? audiences[0] : "all",
       published: body.published ?? true,
     };
   }
