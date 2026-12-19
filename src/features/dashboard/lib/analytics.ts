@@ -236,29 +236,26 @@ export function visitsByDay(logs: EntranceLog[], days: number, now = new Date())
   return counts;
 }
 
-/** Half-hour slot for a visit: 0 = 00:00, 1 = 00:30, …, 47 = 23:30. */
-const halfHour = (d: Date) => d.getHours() * 2 + (d.getMinutes() >= 30 ? 1 : 0);
-
-/** Admitted visits per 30 minutes on `day`. Index 0 is 00:00. */
+/** Admitted visits per hour on `day`. Index 0 is 00:00. */
 export function visitsByHour(logs: EntranceLog[], day: Date) {
-  const slots = Array<number>(48).fill(0);
+  const slots = Array<number>(24).fill(0);
   logs.forEach((l) => {
     const d = logDate(l);
-    if (admitted(l) && sameDay(d, day)) slots[halfHour(d)] += 1;
+    if (admitted(l) && sameDay(d, day)) slots[d.getHours()] += 1;
   });
   return slots;
 }
 
-/** Average admitted visits per 30 minutes on the same weekday as `day`, over the previous `weeks` weeks. */
+/** Average admitted visits per hour on the same weekday as `day`, over the previous `weeks` weeks. */
 export function averageVisitsByHour(logs: EntranceLog[], day: Date, weeks: number) {
   const from = addDays(startOfDay(day), -weeks * 7);
   const to = startOfDay(day);
-  const slots = Array<number>(48).fill(0);
+  const slots = Array<number>(24).fill(0);
   const days = new Set<number>();
   logs.forEach((l) => {
     const d = logDate(l);
     if (admitted(l) && d >= from && d < to && d.getDay() === day.getDay()) {
-      slots[halfHour(d)] += 1;
+      slots[d.getHours()] += 1;
       days.add(startOfDay(d).getTime());
     }
   });
@@ -269,12 +266,47 @@ export function averageVisitsByHour(logs: EntranceLog[], day: Date, weeks: numbe
 
 /** Distinct members admitted in the last `minutes` (a proxy for "in the gym now"). */
 export function presentNow(logs: EntranceLog[], minutes: number, now = new Date()) {
+  return presentMembers(logs, minutes, now).length;
+}
+
+/** Latest admitted check-in per member inside the last `minutes`, newest first. */
+export function presentMembers(logs: EntranceLog[], minutes: number, now = new Date()) {
   const from = now.getTime() - minutes * 60000;
-  return new Set(
-    logs
-      .filter((l) => admitted(l) && logDate(l).getTime() >= from)
-      .map((l) => l.memberId),
-  ).size;
+  const latest = new Map<number, EntranceLog>();
+  logs.forEach((log) => {
+    if (!admitted(log) || !log.memberId) return;
+    const time = logDate(log).getTime();
+    if (time < from) return;
+    const previous = latest.get(log.memberId);
+    if (!previous || time > logDate(previous).getTime()) latest.set(log.memberId, log);
+  });
+  return [...latest.values()].sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+}
+
+const nextBirthday = (born: Date, today: Date) => {
+  const make = (year: number) => {
+    const date = new Date(year, born.getMonth(), born.getDate());
+    // 29 Feb lands on 28 Feb in a non-leap year.
+    if (born.getMonth() === 1 && born.getDate() === 29 && date.getMonth() !== 1) {
+      return new Date(year, 1, 28);
+    }
+    return date;
+  };
+  const thisYear = make(today.getFullYear());
+  return thisYear < today ? make(today.getFullYear() + 1) : thisYear;
+};
+
+/** Members whose birthday falls today or within the next `withinDays` days, soonest first. */
+export function upcomingBirthdays(members: Member[], withinDays: number, now = new Date()) {
+  const today = startOfDay(now);
+  return members
+    .flatMap((member) => {
+      const born = parseGRDate(member.dateBirth ?? "");
+      if (!born) return [];
+      const days = Math.round((nextBirthday(born, today).getTime() - today.getTime()) / DAY_MS);
+      return days <= withinDays ? [{ member, days }] : [];
+    })
+    .sort((a, b) => a.days - b.days || a.member.name.localeCompare(b.member.name, "el"));
 }
 
 /** Non-expired members who have not visited for `days` days, longest absence first. */

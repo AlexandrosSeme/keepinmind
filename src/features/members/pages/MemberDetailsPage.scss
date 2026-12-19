@@ -26,7 +26,13 @@
   .km-member {
     flex: 1 1 auto;
     min-height: 0;
+    height: 100%;
     gap: 0.5rem;
+  }
+
+  .km-member__sheet,
+  .km-member .km-page-header {
+    flex: 0 0 auto;
   }
 }
 
@@ -527,7 +533,7 @@
 }
 
 .km-member__medical-empty {
-  margin: 0;
+  margin: auto 0;
   color: var(--km-text-muted);
   font-size: 0.75rem;
   line-height: 1.3;
@@ -748,8 +754,8 @@
 @media (min-width: 992px) {
   .km-member__grid {
     flex: 1 1 auto;
-    min-height: 180px;
-    max-height: 320px;
+    min-height: 160px;
+    max-height: none;
     overflow: hidden;
     grid-template-columns: 1fr 1fr;
     align-items: stretch;
@@ -821,7 +827,7 @@
   }
 
   .km-member__grid {
-    min-height: 168px;
+    min-height: 140px;
     max-height: none;
   }
 
@@ -882,8 +888,8 @@
   }
 }
 
-/* Large desktop: use the extra room for readable answers, without stretching empty cards. */
-@media (min-width: 1600px) and (min-height: 980px) {
+/* Large desktop: use the extra room for readable answers, and let visits fill the rest. */
+@media (min-width: 1600px) and (min-height: 1120px) {
   .km-member__kpis {
     max-width: 560px;
     gap: 0.5rem;
@@ -925,13 +931,39 @@
   }
 
   .km-member__ledger {
-    flex-basis: 188px;
-    height: 188px;
+    flex-basis: 248px;
+    height: 248px;
   }
 
   .km-member__grid {
-    min-height: 260px;
-    max-height: 380px;
+    flex: 0 1 500px;
+    min-height: 280px;
+    max-height: 500px;
+  }
+
+  .km-member__chart {
+    min-height: 180px;
+  }
+
+  .km-member__medical-note {
+    white-space: normal;
+  }
+}
+
+/* Ultrawide: keep fields and payment rows from stretching across the card. */
+@media (min-width: 1800px) {
+  .km-member__fields {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) 8.75rem;
+  }
+
+  .km-member__save {
+    grid-column: 5;
+    grid-row: 1 / span 3;
+  }
+
+  .km-member__ledger-row {
+    grid-template-columns: minmax(10rem, 16rem) minmax(6.5rem, 8.5rem) auto;
+    justify-content: start;
   }
 }
 

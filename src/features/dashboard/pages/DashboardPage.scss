@@ -347,6 +347,11 @@
   text-decoration: underline;
 }
 
+.km-dash-panel > .card-body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
 .km-dash-panel .card-header,
 .km-dash .km-dashboard__panel .card-header {
   flex-shrink: 0;
@@ -1058,4 +1063,180 @@
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+}
+
+/* Wide dashboard: use the card width instead of leaving a gap across each tile. */
+@container (min-width: 1180px) {
+  .km-stat-tile {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    column-gap: 0.85rem;
+    row-gap: 0.15rem;
+    min-height: 92px;
+    padding: 0.85rem 1rem;
+  }
+
+  .km-stat-tile__head {
+    grid-column: 1;
+    grid-row: 1;
+    justify-content: flex-start;
+    gap: 0.55rem;
+  }
+
+  .km-stat-tile__icon {
+    order: -1;
+    width: 34px;
+    height: 34px;
+  }
+
+  .km-stat-tile__value {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    font-size: 2rem;
+    text-align: right;
+  }
+
+  .km-stat-tile__foot {
+    grid-column: 1;
+    grid-row: 2;
+  }
+}
+
+@container (min-width: 1400px) {
+  .km-dash-grid > .km-col-8 .km-chart,
+  .km-dash-grid > .km-col-5 .km-chart {
+    height: 340px !important;
+  }
+}
+
+.km-dash-grid > .km-dash-peak,
+.km-dash-grid > .km-dash-checkins,
+.km-dash-grid > .km-dash-desk-col {
+  display: flex;
+  flex-direction: column;
+  height: 380px;
+  min-height: 380px;
+  max-height: 380px;
+  overflow: hidden;
+}
+
+.km-dash-grid > .km-dash-peak,
+.km-dash-grid > .km-dash-checkins > .card,
+.km-dash-grid > .km-dash-desk-col > .card {
+  flex: 1 1 auto;
+  width: 100%;
+  height: 380px;
+  min-height: 0;
+  max-height: 380px;
+}
+
+.km-dash-grid > .km-dash-peak > .card-body,
+.km-dash-grid > .km-dash-desk-col > .card > .card-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.km-dash-grid > .km-dash-checkins > .card > .card-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.km-dash-checkins .card-header,
+.km-dash-peak .card-header {
+  flex-wrap: wrap;
+}
+
+.km-dash-peak .km-chart {
+  flex: 1 1 auto;
+  min-height: 220px;
+  height: auto !important;
+}
+
+.km-desk-tabs {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.35rem;
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid var(--km-border);
+}
+
+.km-desk-tabs__tab {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0.35rem 0.5rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--km-canvas);
+  color: var(--km-text-muted);
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.km-desk-tabs__tab span {
+  min-width: 1.15rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: rgba(26, 26, 26, 0.08);
+  font-size: 0.7rem;
+}
+
+.km-desk-tabs__tab.is-active {
+  background: var(--km-brand);
+  color: var(--km-on-brand);
+}
+
+.km-desk-tabs__tab.is-active span {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.km-desk-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.km-desk-empty {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--km-text-muted);
+}
+
+.km-follow-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.km-follow-row small {
+  font-size: 0.72rem;
+}
+
+.km-desk-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.km-desk-meta {
+  font-size: 0.78rem;
+  color: var(--km-text-muted);
+  white-space: nowrap;
+}
+
+.km-desk-meta.is-today {
+  color: var(--km-text);
+  font-weight: 700;
 }

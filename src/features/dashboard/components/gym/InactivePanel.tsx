@@ -32,13 +32,13 @@ const InactivePanel: React.FC<InactivePanelProps> = ({ rows, now }) => {
         />
       ) : (
         rows.slice(0, 12).map(({ member, lastVisit }) => (
-          <div key={member.id} className="km-dashboard__row d-flex align-items-center gap-2">
+          <div key={member.id} className="km-feed__row km-follow-row">
             <button
               type="button"
-              className="km-row-link min-w-0 flex-grow-1"
+              className="km-row-link min-w-0"
               onClick={() => navigate(`/members/${member.id}`)}
             >
-              <div className="fw-semibold text-dark text-truncate">{surnameFirst(member.name)}</div>
+              <div className="km-feed__name text-truncate">{surnameFirst(member.name)}</div>
               <small className="text-muted">
                 {lastVisit === null
                   ? t("trainer.inactive.never")

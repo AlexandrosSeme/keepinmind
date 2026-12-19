@@ -26,6 +26,7 @@ import {
   classSlots,
   inactiveMembers,
   presentNow,
+  upcomingBirthdays,
   sameDay,
   startOfDay,
   trainerStats,
@@ -40,24 +41,20 @@ import StatTile from "../components/StatTile";
 import ExpiriesPanel from "../components/ExpiriesPanel";
 // import SchedulePanel from "../components/gym/SchedulePanel";
 import CheckinFeed from "../components/gym/CheckinFeed";
+import DeskPanel from "../components/gym/DeskPanel";
 import InactivePanel from "../components/gym/InactivePanel";
 // import TrainerSelect from "../components/gym/TrainerSelect";
 // import TrainersOverview from "../components/gym/TrainersOverview";
 import { useTrainerDirectory } from "../components/gym/useTrainerDirectory";
 
-/** 30-minute slots while the gym is open: Mon–Fri 07:00–23:00, Sat 09:00–20:00, Sun 09:00–17:00. */
+/** Hourly slots while the gym is open: Mon–Fri 07:00–23:00, Sat 09:00–20:00, Sun 09:00–17:00. */
 const openingHours = (day: Date) => {
   const [open, close] = day.getDay() === 0 ? [9, 17] : day.getDay() === 6 ? [9, 20] : [7, 23];
-  const start = open * 2;
-  const end = close * 2;
-  return Array.from({ length: end - start }, (_, i) => start + i);
+  return Array.from({ length: close - open }, (_, i) => open + i);
 };
 
-const slotLabel = (slot: number) => {
-  const hour = Math.floor(slot / 2);
-  const minute = slot % 2 === 0 ? "00" : "30";
-  return `${String(hour).padStart(2, "0")}:${minute}`;
-};
+const slotLabel = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
+const slotRange = (hour: number) => `${slotLabel(hour)}–${slotLabel(hour + 1)}`;
 const WINDOW_DAYS = 7;
 /** How far the peak-hours carousel can step back. The visit query also covers the 4-week average behind the oldest day. */
 const PEAK_DAYS = 60;
@@ -115,6 +112,7 @@ const GymView: React.FC<GymViewProps> = ({
   }).length;
   const week = visitsByDay(logs, 7);
   const inactive = useMemo(() => inactiveMembers(members, logs, 14), [members, logs]);
+  const birthdays = useMemo(() => upcomingBirthdays(members, 7, now), [members, now]);
 
   // Peak-hours chart: today (actual so far + estimate for the rest) or a past day (full).
   const peakDay = addDays(startOfDay(now), -peakOffset);
@@ -122,18 +120,19 @@ const GymView: React.FC<GymViewProps> = ({
   const hourActual = visitsByHour(logs, peakDay);
   const hourAvg = averageVisitsByHour(logs, peakDay, 4);
   const openHours = openingHours(peakDay);
-  const currentSlot = isToday ? now.getHours() * 2 + (now.getMinutes() >= 30 ? 1 : 0) : 48;
+  const currentSlot = isToday ? now.getHours() : 24;
   const peakData: ChartData<"bar" | "line", (number | null)[], string> = {
     labels: openHours.map(slotLabel),
     datasets: [
       {
         type: "bar",
         label: isToday ? t("trainer.peak.today") : t("trainer.peak.actual"),
-        // Slots that have not started yet have no actual value (not 0).
+        // Hours that have not started yet have no actual value (not 0).
         data: openHours.map((h) => (h <= currentSlot ? hourActual[h] : null)),
-        backgroundColor: openHours.map((h) => (h === currentSlot ? BRAND.yellow : BRAND.ink)),
-        borderRadius: 5,
-        barPercentage: 0.75,
+        backgroundColor: openHours.map((h) => (h === currentSlot ? BRAND.yellow : BRAND.muted)),
+        borderRadius: 4,
+        barPercentage: 0.88,
+        categoryPercentage: 1,
         grouped: false,
         order: 2,
       },
@@ -147,8 +146,9 @@ const GymView: React.FC<GymViewProps> = ({
             backgroundColor: "rgba(26, 26, 26, 0.14)",
             borderColor: "rgba(26, 26, 26, 0.35)",
             borderWidth: 1,
-            borderRadius: 5,
-            barPercentage: 0.75,
+            borderRadius: 4,
+            barPercentage: 0.88,
+            categoryPercentage: 0.96,
             grouped: false,
             order: 3,
           },
@@ -171,12 +171,31 @@ const GymView: React.FC<GymViewProps> = ({
     ],
   };
   const peakOptions = cartesianOptions<"bar" | "line">({ legend: true });
+  peakOptions.maintainAspectRatio = false;
+  peakOptions.plugins!.legend!.align = "start";
+  peakOptions.plugins!.legend!.labels = {
+    ...peakOptions.plugins!.legend!.labels,
+    padding: 8,
+    font: { size: 10, weight: 700 },
+  };
+  peakOptions.plugins!.tooltip!.callbacks!.title = (items) => {
+    const slot = openHours[items[0]?.dataIndex ?? 0];
+    return slot === undefined ? "" : slotRange(slot);
+  };
   peakOptions.plugins!.tooltip!.callbacks!.label = (ctx) => {
     if (ctx.parsed.y === null) return "";
     const inProgress =
       ctx.datasetIndex === 0 && openHours[ctx.dataIndex] === currentSlot;
     return ` ${ctx.dataset.label}${inProgress ? ` (${t("trainer.peak.inProgress")})` : ""}: ${ctx.parsed.y}`;
   };
+  const peakScale = peakOptions.scales?.x;
+  if (peakScale?.ticks) {
+    // Keep every hour when the card is wide enough; skip labels that would collide.
+    peakScale.ticks.autoSkip = true;
+    peakScale.ticks.autoSkipPadding = 8;
+    peakScale.ticks.maxRotation = 0;
+    peakScale.ticks.callback = (_value, index) => slotLabel(openHours[index] ?? 0);
+  }
   const peakLabel =
     peakOffset === 0
       ? t("trainer.schedule.today")
@@ -209,16 +228,14 @@ const GymView: React.FC<GymViewProps> = ({
         <Hand size={14} className="me-1" />
         {t("quickActions.manual")}
       </button>
+      <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => navigate("/members?new=1")}>
+        <UserPlus size={14} className="me-1" />
+        {t("trainer.desk.newMember")}
+      </button>
       {/* <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => navigate("/calendar")}>
         <CalendarDays size={14} className="me-1" />
         {t("quickActions.calendar")}
       </button> */}
-      {!manager && (
-        <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => navigate("/members")}>
-          <UserPlus size={14} className="me-1" />
-          {t("quickActions.member")}
-        </button>
-      )}
     </>
   );
 
@@ -300,9 +317,9 @@ const GymView: React.FC<GymViewProps> = ({
               onChange={setPeakOffset}
             />
           }
-          className={`km-dash-panel ${manager ? "km-col-6 km-dash-panel--tall" : "km-col-8"}`}
+          className="km-dash-panel km-col-6 km-dash-peak"
         >
-          <div className="km-chart" style={{ height: manager ? 320 : 240 }}>
+          <div className="km-chart">
             <Chart<"bar" | "line", (number | null)[], string>
               type="bar"
               data={peakData}
@@ -311,8 +328,16 @@ const GymView: React.FC<GymViewProps> = ({
           </div>
         </PanelCard>
 
-        <div className="km-col-6">
-          <CheckinFeed logs={logs} maxDays={PEAK_DAYS} />
+        <div className="km-col-3 km-dash-checkins">
+          <CheckinFeed
+            logs={logs}
+            maxDays={PEAK_DAYS}
+            offset={peakOffset}
+            onOffsetChange={setPeakOffset}
+          />
+        </div>
+        <div className="km-col-3 km-dash-desk-col">
+          <DeskPanel members={members} birthdays={birthdays} />
         </div>
         <PanelCard title={t("trainer.week.title")} className="km-dash-panel km-col-4">
           <div className="km-chart">

@@ -165,7 +165,7 @@ const dashboard: LocaleShape<typeof el> = {
     peak: {
       title: "Peak hours",
       today: "Today",
-      average: "Same weekday avg (4 wks)",
+      average: "4-wk avg",
       inProgress: "in progress",
       estimate: "Estimate",
       actual: "Check-ins",
@@ -175,6 +175,19 @@ const dashboard: LocaleShape<typeof el> = {
       newer: "Next day",
     },
     week: { title: "Visits · 7 days", dataset: "Visits" },
+    desk: {
+      title: "Front desk",
+      newMember: "New member",
+      signups: "Sign-ups to approve",
+      signupsTab: "Sign-ups",
+      signupsEmpty: "No pending sign-ups",
+      birthdays: "Birthdays · 7 days",
+      birthdaysTab: "Birthdays",
+      birthdaysEmpty: "No birthdays in the next 7 days",
+      birthdayToday: "Today",
+      birthdayTomorrow: "Tomorrow",
+      birthdayIn: "in {{count}} days",
+    },
     occupancy: {
       title: "Class occupancy · 7 days",
       empty: "No classes",

@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Download, FileSpreadsheet, Plus, QrCode, Search, UserPlus } from "lucide-react";
 import { ImageModal, PageHeader, Select } from "@/shared/ui";
@@ -29,6 +29,7 @@ const MembersPage: React.FC = () => {
   const { members } = useMembers();
   const { addMember, editMember, removeMember } = useMemberMutations();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<MemberStatus | "">("");
   const [signupOnly, setSignupOnly] = useState(false);
@@ -39,6 +40,18 @@ const MembersPage: React.FC = () => {
   const [importResult, setImportResult] = useState<MemberImportResult | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const openNew = searchParams.get("new") === "1";
+    const showSignups = searchParams.get("signups") === "1";
+    if (!openNew && !showSignups) return;
+    if (openNew) setForm({ mode: "add" });
+    if (showSignups) setSignupOnly(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete("new");
+    next.delete("signups");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   const handleDelete = async (member: Member) => {
     if (window.confirm(t("confirmDelete"))) {

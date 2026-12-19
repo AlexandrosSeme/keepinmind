@@ -10,13 +10,22 @@ import { addDays, sameDay, startOfDay } from "../../lib/analytics";
 import DashboardEmpty from "../DashboardEmpty";
 
 /** Check-ins for one day, newest first. The day steps back the same way as peak hours. */
-const CheckinFeed: React.FC<{ logs: EntranceLog[]; maxDays?: number }> = ({
+const CheckinFeed: React.FC<{
+  logs: EntranceLog[];
+  maxDays?: number;
+  offset?: number;
+  onOffsetChange?: (offset: number) => void;
+}> = ({
   logs,
   maxDays = 60,
+  offset: offsetProp,
+  onOffsetChange,
 }) => {
   const navigate = useNavigate();
   const { t } = useTranslation("dashboard");
-  const [offset, setOffset] = useState(0);
+  const [internalOffset, setInternalOffset] = useState(0);
+  const offset = offsetProp ?? internalOffset;
+  const setOffset = onOffsetChange ?? setInternalOffset;
   const today = offset === 0;
   const day = addDays(startOfDay(new Date()), -offset);
   const dayLogs = logs
@@ -58,7 +67,7 @@ const CheckinFeed: React.FC<{ logs: EntranceLog[]; maxDays?: number }> = ({
           <LinkButton onClick={() => navigate("/attendance")}>{t("all")}</LinkButton>
         </span>
       }
-      className="km-dash-panel km-dash-panel--tall"
+      className="km-dash-panel"
       bodyClassName="p-0 km-dash-scroll"
     >
       {dayLogs.length === 0 ? (

@@ -162,7 +162,7 @@ const dashboard = {
     peak: {
       title: "Ώρες αιχμής",
       today: "Σήμερα",
-      average: "Μ.Ο. ίδιας ημέρας (4 εβδ.)",
+      average: "Μ.Ο. 4 εβδ.",
       inProgress: "σε εξέλιξη",
       estimate: "Εκτίμηση",
       actual: "Είσοδοι",
@@ -172,6 +172,19 @@ const dashboard = {
       newer: "Επόμενη ημέρα",
     },
     week: { title: "Επισκέψεις 7 ημερών", dataset: "Επισκέψεις" },
+    desk: {
+      title: "Ρεσεψιόν",
+      newMember: "Νέο μέλος",
+      signups: "Εγγραφές προς έγκριση",
+      signupsTab: "Εγγραφές",
+      signupsEmpty: "Καμία εκκρεμής εγγραφή",
+      birthdays: "Γενέθλια · 7 ημέρες",
+      birthdaysTab: "Γενέθλια",
+      birthdaysEmpty: "Δεν υπάρχουν γενέθλια για τις επόμενες 7 ημέρες",
+      birthdayToday: "Σήμερα",
+      birthdayTomorrow: "Αύριο",
+      birthdayIn: "σε {{count}} ημέρες",
+    },
     occupancy: {
       title: "Πληρότητα μαθημάτων · 7 ημ.",
       empty: "Χωρίς μαθήματα",

@@ -63,6 +63,12 @@
   }
 }
 
+@media (min-width: 1800px) {
+  .km-subscriptions__grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 .km-plan-card {
   display: flex;
   flex-direction: column;

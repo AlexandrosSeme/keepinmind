@@ -84,7 +84,7 @@ const QRScannerPage: React.FC = () => {
   };
 
   return (
-    <div className="container mt-4">
+    <div className="km-scanner">
       <div className="row">
         <div className="col-12">
           <h2 className="mb-4">{t("page.title")}</h2>
