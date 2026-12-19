@@ -13,6 +13,7 @@ import {
 import { useMemberPhoto } from "@/features/members/hooks/useMemberPhoto";
 import { useMemberSession } from "../session/useMemberSession";
 import InstallAppButton from "../components/InstallAppButton";
+import MemberWait from "../components/MemberWait";
 
 const MemberProfile: React.FC = () => {
   const { t } = useTranslation("memberPortal");
@@ -29,7 +30,7 @@ const MemberProfile: React.FC = () => {
 
   const photoSrc = useMemberPhoto(member?.photo_url ? member.id : undefined);
 
-  if (!member) return null;
+  if (!member) return <MemberWait />;
 
   const handleLogout = () => {
     logout();

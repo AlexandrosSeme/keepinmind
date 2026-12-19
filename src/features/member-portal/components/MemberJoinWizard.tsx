@@ -20,6 +20,8 @@ const EMPTY_HEALTH: Record<(typeof YES_NO)[number], boolean | null> = {
 const RULES = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"] as const;
 
 interface MemberJoinWizardProps {
+  initialPhone?: string;
+  unknownPhone?: boolean;
   onWillFinish: () => void;
   onComplete: (firstName: string) => void;
   onFail: () => void;
@@ -27,6 +29,8 @@ interface MemberJoinWizardProps {
 }
 
 const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
+  initialPhone = "",
+  unknownPhone = false,
   onWillFinish,
   onComplete,
   onFail,
@@ -43,7 +47,7 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
   const [area, setArea] = useState("");
   const [homePhone, setHomePhone] = useState("");
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState(initialPhone);
   const [health, setHealth] = useState(EMPTY_HEALTH);
   const [conditions, setConditions] = useState("");
   const [cause, setCause] = useState("");
@@ -166,7 +170,9 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
           }}
         >
           <h1 className="mp-join-title">{t("join.detailsTitle")}</h1>
-          <p className="mp-join-lead">{t("join.detailsLead")}</p>
+          <p className="mp-join-lead">
+            {unknownPhone ? t("join.unknownPhone") : t("join.detailsLead")}
+          </p>
           <div className="mp-field-row">
             <div className="mp-field">
               <label htmlFor="join-first">{t("login.firstName")}</label>
@@ -399,7 +405,14 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
               {t("join.back")}
             </button>
             <button type="button" className="mp-btn mp-btn-primary" onClick={() => void submit()} disabled={submitting}>
-              {submitting ? t("join.submitting") : t("join.submit")}
+              {submitting ? (
+                <>
+                  <span className="spinner-border spinner-border-sm" aria-hidden="true" />
+                  {t("join.submitting")}
+                </>
+              ) : (
+                t("join.submit")
+              )}
             </button>
           </div>
         </div>

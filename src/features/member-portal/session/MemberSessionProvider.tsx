@@ -48,11 +48,19 @@ export default function MemberSessionProvider({
   }, []);
 
   const login = async (phone: string) => {
-    const { member: m, error } = await loginMemberByPhone(phone);
-    if (error || !m) return error || i18n.t("memberPortal:errors.loginFailed");
+    const { member: m, error, notFound } = await loginMemberByPhone(phone);
+    if (notFound) {
+      return { error: error || i18n.t("memberPortal:errors.notFound"), notFound: true };
+    }
+    if (error || !m) {
+      return {
+        error: error || i18n.t("memberPortal:errors.loginFailed"),
+        notFound: false,
+      };
+    }
     setSession(loadMemberSession());
     setMember(m);
-    return null;
+    return { error: null, notFound: false };
   };
 
   const join = async (input: WalkInInput) => {

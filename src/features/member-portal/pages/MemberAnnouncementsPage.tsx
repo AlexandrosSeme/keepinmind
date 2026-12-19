@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { formatDate } from "@/shared/lib/date";
 import { fetchPortalAnnouncements } from "../api";
 import type { Announcement } from "@/features/announcements";
+import MemberWait from "../components/MemberWait";
 
 const MemberAnnouncements: React.FC = () => {
   const { t } = useTranslation(["memberPortal", "common"]);
@@ -25,7 +26,7 @@ const MemberAnnouncements: React.FC = () => {
       <p className="mp-page-sub">{t("announcements.subtitle")}</p>
 
       {loading ? (
-        <div className="mp-empty">{t("common:loading")}</div>
+        <MemberWait label={t("common:loading")} />
       ) : items.length === 0 ? (
         <div className="mp-empty">
           <Megaphone size={28} className="mb-2 opacity-50" />

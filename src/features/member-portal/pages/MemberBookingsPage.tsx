@@ -6,6 +6,7 @@ import { StatusBadge } from "@/shared/ui";
 import { cancelPortalBooking, fetchPortalBookings } from "../api";
 import type { Booking } from "@/features/bookings";
 import { useMemberSession } from "../session/useMemberSession";
+import MemberWait from "../components/MemberWait";
 
 const MemberBookings: React.FC = () => {
   const { t } = useTranslation(["memberPortal", "common"]);
@@ -54,7 +55,7 @@ const MemberBookings: React.FC = () => {
       <p className="mp-page-sub">{t("bookings.subtitle")}</p>
 
       {loading ? (
-        <div className="mp-empty">{t("common:loading")}</div>
+        <MemberWait label={t("common:loading")} />
       ) : (
         <>
           <div className="mp-card-title mb-2">{t("bookings.upcoming")}</div>

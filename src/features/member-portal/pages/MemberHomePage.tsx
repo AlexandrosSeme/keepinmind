@@ -9,6 +9,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { StatusBadge } from "@/shared/ui";
+import MemberWait from "../components/MemberWait";
 import { formatClock, formatDate } from "@/shared/lib/date";
 import {
   fetchPortalAnnouncements,
@@ -26,15 +27,19 @@ const MemberHome: React.FC = () => {
   const [announcement, setAnnouncement] = useState<Announcement | null>(null);
   const [upcoming, setUpcoming] = useState<Booking[]>([]);
   const [debts, setDebts] = useState<Debt[]>([]);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     if (!member) return;
+    let cancelled = false;
+    setReady(false);
     (async () => {
       const [anns, books, d] = await Promise.all([
         fetchPortalAnnouncements(),
         fetchPortalBookings(member.id),
         fetchPortalDebt(),
       ]);
+      if (cancelled) return;
       setAnnouncement(anns[0] || null);
       const now = Date.now();
       setUpcoming(
@@ -47,10 +52,14 @@ const MemberHome: React.FC = () => {
           .slice(0, 3),
       );
       setDebts(d);
+      setReady(true);
     })();
+    return () => {
+      cancelled = true;
+    };
   }, [member]);
 
-  if (!member || !session) return null;
+  if (!member || !session || !ready) return <MemberWait />;
 
   const firstName = member.name.split(" ")[0];
 

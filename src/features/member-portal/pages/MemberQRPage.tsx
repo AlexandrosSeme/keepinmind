@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { QRCodeSVG } from "qrcode.react";
 import { StatusBadge } from "@/shared/ui";
+import MemberWait from "../components/MemberWait";
 import { surnameFirst } from "@/shared/lib/personName";
 import { fetchEntryQr } from "../api";
 import { useMemberSession } from "../session/useMemberSession";
@@ -75,7 +76,7 @@ const MemberQRPage: React.FC = () => {
     };
   }, [member, canEnter, t]);
 
-  if (!member) return null;
+  if (!member) return <MemberWait />;
 
   return (
     <div>
@@ -90,7 +91,7 @@ const MemberQRPage: React.FC = () => {
       {canEnter && (
       <div className="mp-qr-wrap">
         {loading && !token ? (
-          <p className="text-muted mb-0">{t("qr.loading")}</p>
+          <MemberWait label={t("qr.loading")} />
         ) : token ? (
           <QRCodeSVG value={token} size={260} level="M" includeMargin />
         ) : null}

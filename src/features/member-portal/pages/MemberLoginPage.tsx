@@ -5,6 +5,7 @@ import { Check } from "lucide-react";
 import { LanguageSwitcher, PhoneField } from "@/shared/ui";
 import InstallAppButton from "../components/InstallAppButton";
 import MemberJoinWizard from "../components/MemberJoinWizard";
+import MemberWait from "../components/MemberWait";
 import { useMemberSession } from "../session/useMemberSession";
 import "../styles/memberPortal.scss";
 
@@ -12,24 +13,42 @@ const MemberLogin: React.FC = () => {
   const { t } = useTranslation("memberPortal");
   const navigate = useNavigate();
   const { session, login, loading } = useMemberSession();
-  const [mode, setMode] = useState<"join" | "login">("join");
+  const [mode, setMode] = useState<"join" | "login">("login");
   const [phone, setPhone] = useState("");
+  const [unknownPhone, setUnknownPhone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [welcome, setWelcome] = useState<string | null>(null);
   const holdInstall = useRef(false);
 
-  if (!loading && session && !holdInstall.current) {
+  if (loading) {
+    return <MemberWait screen />;
+  }
+
+  if (session && !holdInstall.current) {
     return <Navigate to="/member/app" replace />;
   }
+
+  const openRegister = (fromUnknownPhone: boolean) => {
+    setError(null);
+    setUnknownPhone(fromUnknownPhone);
+    setMode("join");
+  };
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
     setSubmitting(true);
-    const err = await login(phone);
-    setSubmitting(false);
-    if (err) setError(err);
+    const result = await login(phone);
+    if (result.notFound) {
+      setSubmitting(false);
+      openRegister(true);
+      return;
+    }
+    if (result.error) {
+      setSubmitting(false);
+      setError(result.error);
+    }
   };
 
   const tall = mode === "join" && !welcome;
@@ -90,31 +109,46 @@ const MemberLogin: React.FC = () => {
                   required
                 />
               </div>
-              <button type="submit" className="mp-btn mp-btn-primary" disabled={submitting}>
-                {submitting ? t("login.submitting") : t("login.submit")}
-              </button>
+              <div className="mp-login-actions">
+                <button type="submit" className="mp-btn mp-btn-primary" disabled={submitting}>
+                  {submitting ? (
+                    <>
+                      <span className="spinner-border spinner-border-sm" aria-hidden="true" />
+                      {t("login.submitting")}
+                    </>
+                  ) : (
+                    t("login.submit")
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className="mp-btn mp-btn-ghost"
+                  disabled={submitting}
+                  onClick={() => openRegister(false)}
+                >
+                  {t("login.register")}
+                </button>
+              </div>
             </form>
             <p className="text-muted text-center mb-0 mp-text-xs mp-login-note">{t("login.help")}</p>
-            <button type="button" className="mp-join-switch" onClick={() => setMode("join")}>
-              {t("join.start")}
-            </button>
           </>
         ) : (
-          <>
-            <MemberJoinWizard
-              onWillFinish={() => {
-                holdInstall.current = true;
-              }}
-              onComplete={(name) => setWelcome(name)}
-              onFail={() => {
-                holdInstall.current = false;
-              }}
-              onSignIn={() => {
-                setError(null);
-                setMode("login");
-              }}
-            />
-          </>
+          <MemberJoinWizard
+            initialPhone={phone}
+            unknownPhone={unknownPhone}
+            onWillFinish={() => {
+              holdInstall.current = true;
+            }}
+            onComplete={(name) => setWelcome(name)}
+            onFail={() => {
+              holdInstall.current = false;
+            }}
+            onSignIn={() => {
+              setError(null);
+              setUnknownPhone(false);
+              setMode("login");
+            }}
+          />
         )}
       </div>
     </div>

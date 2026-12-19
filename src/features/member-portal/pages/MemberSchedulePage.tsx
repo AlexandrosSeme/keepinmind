@@ -9,6 +9,7 @@ import {
 } from "../api";
 import type { Booking, ClassSession } from "@/features/bookings";
 import { useMemberSession } from "../session/useMemberSession";
+import MemberWait from "../components/MemberWait";
 
 function buildDemoSessions(): ClassSession[] {
   const base = new Date();
@@ -131,7 +132,7 @@ const MemberSchedule: React.FC = () => {
       )}
 
       {loading ? (
-        <div className="mp-empty">{t("schedule.loading")}</div>
+        <MemberWait label={t("schedule.loading")} />
       ) : sessions.length === 0 ? (
         <div className="mp-empty">
           <Calendar size={28} className="mb-2 opacity-50" />

@@ -2,11 +2,16 @@ import { createContext } from "react";
 import type { Member } from "@/features/members";
 import type { MemberSession, WalkInInput } from "../api";
 
+export interface MemberLoginOutcome {
+  error: string | null;
+  notFound: boolean;
+}
+
 export interface MemberSessionContextValue {
   session: MemberSession | null;
   member: Member | null;
   loading: boolean;
-  login: (phone: string) => Promise<string | null>;
+  login: (phone: string) => Promise<MemberLoginOutcome>;
   join: (input: WalkInInput) => Promise<string | null>;
   logout: () => void;
   refreshMember: () => Promise<void>;

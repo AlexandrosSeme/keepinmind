@@ -9,8 +9,9 @@ import {
   QrCode,
   User,
 } from "lucide-react";
-import { LanguageSwitcher, PageLoader } from "@/shared/ui";
+import { LanguageSwitcher } from "@/shared/ui";
 import InstallAppButton from "./InstallAppButton";
+import MemberWait from "./MemberWait";
 import { PortalUsbBridge } from "@/features/checkin";
 import { useMemberSession } from "../session/useMemberSession";
 import "../styles/memberPortal.scss";
@@ -22,7 +23,7 @@ const MemberLayout: React.FC = () => {
   if (loading) {
     return (
       <div className="mp-shell mp-shell--center">
-        <div className="spinner-border text-warning" role="status" />
+        <MemberWait />
       </div>
     );
   }
@@ -81,7 +82,7 @@ const MemberLayout: React.FC = () => {
       </header>
 
       <main className="mp-main">
-        <Suspense fallback={<PageLoader />}>
+        <Suspense fallback={<MemberWait />}>
           <Outlet />
         </Suspense>
       </main>

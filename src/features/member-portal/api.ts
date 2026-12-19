@@ -312,13 +312,24 @@ export async function cancelPortalBooking(bookingId: number): Promise<boolean> {
   }
 }
 
+export interface MemberLoginResult {
+  member: Member | null;
+  error: string | null;
+  /** True when this phone is not on the member list, so the person should register. */
+  notFound: boolean;
+}
+
 /** Phone login against the member portal. Issues the token that mints a live QR. */
 export async function loginMemberByPhone(
   phoneInput: string,
-): Promise<{ member: Member | null; error: string | null }> {
+): Promise<MemberLoginResult> {
   const phone = nationalPhone(phoneInput);
   if (phone.length !== NATIONAL_LENGTH) {
-    return { member: null, error: i18n.t("memberPortal:errors.invalidPhone") };
+    return {
+      member: null,
+      error: i18n.t("memberPortal:errors.invalidPhone"),
+      notFound: false,
+    };
   }
 
   try {
@@ -329,7 +340,11 @@ export async function loginMemberByPhone(
     const token = payload.data?.token;
     const raw = payload.data?.member;
     if (!token || !raw?.id) {
-      return { member: null, error: i18n.t("memberPortal:errors.loginFailed") };
+      return {
+        member: null,
+        error: i18n.t("memberPortal:errors.loginFailed"),
+        notFound: false,
+      };
     }
 
     const member = portalMemberToMember(raw, phone);
@@ -340,22 +355,49 @@ export async function loginMemberByPhone(
       phone: member.phone,
       loggedInAt: new Date().toISOString(),
     });
-    return { member, error: null };
+    return { member, error: null, notFound: false };
   } catch (error) {
     if (error instanceof ApiError) {
       const text = error.message.toLowerCase();
       if (error.status === 401 && text.includes("sms")) {
-        return { member: null, error: i18n.t("memberPortal:errors.otpRequired") };
+        return {
+          member: null,
+          error: i18n.t("memberPortal:errors.otpRequired"),
+          notFound: false,
+        };
       }
       if (error.status === 401 && text.includes("disabled")) {
-        return { member: null, error: i18n.t("memberPortal:errors.phoneDisabled") };
+        return {
+          member: null,
+          error: i18n.t("memberPortal:errors.phoneDisabled"),
+          notFound: false,
+        };
+      }
+      if (error.status === 401 && (text.includes("no member") || text.includes("not found"))) {
+        return {
+          member: null,
+          error: i18n.t("memberPortal:errors.notFound"),
+          notFound: true,
+        };
       }
       if (error.status === 401) {
-        return { member: null, error: i18n.t("memberPortal:errors.notFound") };
+        return {
+          member: null,
+          error: i18n.t("memberPortal:errors.loginFailed"),
+          notFound: false,
+        };
       }
-      return { member: null, error: i18n.t("memberPortal:errors.dbUnavailable") };
+      return {
+        member: null,
+        error: i18n.t("memberPortal:errors.dbUnavailable"),
+        notFound: false,
+      };
     }
-    return { member: null, error: i18n.t("memberPortal:errors.loginError") };
+    return {
+      member: null,
+      error: i18n.t("memberPortal:errors.loginError"),
+      notFound: false,
+    };
   }
 }
 
