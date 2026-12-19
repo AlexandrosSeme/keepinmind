@@ -176,6 +176,19 @@ class Member extends Model
             ->latestOfMany('ends_at');
     }
 
+    /**
+     * Walk-in portal signup that reception has not checked yet.
+     * A package on the card is the approval: until then the door stays shut.
+     */
+    public function awaitingPortalApproval(): bool
+    {
+        $this->loadMissing('currentMembership');
+
+        return is_array($this->onboarding)
+            && $this->onboarding !== []
+            && $this->currentMembership === null;
+    }
+
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);

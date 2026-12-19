@@ -36,6 +36,7 @@ const common: LocaleShape<typeof el> = {
     active: "Active",
     expiring_soon: "Expiring soon",
     expired: "Expired",
+    pending_review: "Awaiting review",
     card_lost: "Card cancelled",
     valid: "Valid",
     invalid: "Invalid",

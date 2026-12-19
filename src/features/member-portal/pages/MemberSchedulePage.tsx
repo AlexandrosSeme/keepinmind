@@ -92,6 +92,10 @@ const MemberSchedule: React.FC = () => {
       setMessage({ text: t("schedule.demoBookNotice"), ok: false });
       return;
     }
+    if (member.awaitingApproval) {
+      setMessage({ text: t("schedule.pending"), ok: false });
+      return;
+    }
     if (member.status === "expired") {
       setMessage({ text: t("schedule.expired"), ok: false });
       return;

@@ -26,7 +26,7 @@ class PortalController extends Controller
     {
         /** @var Member $member */
         $member = $request->user();
-        $member->loadMissing('user');
+        $member->loadMissing(['user', 'currentMembership.plan']);
 
         $summary = $this->portal->summary($member);
 

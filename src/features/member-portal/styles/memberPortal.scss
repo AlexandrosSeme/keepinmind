@@ -740,6 +740,11 @@
   background: var(--km-brand-soft);
 }
 
+.mp-card--pending {
+  border-color: rgba(245, 196, 0, 0.7);
+  background: var(--km-brand-soft);
+}
+
 /* Text helpers */
 .mp-text-pre {
   white-space: pre-wrap;

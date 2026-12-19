@@ -22,9 +22,9 @@ const RULES = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "1
 interface MemberJoinWizardProps {
   initialPhone?: string;
   unknownPhone?: boolean;
-  onWillFinish: () => void;
-  onComplete: (firstName: string) => void;
-  onFail: () => void;
+  onWillFinish?: () => void;
+  onComplete?: (firstName: string) => void;
+  onFail?: () => void;
   onSignIn: () => void;
 }
 
@@ -116,7 +116,7 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
       exerciseAllowed: answers.exercise,
       otherNote,
     };
-    onWillFinish();
+    onWillFinish?.();
     setSubmitting(true);
     const err = await join({
       firstName,
@@ -133,7 +133,7 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
     });
     setSubmitting(false);
     if (err) {
-      onFail();
+      onFail?.();
       setError(err);
       if (
         err === t("errors.emailTaken") ||
@@ -144,7 +144,7 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
       }
       return;
     }
-    onComplete(firstName.trim());
+    onComplete?.(firstName.trim());
   };
 
   return (

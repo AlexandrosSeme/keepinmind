@@ -59,7 +59,7 @@ export default function MemberSessionProvider({
       };
     }
     setSession(loadMemberSession());
-    setMember(m);
+    setMember((await fetchPortalProfile()) ?? m);
     return { error: null, notFound: false };
   };
 
@@ -67,7 +67,12 @@ export default function MemberSessionProvider({
     const { member: m, error } = await registerWalkIn(input);
     if (error || !m) return error || i18n.t("memberPortal:errors.loginFailed");
     setSession(loadMemberSession());
-    setMember(m);
+    const profile = await fetchPortalProfile();
+    setMember(
+      profile
+        ? { ...profile, awaitingApproval: profile.awaitingApproval || m.awaitingApproval }
+        : m,
+    );
     return null;
   };
 

@@ -62,6 +62,7 @@ const MemberHome: React.FC = () => {
   if (!member || !session || !ready) return <MemberWait />;
 
   const firstName = member.name.split(" ")[0];
+  const pending = Boolean(member.awaitingApproval);
 
   return (
     <div>
@@ -74,7 +75,7 @@ const MemberHome: React.FC = () => {
         <div className="mp-stat">
           <div className="mp-stat-label">{t("home.status")}</div>
           <div className="mt-2">
-            <StatusBadge status={member.status} />
+            <StatusBadge status={pending ? "pending_review" : member.status} />
           </div>
         </div>
         <div className="mp-stat">
@@ -85,7 +86,7 @@ const MemberHome: React.FC = () => {
         </div>
       </div>
 
-      {member.status === "expired" && (
+      {!pending && member.status === "expired" && (
         <div className="mp-card mp-card--danger mb-3">
           <p className="mb-0 text-muted mp-text-sm">{t("home.noPackageNote")}</p>
         </div>
@@ -170,7 +171,7 @@ const MemberHome: React.FC = () => {
             <Calendar size={16} />
             {t("home.schedule")}
           </Link>
-          {member.status !== "expired" && (
+          {!pending && member.status !== "expired" && (
             <Link to="/member/app/qr" className="mp-btn mp-btn-ghost">
               <QrCode size={16} />
               {t("home.entryQr")}

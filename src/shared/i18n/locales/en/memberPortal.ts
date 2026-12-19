@@ -146,6 +146,9 @@ const memberPortal: LocaleShape<typeof el> = {
     noPackage: "Not set",
     noPackageNote:
       "Your account is open. The door opens once reception adds a package to your profile.",
+    pendingTitle: "Your registration is waiting for review",
+    pendingLead:
+      "It has not been approved yet. Reception still needs to check your details. Your account is open, but the door stays closed until then.",
     debts: "Outstanding balance",
     debtsHint: "Stop by reception to settle up.",
     latestAnnouncement: "Latest announcement",
@@ -177,6 +180,7 @@ const memberPortal: LocaleShape<typeof el> = {
     demoBookNotice:
       "Sample schedule. Create classes from the admin Calendar for real bookings.",
     expired: "Your membership has expired. Renew at reception.",
+    pending: "Your registration is waiting for reception to review it. You cannot book a spot yet.",
     booked: "Spot booked successfully!",
     demoBanner:
       "Showing a sample schedule. When the coach adds classes to the Calendar, they will appear here for booking.",
@@ -199,6 +203,8 @@ const memberPortal: LocaleShape<typeof el> = {
     cardLost: "Your card has been cancelled. Stop by reception for a new card.",
     noPackage:
       "You don’t have an active package, so the door stays closed. The entry QR appears here once reception adds the dates.",
+    pending:
+      "Your registration has not been approved yet. Reception still needs to check it. The entry QR appears after that review.",
   },
   profile: {
     title: "Profile",

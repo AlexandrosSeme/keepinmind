@@ -28,6 +28,8 @@ export interface Member {
   territory?: string;
   photo_url?: string;
   card_lost?: boolean;
+  /** Portal walk-in still waiting for reception to check and approve. */
+  awaitingApproval?: boolean;
   notes?: string;
   /** Answers from the reception-QR registration. */
   onboarding?: {

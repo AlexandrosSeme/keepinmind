@@ -94,7 +94,8 @@ final class MemberOnboardingTest extends TestCase
         $this->postJson('/api/v1/portal/register', $this->portalSignup('6940007788', [
             'health' => ['medication' => true, 'medication_note' => 'Αντιυπερτασικά'],
         ]))->assertCreated()
-            ->assertJsonPath('data.member.first_name', 'Άννα');
+            ->assertJsonPath('data.member.first_name', 'Άννα')
+            ->assertJsonPath('data.member.awaiting_approval', true);
 
         $stored = Member::query()->first();
         $this->assertSame('2001-04-12', $stored?->birth_date?->toDateString());
@@ -106,7 +107,13 @@ final class MemberOnboardingTest extends TestCase
 
         $token = $this->postJson('/api/v1/portal/login', ['phone' => '6940007788'])
             ->assertOk()
+            ->assertJsonPath('data.member.awaiting_approval', true)
             ->json('data.token');
+
+        $this->withToken($token)
+            ->getJson('/api/v1/portal/me')
+            ->assertOk()
+            ->assertJsonPath('data.member.awaiting_approval', true);
 
         $entry = $this->withToken($token)->getJson('/api/v1/portal/qr-token')->assertOk()->json('data.token');
         $this->assertTrue(app(QrTokenService::class)->isRotatingToken($entry));

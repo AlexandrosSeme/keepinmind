@@ -58,6 +58,7 @@ interface PortalMemberPayload {
   phone?: string;
   email?: string;
   card_status?: string;
+  awaiting_approval?: boolean;
   membership?: PortalMembership | null;
 }
 
@@ -92,6 +93,7 @@ function portalMemberToMember(raw: PortalMemberPayload, fallbackPhone = ""): Mem
     expiry: isoToGR(endsAt),
     package: raw.membership?.plan ?? "",
     card_lost: raw.card_status === "lost",
+    awaitingApproval: Boolean(raw.awaiting_approval),
   };
 }
 
@@ -491,7 +493,10 @@ export async function registerWalkIn(
       return { member: null, error: i18n.t("memberPortal:errors.loginFailed") };
     }
 
-    const member = portalMemberToMember(raw, phone);
+    const member = {
+      ...portalMemberToMember(raw, phone),
+      awaitingApproval: Boolean(raw.awaiting_approval) || !raw.membership,
+    };
     savePortalToken(token);
     saveMemberSession({
       memberId: member.id,

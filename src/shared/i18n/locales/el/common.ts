@@ -33,6 +33,7 @@ const common = {
     active: "Ενεργή",
     expiring_soon: "Λήγει σύντομα",
     expired: "Ληγμένη",
+    pending_review: "Αναμονή ελέγχου",
     card_lost: "Κάρτα ακυρωμένη",
     valid: "Έγκυρο",
     invalid: "Μη έγκυρο",

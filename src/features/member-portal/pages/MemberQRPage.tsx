@@ -13,7 +13,9 @@ const REFRESH_LEAD_SECONDS = 15;
 const MemberQRPage: React.FC = () => {
   const { t } = useTranslation("memberPortal");
   const { member } = useMemberSession();
-  const canEnter = member?.status === "active" || member?.status === "expiring_soon";
+  const pending = Boolean(member?.awaitingApproval);
+  const canEnter =
+    !pending && (member?.status === "active" || member?.status === "expiring_soon");
   const [token, setToken] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -83,8 +85,10 @@ const MemberQRPage: React.FC = () => {
       <h1 className="mp-page-title">{t("qr.title")}</h1>
       <p className="mp-page-sub">{t("qr.subtitle")}</p>
       {!canEnter && (
-        <div className="mp-card mp-card--danger mt-3">
-          <p className="mb-0 text-muted mp-text-sm">{t("qr.noPackage")}</p>
+        <div className={`mp-card mt-3 ${pending ? "mp-card--pending" : "mp-card--danger"}`}>
+          <p className="mb-0 text-muted mp-text-sm">
+            {pending ? t("qr.pending") : t("qr.noPackage")}
+          </p>
         </div>
       )}
 

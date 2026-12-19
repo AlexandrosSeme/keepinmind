@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { LanguageSwitcher } from "@/shared/ui";
 import InstallAppButton from "./InstallAppButton";
+import MemberPendingNotice from "./MemberPendingNotice";
 import MemberWait from "./MemberWait";
 import { PortalUsbBridge } from "@/features/checkin";
 import { useMemberSession } from "../session/useMemberSession";
@@ -18,7 +19,7 @@ import "../styles/memberPortal.scss";
 
 const MemberLayout: React.FC = () => {
   const { t } = useTranslation("memberPortal");
-  const { session, loading } = useMemberSession();
+  const { session, member, loading } = useMemberSession();
 
   if (loading) {
     return (
@@ -82,6 +83,7 @@ const MemberLayout: React.FC = () => {
       </header>
 
       <main className="mp-main">
+        {member?.awaitingApproval && <MemberPendingNotice />}
         <Suspense fallback={<MemberWait />}>
           <Outlet />
         </Suspense>

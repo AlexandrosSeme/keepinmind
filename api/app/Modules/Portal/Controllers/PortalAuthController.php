@@ -267,7 +267,7 @@ class PortalAuthController extends Controller
     private function loginPayload(array $result): array
     {
         $member = $result['member'];
-        $member->loadMissing('user');
+        $member->loadMissing(['user', 'currentMembership.plan']);
 
         $summary = $this->portal->summary($member);
 

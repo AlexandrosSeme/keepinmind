@@ -40,6 +40,7 @@ class PortalMemberResource extends JsonResource
                 'phone_verified' => $this->user?->phone_verified_at !== null,
             ],
             'status' => $this->status->value,
+            'awaiting_approval' => $this->awaitingPortalApproval(),
             'card_status' => $this->card_status?->value,
             'joined_at' => $this->joined_at?->toDateString(),
             'has_photo' => $this->photo_path !== null,

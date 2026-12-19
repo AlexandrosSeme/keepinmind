@@ -53,7 +53,7 @@ const MemberProfile: React.FC = () => {
           )}
           <div>
             <div className="fw-bold mp-profile-name">{surnameFirst(member.name)}</div>
-            <StatusBadge status={member.status} />
+            <StatusBadge status={member.awaitingApproval ? "pending_review" : member.status} />
           </div>
         </div>
 
