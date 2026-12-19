@@ -21,6 +21,7 @@ const memberPortal = {
     phoneDisabled: "Η είσοδος με τηλέφωνο είναι κλειστή. Μίλησε στη reception.",
     loginError: "Σφάλμα κατά τη σύνδεση",
     loginFailed: "Αποτυχία σύνδεσης",
+    registerError: "Σφάλμα κατά την εγγραφή. Δοκίμασε ξανά.",
   },
   login: {
     subtitle: "Βάλε το κινητό σου για να μπεις στην πύλη.",

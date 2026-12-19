@@ -8,6 +8,7 @@ import type { Debt } from "@/features/debts";
 
 const SESSION_KEY = "melos_member_session";
 const PORTAL_TOKEN_KEY = "melos_portal_token";
+const MEMBER_CACHE_KEY = "melos_member_profile";
 
 export interface MemberSession {
   memberId: number;
@@ -38,6 +39,33 @@ export function saveMemberSession(session: MemberSession): void {
 export function clearMemberSession(): void {
   localStorage.removeItem(SESSION_KEY);
   localStorage.removeItem(PORTAL_TOKEN_KEY);
+  localStorage.removeItem(MEMBER_CACHE_KEY);
+}
+
+export function loadCachedMember(): Member | null {
+  try {
+    const raw = localStorage.getItem(MEMBER_CACHE_KEY);
+    if (!raw) return null;
+    const member = JSON.parse(raw) as Member;
+    return member?.id ? member : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveCachedMember(member: Member): void {
+  localStorage.setItem(MEMBER_CACHE_KEY, JSON.stringify(member));
+}
+
+export function memberFromSession(session: MemberSession): Member {
+  return {
+    id: session.memberId,
+    name: session.name,
+    phone: session.phone,
+    status: "expired",
+    expiry: "",
+    package: "",
+  };
 }
 
 function savePortalToken(token: string): void {
@@ -79,6 +107,17 @@ function membershipStatus(endsAt: string): MemberStatus {
   return "active";
 }
 
+function readPortalAuth(payload: {
+  data?: { token?: string; member?: PortalMemberPayload & { data?: PortalMemberPayload } };
+  token?: string;
+  member?: PortalMemberPayload;
+}): { token: string | null; member: PortalMemberPayload | null } {
+  const data = payload.data ?? payload;
+  const raw = data.member as (PortalMemberPayload & { data?: PortalMemberPayload }) | undefined;
+  const member = raw?.id ? raw : raw?.data?.id ? raw.data : raw ?? null;
+  return { token: data.token ?? payload.token ?? null, member };
+}
+
 function portalMemberToMember(raw: PortalMemberPayload, fallbackPhone = ""): Member {
   const endsAt = raw.membership?.ends_at ?? "";
   return {
@@ -93,7 +132,7 @@ function portalMemberToMember(raw: PortalMemberPayload, fallbackPhone = ""): Mem
     expiry: isoToGR(endsAt),
     package: raw.membership?.plan ?? "",
     card_lost: raw.card_status === "lost",
-    awaitingApproval: Boolean(raw.awaiting_approval),
+    awaitingApproval: Boolean(raw.awaiting_approval) || !raw.membership,
   };
 }
 
@@ -160,8 +199,13 @@ export async function fetchPortalProfile(): Promise<Member | null> {
     );
     const member = payload.data?.member;
     if (!member?.id) return null;
-    return portalMemberToMember(member);
-  } catch {
+    const mapped = portalMemberToMember(member);
+    saveCachedMember(mapped);
+    return mapped;
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+      throw error;
+    }
     return null;
   }
 }
@@ -339,8 +383,7 @@ export async function loginMemberByPhone(
       data?: { token?: string; member?: PortalMemberPayload };
     }>("/portal/login", { method: "POST", body: { phone: phoneInput.trim() } });
 
-    const token = payload.data?.token;
-    const raw = payload.data?.member;
+    const { token, member: raw } = readPortalAuth(payload);
     if (!token || !raw?.id) {
       return {
         member: null,
@@ -357,6 +400,7 @@ export async function loginMemberByPhone(
       phone: member.phone,
       loggedInAt: new Date().toISOString(),
     });
+    saveCachedMember(member);
     return { member, error: null, notFound: false };
   } catch (error) {
     if (error instanceof ApiError) {
@@ -441,7 +485,7 @@ export interface WalkInInput {
 /** Opens a portal account for someone who is not on the imported list. */
 export async function registerWalkIn(
   input: WalkInInput,
-): Promise<{ member: Member | null; error: string | null }> {
+): Promise<{ member: Member | null; error: string | null; status?: number }> {
   const phone = nationalPhone(input.phone);
   if (phone.length !== NATIONAL_LENGTH) {
     return { member: null, error: i18n.t("memberPortal:errors.invalidPhone") };
@@ -487,8 +531,7 @@ export async function registerWalkIn(
       },
     });
 
-    const token = payload.data?.token;
-    const raw = payload.data?.member;
+    const { token, member: raw } = readPortalAuth(payload);
     if (!token || !raw?.id) {
       return { member: null, error: i18n.t("memberPortal:errors.loginFailed") };
     }
@@ -504,20 +547,29 @@ export async function registerWalkIn(
       phone: member.phone,
       loggedInAt: new Date().toISOString(),
     });
+    saveCachedMember(member);
     return { member, error: null };
   } catch (error) {
     if (error instanceof ApiError && error.status === 409) {
-      return { member: null, error: i18n.t("memberPortal:errors.alreadyOnList") };
+      return {
+        member: null,
+        error: i18n.t("memberPortal:errors.alreadyOnList"),
+        status: 409,
+      };
     }
     if (error instanceof ApiError && error.status === 422) {
       if (error.errors?.email) {
-        return { member: null, error: i18n.t("memberPortal:errors.emailTaken") };
+        return { member: null, error: i18n.t("memberPortal:errors.emailTaken"), status: 422 };
       }
       if (error.errors?.phone) {
-        return { member: null, error: i18n.t("memberPortal:errors.invalidPhone") };
+        return { member: null, error: i18n.t("memberPortal:errors.invalidPhone"), status: 422 };
       }
-      return { member: null, error: i18n.t("memberPortal:errors.loginError") };
+      return { member: null, error: i18n.t("memberPortal:errors.registerError"), status: 422 };
     }
-    return { member: null, error: i18n.t("memberPortal:errors.loginError") };
+    return {
+      member: null,
+      error: i18n.t("memberPortal:errors.registerError"),
+      status: error instanceof ApiError ? error.status : 0,
+    };
   }
 }

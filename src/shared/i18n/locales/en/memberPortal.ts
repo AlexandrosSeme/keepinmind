@@ -24,6 +24,7 @@ const memberPortal: LocaleShape<typeof el> = {
     phoneDisabled: "Phone sign-in is turned off. Please talk to reception.",
     loginError: "Error while signing in",
     loginFailed: "Sign-in failed",
+    registerError: "Registration failed. Please try again.",
   },
   login: {
     subtitle: "Enter your mobile number to open the portal.",

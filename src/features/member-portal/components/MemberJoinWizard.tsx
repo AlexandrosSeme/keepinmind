@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { DateField, PhoneField } from "@/shared/ui";
 import { nationalPhone, NATIONAL_LENGTH } from "@/shared/lib/phone";
 import { useMemberSession } from "../session/useMemberSession";
-import type { WalkInHealth } from "../api";
+import { loadMemberSession, type WalkInHealth } from "../api";
 
 const SYMPTOMS = ["chest", "breathing", "dizzy"] as const;
 const YES_NO = ["chest", "breathing", "dizzy", "musculoskeletal", "medication", "exercise"] as const;
@@ -38,6 +39,7 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
 }) => {
   const { t } = useTranslation("memberPortal");
   const { join } = useMemberSession();
+  const navigate = useNavigate();
   const [step, setStep] = useState(0);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -75,6 +77,13 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
     /^\d{4}-\d{2}-\d{2}$/.test(birthDate) &&
     nationalPhone(phone).length === NATIONAL_LENGTH;
 
+  const showError = (message: string) => {
+    setError(message);
+    window.requestAnimationFrame(() => {
+      document.querySelector(".mp-join-actions")?.scrollIntoView({ block: "center", behavior: "smooth" });
+    });
+  };
+
   const goNext = () => {
     setError(null);
     if (step === 0) {
@@ -84,12 +93,12 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
     }
     if (step === 1) {
       if (YES_NO.some((key) => health[key] === null)) {
-        setError(t("join.missingHealth"));
+        showError(t("join.missingHealth"));
         return;
       }
       const symptomYes = SYMPTOMS.some((key) => health[key] === true);
       if ((symptomYes && cause.trim() === "") || (health.medication && medicationNote.trim() === "")) {
-        setError(t("join.missingNote"));
+        showError(t("join.missingNote"));
         return;
       }
       setStep(2);
@@ -99,7 +108,7 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
   const submit = async () => {
     setError(null);
     if (!rules || !declaration || !contact) {
-      setError(t("join.missingConsent"));
+      showError(t("join.missingConsent"));
       return;
     }
     const answers = health as Record<(typeof YES_NO)[number], boolean>;
@@ -118,33 +127,46 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
     };
     onWillFinish?.();
     setSubmitting(true);
-    const err = await join({
-      firstName,
-      lastName,
-      phone,
-      birthDate,
-      email,
-      // profession,
-      address,
-      area,
-      homePhone,
-      health: payload,
-      consents: { rules, declaration, contact },
-    });
-    setSubmitting(false);
-    if (err) {
-      onFail?.();
-      setError(err);
-      if (
-        err === t("errors.emailTaken") ||
-        err === t("errors.alreadyOnList") ||
-        err === t("errors.invalidPhone")
-      ) {
-        setStep(0);
+    try {
+      const err = await join({
+        firstName,
+        lastName,
+        phone,
+        birthDate,
+        email,
+        // profession,
+        address,
+        area,
+        homePhone,
+        health: payload,
+        consents: { rules, declaration, contact },
+      });
+      if (err) {
+        onFail?.();
+        setSubmitting(false);
+        showError(err);
+        if (
+          err === t("errors.emailTaken") ||
+          err === t("errors.alreadyOnList") ||
+          err === t("errors.invalidPhone")
+        ) {
+          setStep(0);
+        }
+        return;
       }
-      return;
+      if (!loadMemberSession()) {
+        onFail?.();
+        setSubmitting(false);
+        showError(t("errors.registerError"));
+        return;
+      }
+      onComplete?.(firstName.trim());
+      navigate("/member/app", { replace: true });
+    } catch {
+      onFail?.();
+      setSubmitting(false);
+      showError(t("errors.registerError"));
     }
-    onComplete?.(firstName.trim());
   };
 
   return (
@@ -277,7 +299,6 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
         <div>
           <h1 className="mp-join-title">{t("join.healthTitle")}</h1>
           <p className="mp-join-lead">{t("join.healthLead")}</p>
-          {error && <div className="mp-error">{error}</div>}
           <div className="mp-field">
             <label htmlFor="join-conditions">{t("join.conditions")}</label>
             <textarea
@@ -373,6 +394,7 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
               onChange={(event) => setOtherNote(event.target.value)}
             />
           </div>
+          {error && <div className="mp-error" role="alert">{error}</div>}
           <div className="mp-join-actions">
             <button type="button" className="mp-btn mp-btn-ghost" onClick={() => setStep(0)}>
               {t("join.back")}
@@ -388,7 +410,6 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
         <div>
           <h1 className="mp-join-title">{t("join.termsTitle")}</h1>
           <p className="mp-join-lead">{t("join.termsLead")}</p>
-          {error && <div className="mp-error">{error}</div>}
           <h2 className="mp-rules-title">{t("join.rulesTitle")}</h2>
           <ol className="mp-rules">
             {RULES.map((number) => (
@@ -400,6 +421,7 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
           <p className="mp-declaration">{t("join.agreements.declarationBody")}</p>
           <Agreement checked={declaration} onChange={setDeclaration} body={t("join.agreements.declaration")} />
           <Agreement checked={contact} onChange={setContact} body={t("join.agreements.contact")} />
+          {error && <div className="mp-error" role="alert">{error}</div>}
           <div className="mp-join-actions">
             <button type="button" className="mp-btn mp-btn-ghost" onClick={() => setStep(1)} disabled={submitting}>
               {t("join.back")}

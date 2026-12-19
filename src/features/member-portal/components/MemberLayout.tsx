@@ -15,6 +15,7 @@ import MemberPendingNotice from "./MemberPendingNotice";
 import MemberWait from "./MemberWait";
 import { PortalUsbBridge } from "@/features/checkin";
 import { useMemberSession } from "../session/useMemberSession";
+import { loadMemberSession } from "../api";
 import "../styles/memberPortal.scss";
 
 const MemberLayout: React.FC = () => {
@@ -29,7 +30,7 @@ const MemberLayout: React.FC = () => {
     );
   }
 
-  if (!session) {
+  if (!session && !loadMemberSession()) {
     return <Navigate to="/member" replace />;
   }
 

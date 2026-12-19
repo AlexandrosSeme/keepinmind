@@ -103,27 +103,29 @@ class MemberService
         ?string $address = null,
         ?string $homePhone = null,
     ): Member {
-        if ($this->members->findByPhone($phone) !== null) {
-            throw DomainRuleViolationException::because('This phone number is already on the member list. Sign in with it.');
-        }
+        return DB::transaction(function () use ($firstName, $lastName, $phone, $birthDate, $email, $onboarding, $address, $homePhone): Member {
+            if ($this->members->findByPhone($phone) !== null) {
+                throw DomainRuleViolationException::because('This phone number is already on the member list. Sign in with it.');
+            }
 
-        $member = $this->create(new MemberData(
-            firstName: trim($firstName),
-            lastName: trim($lastName),
-            phone: trim($phone),
-            email: $email !== null && trim($email) !== '' ? trim($email) : null,
-            homePhone: $homePhone !== null && trim($homePhone) !== '' ? trim($homePhone) : null,
-            birthDate: $birthDate,
-            address: $address !== null && trim($address) !== '' ? trim($address) : null,
-            joinedAt: CarbonImmutable::today(),
-            notes: 'Signed up from the portal. No package yet.',
-        ), null, false);
+            $member = $this->create(new MemberData(
+                firstName: trim($firstName),
+                lastName: trim($lastName),
+                phone: trim($phone),
+                email: $email !== null && trim($email) !== '' ? trim($email) : null,
+                homePhone: $homePhone !== null && trim($homePhone) !== '' ? trim($homePhone) : null,
+                birthDate: $birthDate,
+                address: $address !== null && trim($address) !== '' ? trim($address) : null,
+                joinedAt: CarbonImmutable::today(),
+                notes: 'Signed up from the portal. No package yet.',
+            ), null, false);
 
-        if ($onboarding !== []) {
-            $member->forceFill(['onboarding' => $onboarding])->save();
-        }
+            if ($onboarding !== []) {
+                $member->forceFill(['onboarding' => $onboarding])->save();
+            }
 
-        return $member->refresh();
+            return $member->refresh();
+        });
     }
 
     public function update(Member $member, MemberData $data): Member

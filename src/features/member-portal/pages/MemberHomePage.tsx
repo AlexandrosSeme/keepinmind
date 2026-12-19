@@ -61,7 +61,7 @@ const MemberHome: React.FC = () => {
 
   if (!member || !session || !ready) return <MemberWait />;
 
-  const firstName = member.name.split(" ")[0];
+  const firstName = (member.name || "").trim().split(/\s+/)[0] || member.name;
   const pending = Boolean(member.awaitingApproval);
 
   return (

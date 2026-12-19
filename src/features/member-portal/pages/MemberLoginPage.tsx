@@ -5,6 +5,7 @@ import { LanguageSwitcher, PhoneField } from "@/shared/ui";
 import MemberJoinWizard from "../components/MemberJoinWizard";
 import MemberWait from "../components/MemberWait";
 import { useMemberSession } from "../session/useMemberSession";
+import { loadMemberSession } from "../api";
 import "../styles/memberPortal.scss";
 
 const MemberLogin: React.FC = () => {
@@ -20,7 +21,7 @@ const MemberLogin: React.FC = () => {
     return <MemberWait screen />;
   }
 
-  if (session) {
+  if (session || loadMemberSession()) {
     return <Navigate to="/member/app" replace />;
   }
 
