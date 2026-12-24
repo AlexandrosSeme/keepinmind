@@ -107,7 +107,7 @@ const TopBar: React.FC<TopBarProps> = ({ onMenuClick }) => {
                         <div className="km-account__email">{profile.email}</div>
                       )}
                     </div>
-                    <Link
+                    {/* <Link
                       to="/notifications"
                       className="km-account__item"
                       role="menuitem"
@@ -115,7 +115,7 @@ const TopBar: React.FC<TopBarProps> = ({ onMenuClick }) => {
                     >
                       <Bell size={16} />
                       {t("nav.notifications")}
-                    </Link>
+                    </Link> */}
                     <Link
                       to="/qr-scanner"
                       className="km-account__item"

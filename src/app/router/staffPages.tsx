@@ -27,7 +27,7 @@ const SubscriptionDetailsPage = lazy(
 const PaymentsPage = lazy(() => import("@/features/payments/pages/PaymentsPage"));
 // const CalendarPage = lazy(() => import("@/features/bookings/pages/CalendarPage"));
 const AttendancePage = lazy(() => import("@/features/attendance/pages/AttendancePage"));
-const NotificationsPage = lazy(() => import("@/features/notifications/pages/NotificationsPage"));
+// const NotificationsPage = lazy(() => import("@/features/notifications/pages/NotificationsPage"));
 const AnnouncementsPage = lazy(() => import("@/features/announcements/pages/AnnouncementsPage"));
 const SettingsPage = lazy(() => import("@/features/settings/pages/SettingsPage"));
 const QRScannerPage = lazy(() => import("@/features/checkin/pages/QRScannerPage"));
@@ -87,7 +87,7 @@ export const staffPages: StaffPage[] = [
   // { id: "view-qr", path: "view-qr", icon: Smartphone, element: <ViewQRCodePage /> },
   // { id: "print-qr-codes", path: "print-qr-codes", icon: QrCode, element: <PrintQRCodesPage /> },
   { id: "portal-qr", path: "portal-qr", icon: Smartphone, element: <PortalQrPage /> },
-  { id: "notifications", path: "notifications", icon: Bell, element: <NotificationsPage /> },
+  // { id: "notifications", path: "notifications", icon: Bell, element: <ψ /> },
   { id: "announcements", path: "announcements", icon: Megaphone, element: <AnnouncementsPage /> },
   {
     id: "settings",
