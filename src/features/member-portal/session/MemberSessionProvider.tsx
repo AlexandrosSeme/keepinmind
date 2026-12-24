@@ -10,6 +10,7 @@ import {
   loginMemberByPhone,
   memberFromSession,
   registerWalkIn,
+  setupMemberPin,
   saveCachedMember,
   type MemberSession,
   type WalkInInput,
@@ -45,7 +46,18 @@ export default function MemberSessionProvider({
         return;
       }
     } catch (error) {
-      if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+      if (error instanceof ApiError && error.status === 401) {
+        clearMemberSession();
+        setSession(null);
+        setMember(null);
+        return;
+      }
+      if (error instanceof ApiError && error.status === 403) {
+        const cached = loadCachedMember();
+        if (cached?.awaitingDeviceApproval) {
+          setMember(cached);
+          return;
+        }
         clearMemberSession();
         setSession(null);
         setMember(null);
@@ -64,23 +76,35 @@ export default function MemberSessionProvider({
     })();
   }, []);
 
-  const login = async (phone: string) => {
-    const { member: m, error, notFound } = await loginMemberByPhone(phone);
-    if (notFound) {
-      return { error: error || i18n.t("memberPortal:errors.notFound"), notFound: true };
-    }
-    if (error || !m) {
+  const applyLogin = async (result: {
+    member: import("@/features/members").Member | null;
+    error: string | null;
+    notFound: boolean;
+    needsPinSetup: boolean;
+  }) => {
+    if (result.notFound) {
       return {
-        error: error || i18n.t("memberPortal:errors.loginFailed"),
+        error: result.error || i18n.t("memberPortal:errors.notFound"),
+        notFound: true,
+        needsPinSetup: false,
+      };
+    }
+    if (result.needsPinSetup) {
+      return { error: null, notFound: false, needsPinSetup: true };
+    }
+    if (result.error || !result.member) {
+      return {
+        error: result.error || i18n.t("memberPortal:errors.loginFailed"),
         notFound: false,
+        needsPinSetup: false,
       };
     }
     const saved = loadMemberSession();
     if (!saved) {
-      return { error: i18n.t("memberPortal:errors.loginFailed"), notFound: false };
+      return { error: i18n.t("memberPortal:errors.loginFailed"), notFound: false, needsPinSetup: false };
     }
     setSession(saved);
-    setMember(remember(m));
+    setMember(remember(result.member));
     void fetchPortalProfile()
       .then((profile) => {
         if (profile) setMember(remember(profile));
@@ -88,13 +112,18 @@ export default function MemberSessionProvider({
       .catch(() => {
         // Keep the login payload if the profile refresh fails.
       });
-    return { error: null, notFound: false };
+    return { error: null, notFound: false, needsPinSetup: false };
   };
+
+  const login = async (phone: string, pin: string) => applyLogin(await loginMemberByPhone(phone, pin));
+
+  const setupPin = async (phone: string, pin: string, pinConfirmation: string) =>
+    applyLogin(await setupMemberPin(phone, pin, pinConfirmation));
 
   const join = async (input: WalkInInput) => {
     let { member: m, error, status } = await registerWalkIn(input);
     if ((!m || error) && status !== undefined && status >= 500) {
-      const recovered = await loginMemberByPhone(input.phone);
+      const recovered = await loginMemberByPhone(input.phone, input.pin);
       if (recovered.member) {
         m = recovered.member;
         error = null;
@@ -129,7 +158,7 @@ export default function MemberSessionProvider({
 
   return (
     <MemberSessionContext.Provider
-      value={{ session, member, loading, login, join, logout, refreshMember }}
+      value={{ session, member, loading, login, setupPin, join, logout, refreshMember }}
     >
       {children}
     </MemberSessionContext.Provider>

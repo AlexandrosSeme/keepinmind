@@ -149,9 +149,42 @@ function mapMember(raw: Row): Row {
     photo_url: typeof raw.photo_url === "string" ? raw.photo_url : undefined,
     medicalDocumentPages: typeof raw.medical_document_pages === "number" ? raw.medical_document_pages : 0,
     card_lost: raw.card_status === "lost",
+    hasPortalPin: raw.has_portal_pin === true,
+    portalDevices: mapPortalDevices(raw.portal_devices),
     notes: typeof raw.notes === "string" ? raw.notes : undefined,
     onboarding: mapOnboarding(raw.onboarding),
   };
+}
+
+function mapPortalDevices(value: unknown): Row[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  return value.filter(isRow).map((device) => ({
+    id: device.id,
+    platform: typeof device.platform === "string" ? device.platform : null,
+    browser: typeof device.browser === "string" ? device.browser : null,
+    model: typeof device.model === "string" ? device.model : null,
+    label:
+      typeof device.label === "string" && device.label
+        ? device.label
+        : [device.model, device.platform, device.browser].filter((part) => typeof part === "string" && part).join(" · ") ||
+          "Unknown device",
+    status:
+      device.status === "approved" || device.status === "rejected" || device.status === "pending"
+        ? device.status
+        : "pending",
+    deviceUuid: typeof device.device_uuid === "string" ? device.device_uuid : undefined,
+    shortId:
+      typeof device.short_id === "string" && device.short_id
+        ? device.short_id
+        : typeof device.device_uuid === "string"
+          ? device.device_uuid.slice(-8)
+          : "",
+    usedByOthers: device.used_by_others === true,
+    otherMembers: Array.isArray(device.other_members)
+      ? device.other_members.filter((name): name is string => typeof name === "string")
+      : [],
+    lastUsedAt: typeof device.last_used_at === "string" ? device.last_used_at : null,
+  }));
 }
 
 function mapOnboarding(value: unknown): { health?: Row; consents?: Row } | undefined {

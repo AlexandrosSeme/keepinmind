@@ -41,9 +41,14 @@ final class MemberOnboardingTest extends TestCase
 
         $this->app['auth']->forgetGuards();
 
-        $token = $this->postJson('/api/v1/portal/login', ['phone' => '6971112233'])
+        $imported = Member::query()->whereHas('user', fn ($query) => $query->where('phone', '6971112233'))->first();
+        $this->assertNotNull($imported);
+        $this->assignPortalPin($imported);
+
+        $token = $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin(['phone' => '6971112233']))
             ->assertOk()
             ->json('data.token');
+        $this->approvePortalDevices($imported);
 
         $entry = $this->withToken($token)
             ->getJson('/api/v1/portal/qr-token')
@@ -74,9 +79,14 @@ final class MemberOnboardingTest extends TestCase
 
         $this->app['auth']->forgetGuards();
 
-        $token = $this->postJson('/api/v1/portal/login', ['phone' => '6980001122'])
+        $imported = Member::query()->first();
+        $this->assertNotNull($imported);
+        $this->assignPortalPin($imported);
+
+        $token = $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin(['phone' => '6980001122']))
             ->assertOk()
             ->json('data.token');
+        $this->approvePortalDevices($imported);
 
         $entry = $this->withToken($token)
             ->getJson('/api/v1/portal/qr-token')
@@ -105,7 +115,7 @@ final class MemberOnboardingTest extends TestCase
 
         $this->assertSame(0, Membership::query()->count());
 
-        $token = $this->postJson('/api/v1/portal/login', ['phone' => '6940007788'])
+        $token = $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin(['phone' => '6940007788']))
             ->assertOk()
             ->assertJsonPath('data.member.awaiting_approval', true)
             ->json('data.token');
@@ -113,7 +123,12 @@ final class MemberOnboardingTest extends TestCase
         $this->withToken($token)
             ->getJson('/api/v1/portal/me')
             ->assertOk()
-            ->assertJsonPath('data.member.awaiting_approval', true);
+            ->assertJsonPath('data.member.awaiting_approval', true)
+            ->assertJsonPath('data.device.status', 'pending');
+
+        $this->withToken($token)->getJson('/api/v1/portal/qr-token')->assertForbidden();
+
+        $this->approvePortalDevices($stored);
 
         $entry = $this->withToken($token)->getJson('/api/v1/portal/qr-token')->assertOk()->json('data.token');
         $this->assertTrue(app(QrTokenService::class)->isRotatingToken($entry));
@@ -176,6 +191,9 @@ final class MemberOnboardingTest extends TestCase
             'last_name' => 'Γεωργίου',
             'phone' => $phone,
             'birth_date' => '2001-04-12',
+            'pin' => '2580',
+            'pin_confirmation' => '2580',
+            'device_id' => 'signup-device',
             'health' => $health,
             'consents' => [
                 'rules' => true,

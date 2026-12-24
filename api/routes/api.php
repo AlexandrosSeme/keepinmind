@@ -26,6 +26,7 @@ use App\Modules\Payments\Controllers\PaymentController;
 use App\Modules\Portal\Controllers\PortalAuthController;
 use App\Modules\Portal\Controllers\PortalBookingController;
 use App\Modules\Portal\Controllers\PortalController;
+use App\Modules\Portal\Controllers\PortalDeviceApprovalController;
 use App\Modules\Portal\Controllers\PortalDeviceController;
 use App\Modules\Portal\Controllers\PortalEntryController;
 use App\Modules\Portal\Controllers\PortalMeasurementController;
@@ -69,6 +70,7 @@ Route::prefix('v1')->name('api.')->group(function (): void {
 
     Route::middleware('throttle:auth')->group(function (): void {
         Route::post('/portal/login', [PortalAuthController::class, 'login'])->name('portal.login');
+        Route::post('/portal/pin', [PortalAuthController::class, 'setupPin'])->name('portal.pin.setup');
         Route::post('/portal/phone-check', [PortalAuthController::class, 'phoneCheck'])->name('portal.phone-check');
         Route::post('/portal/register', [PortalAuthController::class, 'register'])->name('portal.register');
         Route::post('/portal/login/email', [PortalAuthController::class, 'loginEmail'])->name('portal.login.email');
@@ -85,6 +87,7 @@ Route::prefix('v1')->name('api.')->group(function (): void {
     Route::middleware(['auth:sanctum', EnsureMember::class])->prefix('portal')->group(function (): void {
         Route::post('/logout', [PortalAuthController::class, 'logout'])->name('portal.logout');
         Route::put('/me/credentials', [PortalAuthController::class, 'credentials'])->name('portal.credentials');
+        Route::put('/me/pin', [PortalAuthController::class, 'changePin'])->name('portal.pin.change');
         Route::put('/me/email-preferences', [PortalAuthController::class, 'emailPreferences'])->name('portal.email-preferences');
         Route::get('/me', [PortalController::class, 'me'])->name('portal.me');
         Route::get('/visits', [PortalController::class, 'visits'])->name('portal.visits');
@@ -145,6 +148,8 @@ Route::prefix('v1')->name('api.')->group(function (): void {
         Route::middleware('permission:members.view')->group(function (): void {
             Route::get('/members', [MemberController::class, 'index'])->name('members.index');
             Route::get('/members/{member}', [MemberController::class, 'show'])->name('members.show');
+            Route::get('/portal-devices/pending', [PortalDeviceApprovalController::class, 'pending'])
+                ->name('portal-devices.pending');
         });
         Route::middleware('permission:members.create')->group(function (): void {
             Route::post('/members/import', [MemberController::class, 'import'])->name('members.import');
@@ -152,6 +157,17 @@ Route::prefix('v1')->name('api.')->group(function (): void {
         });
         Route::middleware('permission:members.update')
             ->put('/members/{member}', [MemberController::class, 'update'])->name('members.update');
+        Route::middleware('permission:members.update')
+            ->post('/members/{member}/portal-pin/reset', [MemberController::class, 'resetPortalPin'])
+            ->name('members.portal-pin.reset');
+        Route::middleware('permission:members.update')->group(function (): void {
+            Route::post('/members/{member}/portal-devices/{device}/approve', [PortalDeviceApprovalController::class, 'approve'])
+                ->whereNumber('device')
+                ->name('members.portal-devices.approve');
+            Route::post('/members/{member}/portal-devices/{device}/reject', [PortalDeviceApprovalController::class, 'reject'])
+                ->whereNumber('device')
+                ->name('members.portal-devices.reject');
+        });
         Route::middleware('permission:members.delete')
             ->delete('/members/{member}', [MemberController::class, 'destroy'])->name('members.destroy');
 

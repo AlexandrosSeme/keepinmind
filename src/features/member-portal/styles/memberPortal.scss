@@ -457,6 +457,13 @@
   color: #9aa0a6;
 }
 
+.mp-pin-input {
+  letter-spacing: 0.45em;
+  text-align: center;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
 .mp-field input:focus {
   outline: none;
   border-color: var(--km-brand);

@@ -116,7 +116,7 @@ final class MemberPortalTest extends TestCase
     {
         $this->app->make(\App\Modules\Settings\Services\SettingsService::class)->update(['portal.phone_otp' => true]);
 
-        $this->postJson('/api/v1/portal/login', ['phone' => '6971234567'])
+        $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin())
             ->assertStatus(401)
             ->assertJsonPath('code', 'portal_login_failed');
     }

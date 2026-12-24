@@ -14,7 +14,7 @@ import { useMemberPhoto } from "@/features/members/hooks/useMemberPhoto";
 import { useMemberSession } from "../session/useMemberSession";
 import InstallAppButton from "../components/InstallAppButton";
 import MemberWait from "../components/MemberWait";
-import { fetchPortalGymContact, type PortalGymContact } from "../api";
+import { changeMemberPin, fetchPortalGymContact, type PortalGymContact } from "../api";
 
 const MemberProfile: React.FC = () => {
   const { t } = useTranslation("memberPortal");
@@ -22,6 +22,12 @@ const MemberProfile: React.FC = () => {
   const navigate = useNavigate();
   const [logs, setLogs] = useState<EntranceLog[]>([]);
   const [gym, setGym] = useState<PortalGymContact | null>(null);
+  const [currentPin, setCurrentPin] = useState("");
+  const [newPin, setNewPin] = useState("");
+  const [confirmPin, setConfirmPin] = useState("");
+  const [pinError, setPinError] = useState<string | null>(null);
+  const [pinSaved, setPinSaved] = useState(false);
+  const [pinSaving, setPinSaving] = useState(false);
 
   useEffect(() => {
     if (!member) return;
@@ -128,6 +134,78 @@ const MemberProfile: React.FC = () => {
           ))
         )}
       </div>
+
+      <form
+        className="mp-card"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setPinError(null);
+          setPinSaved(false);
+          setPinSaving(true);
+          void changeMemberPin(currentPin, newPin, confirmPin).then((err) => {
+            setPinSaving(false);
+            if (err) {
+              setPinError(err);
+              return;
+            }
+            setCurrentPin("");
+            setNewPin("");
+            setConfirmPin("");
+            setPinSaved(true);
+          });
+        }}
+      >
+        <div className="mp-card-title">{t("profile.changePin")}</div>
+        {pinError && <div className="mp-error">{pinError}</div>}
+        {pinSaved && <p className="text-muted mp-text-xs">{t("profile.pinChanged")}</p>}
+        <div className="mp-field">
+          <label htmlFor="profile-current-pin">{t("profile.currentPin")}</label>
+          <input
+            id="profile-current-pin"
+            className="mp-pin-input"
+            type="password"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={4}
+            value={currentPin}
+            onChange={(event) => setCurrentPin(event.target.value.replace(/\D/g, "").slice(0, 4))}
+            required
+          />
+        </div>
+        <div className="mp-field-row">
+          <div className="mp-field">
+            <label htmlFor="profile-new-pin">{t("profile.newPin")}</label>
+            <input
+              id="profile-new-pin"
+              className="mp-pin-input"
+              type="password"
+              inputMode="numeric"
+              autoComplete="new-password"
+              maxLength={4}
+              value={newPin}
+              onChange={(event) => setNewPin(event.target.value.replace(/\D/g, "").slice(0, 4))}
+              required
+            />
+          </div>
+          <div className="mp-field">
+            <label htmlFor="profile-confirm-pin">{t("profile.confirmPin")}</label>
+            <input
+              id="profile-confirm-pin"
+              className="mp-pin-input"
+              type="password"
+              inputMode="numeric"
+              autoComplete="new-password"
+              maxLength={4}
+              value={confirmPin}
+              onChange={(event) => setConfirmPin(event.target.value.replace(/\D/g, "").slice(0, 4))}
+              required
+            />
+          </div>
+        </div>
+        <button type="submit" className="mp-btn mp-btn-primary" disabled={pinSaving}>
+          {pinSaving ? "..." : t("profile.savePin")}
+        </button>
+      </form>
 
       <InstallAppButton />
 

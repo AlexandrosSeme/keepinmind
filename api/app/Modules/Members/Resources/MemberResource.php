@@ -41,6 +41,7 @@ class MemberResource extends JsonResource
             'joined_at' => $this->joined_at?->toDateString(),
             'visits_count_30d' => $this->visitsCount30d(),
             'has_photo' => $this->photo_path !== null,
+            'has_portal_pin' => (bool) $this->user?->hasPortalPin(),
             'photo_url' => $this->photo_path !== null
                 ? url('/api/v1/members/'.$this->id.'/photo')
                 : null,
@@ -55,6 +56,11 @@ class MemberResource extends JsonResource
                         'id' => $device->id,
                         'platform' => $device->platform,
                         'browser' => $device->browser,
+                        'model' => $device->model,
+                        'label' => $device->displayLabel(),
+                        'status' => $device->status,
+                        'device_uuid' => $device->device_uuid,
+                        'short_id' => $device->shortId(),
                         'used_by_others' => $device->isSharedWithOtherMember(),
                         'other_members' => $device->isSharedWithOtherMember()
                             ? \App\Modules\Portal\Models\PortalDevice::query()

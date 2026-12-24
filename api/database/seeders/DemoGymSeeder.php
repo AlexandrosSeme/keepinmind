@@ -21,6 +21,7 @@ use App\Modules\Finance\Models\Invoice;
 use App\Modules\Finance\Models\InvoiceItem;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\User;
+use App\Modules\Members\Models\Enums\CardStatus;
 use App\Modules\Members\Models\Enums\MemberStatus;
 use App\Modules\Members\Models\Member;
 use App\Modules\Memberships\Models\Enums\MembershipStatus;
@@ -66,8 +67,28 @@ class DemoGymSeeder extends Seeder
         ['Στέλιος', 'Βασιλείου'], ['Δάφνη', 'Σταύρου'], ['Μιχάλης', 'Ζαφειρίου'], ['Ραφαέλα', 'Πανταζή'],
         ['Άγγελος', 'Ρήγα'], ['Ιωάννα', 'Λάμπρου'], ['Βαγγέλης', 'Σαμαρά'], ['Χριστίνα', 'Ντόβα'],
         ['Αλέξανδρος', 'Κατσάρου'], ['Ζωή', 'Φλώρου'], ['Μαρίνα', 'Ηλιάδου'], ['Πέτρος', 'Μαυρίδης'],
-        ['Γεωργία', 'Τσάκου'],
+        ['Γεωργία', 'Τσάκου'], ['Χρήστος', 'Αθανασίου'], ['Ευαγγελία', 'Μιχαήλ'], ['Ανδρέας', 'Λαζάρου'],
+        ['Δέσποινα', 'Κυριακού'], ['Γιάννης', 'Στεφάνου'], ['Αθηνά', 'Παπανικολάου'], ['Σπύρος', 'Δούκας'],
+        ['Χριστίνα', 'Αναγνώστου'], ['Νικόλαος', 'Βλάχος'], ['Ειρήνη', 'Καλογήρου'], ['Μάριος', 'Χατζής'],
+        ['Αγγελική', 'Σωτηρίου'], ['Πέτρος', 'Ιωαννίδης'], ['Ελένη', 'Κωνσταντίνου'], ['Βασίλης', 'Ράπτης'],
+        ['Κατερίνα', 'Δημάκη'], ['Θοδωρής', 'Λαμπρόπουλος'], ['Μαριάννα', 'Σταθοπούλου'], ['Αλέξης', 'Γεωργιάδης'],
+        ['Ναταλία', 'Μάρκου'], ['Στέφανος', 'Παυλίδης'], ['Ιωάννα', 'Χριστοδούλου'], ['Κωνσταντίνος', 'Αλεξίου'],
+        ['Σοφία', 'Αντωνιάδου'], ['Δημήτρης', 'Καραλής'], ['Φωτεινή', 'Νικολαΐδη'], ['Μιχάλης', 'Τριανταφύλλου'],
+        ['Αννα', 'Σπυροπούλου'], ['Γιώργος', 'Μανωλάς'], ['Ελισάβετ', 'Κομνηνού'],
     ];
+
+    /** Walk-in portal registrations still waiting for reception to assign a package. */
+    private const SIGNUP_NAMES = [
+        ['Ειρήνη', 'Βασιλάκη'],
+        ['Λευτέρης', 'Μανιάτης'],
+        ['Χαρά', 'Παπαδάκη'],
+        ['Ορέστης', 'Ζήκος'],
+        ['Μυρτώ', 'Λαμπρινού'],
+        ['Σάββας', 'Ηλιόπουλος'],
+    ];
+
+    /** Days from today for birthdays that should appear on the reception desk. */
+    private const BIRTHDAY_IN_DAYS = [0, 0, 1, 2, 3, 5, 7];
 
     private const TRAINERS = [
         ['first' => 'Χρήστος', 'last' => 'Ανεστόπουλος', 'specialty' => 'HIIT & Functional'],
@@ -91,6 +112,7 @@ class DemoGymSeeder extends Seeder
         $plans = $this->seedPlans();
         $staff = $this->seedStaff($users);
         $members = $this->seedMembers($admin);
+        $members = array_merge($members, $this->seedSignupRequests($admin, count($members)));
         $memberships = $this->seedMemberships($members, $plans, $admin);
         $this->seedInvoicesAndPayments($memberships, $admin);
         $this->seedVisits($memberships);
@@ -211,6 +233,7 @@ class DemoGymSeeder extends Seeder
                 [
                     'email' => $email,
                     'password' => 'password',
+                    'portal_pin' => '1234',
                     'role_id' => $memberRole->id,
                     'is_active' => $status !== MemberStatus::Inactive,
                 ],
@@ -223,11 +246,11 @@ class DemoGymSeeder extends Seeder
                     'uuid' => Str::uuid()->toString(),
                     'first_name' => $first,
                     'last_name' => $last,
-                    'birth_date' => CarbonImmutable::today()->subYears(rand(18, 55))->subDays(rand(0, 300))->toDateString(),
+                    'birth_date' => $this->seedBirthDate($index),
                     'gender' => $index % 2 === 0 ? 'male' : 'female',
                     'status' => $status->value,
                     'card_status' => $index === 22 ? 'lost' : 'active',
-                    'joined_at' => CarbonImmutable::today()->subDays(rand(30, 540))->toDateString(),
+                    'joined_at' => $this->seedJoinedAt($index),
                     'card_number' => $index < 8 ? sprintf('CARD-%03d', $index + 1) : null,
                     'created_by' => $admin->id,
                 ],
@@ -235,6 +258,94 @@ class DemoGymSeeder extends Seeder
         }
 
         return $members;
+    }
+
+    /**
+     * Portal walk-ins with onboarding answers and no package, so the desk
+     * "sign-ups" tab and the members signup filter are not empty.
+     *
+     * @return array<int, Member>
+     */
+    private function seedSignupRequests(User $admin, int $codeOffset): array
+    {
+        $members = [];
+        $memberRole = Role::query()->where('slug', Role::MEMBER)->firstOrFail();
+
+        foreach (self::SIGNUP_NAMES as $index => [$first, $last]) {
+            $phone = '+30 69 '.sprintf('%08d', 20000000 + $index);
+            $joinedAt = CarbonImmutable::today()->subDays($index)->toDateString();
+
+            $user = User::query()->updateOrCreate(
+                ['phone' => $phone],
+                [
+                    'email' => mb_strtolower(Str::ascii($first)).'.'.mb_strtolower(Str::ascii($last)).'@example.com',
+                    'password' => 'password',
+                    'portal_pin' => '1234',
+                    'role_id' => $memberRole->id,
+                    'is_active' => true,
+                ],
+            );
+
+            $members[] = Member::query()->updateOrCreate(
+                ['code' => sprintf('M-%04d', $codeOffset + $index + 1)],
+                [
+                    'user_id' => $user->id,
+                    'uuid' => Str::uuid()->toString(),
+                    'first_name' => $first,
+                    'last_name' => $last,
+                    'birth_date' => CarbonImmutable::today()->addDays($index + 1)->subYears(rand(19, 36))->toDateString(),
+                    'gender' => $index % 2 === 0 ? 'female' : 'male',
+                    'status' => MemberStatus::Active->value,
+                    'card_status' => 'active',
+                    'joined_at' => $joinedAt,
+                    'notes' => 'Signed up from the portal. No package yet.',
+                    'onboarding' => [
+                        'health' => [
+                            'chest' => false,
+                            'asthma' => $index % 2 === 0,
+                            'medication' => false,
+                            'medication_note' => null,
+                        ],
+                        'consents' => [
+                            'rules' => true,
+                            'privacy' => true,
+                            'photo' => $index % 3 !== 0,
+                        ],
+                    ],
+                    'created_by' => $admin->id,
+                    'created_at' => $joinedAt,
+                ],
+            );
+        }
+
+        return $members;
+    }
+
+    private function seedBirthDate(int $index): string
+    {
+        if (isset(self::BIRTHDAY_IN_DAYS[$index])) {
+            return CarbonImmutable::today()
+                ->addDays(self::BIRTHDAY_IN_DAYS[$index])
+                ->subYears(rand(20, 48))
+                ->toDateString();
+        }
+
+        return CarbonImmutable::today()->subYears(rand(18, 55))->subDays(rand(0, 300))->toDateString();
+    }
+
+    private function seedJoinedAt(int $index): string
+    {
+        // Keep a handful of recent registrations so this month is not empty.
+        $recent = [9 => 1, 13 => 3, 21 => 6, 25 => 0, 26 => 2, 27 => 4, 28 => 8, 29 => 11];
+        if (isset($recent[$index])) {
+            return CarbonImmutable::today()->subDays($recent[$index])->toDateString();
+        }
+
+        if ($index >= 25) {
+            return CarbonImmutable::today()->subDays(rand(12, 80))->toDateString();
+        }
+
+        return CarbonImmutable::today()->subDays(rand(30, 540))->toDateString();
     }
 
     /**
@@ -252,7 +363,7 @@ class DemoGymSeeder extends Seeder
         $all = [];
 
         foreach ($members as $index => $member) {
-            if ($member->status === MemberStatus::Blacklisted) {
+            if ($member->status === MemberStatus::Blacklisted || $this->isSignupRequest($member)) {
                 continue;
             }
 
@@ -335,7 +446,7 @@ class DemoGymSeeder extends Seeder
         $count = 0;
 
         foreach ($members as $member) {
-            if ($member->status === MemberStatus::Blacklisted || $count >= 14) {
+            if ($member->status === MemberStatus::Blacklisted || $this->isSignupRequest($member) || $count >= 14) {
                 continue;
             }
             $count++;
@@ -575,35 +686,49 @@ class DemoGymSeeder extends Seeder
             ->whereIn('id', $byMember->keys())
             ->get()
             ->keyBy('id');
+        $allMembers = Member::query()->with('user')->get();
 
         foreach (range(1, 90) as $daysAgo) {
             $day = CarbonImmutable::today()->subDays($daysAgo);
 
-            // Gym quieter on Sundays.
-            $dailyVisits = $day->dayOfWeek === 0 ? rand(2, 6) : rand(10, 22);
+            // Busier weekdays, a full Saturday, and a quieter but still populated Sunday.
+            $dailyVisits = match ($day->dayOfWeek) {
+                0 => rand(12, 18),
+                6 => rand(18, 26),
+                default => rand(24, 36),
+            };
 
-            foreach (range(1, $dailyVisits) as $visitIndex) {
-                $membership = $byMember->flatten()->random();
-                $member = $members->get($membership->member_id);
+            $usable = $byMember->flatten()->filter(
+                fn (Membership $membership) => $day->between($membership->starts_at, $membership->ends_at),
+            )->values();
 
-                if ($member === null || ! $day->between($membership->starts_at, $membership->ends_at)) {
-                    continue;
+            if ($usable->isNotEmpty()) {
+                foreach (range(1, $dailyVisits) as $visitIndex) {
+                    $membership = $usable->random();
+                    $member = $members->get($membership->member_id);
+                    if ($member === null) {
+                        continue;
+                    }
+
+                    $this->recordSeedVisit($membership, $member, $this->gymTime($day));
                 }
+            }
 
-                $this->recordSeedVisit($membership, $member, $day->setTime(rand(7, 21), rand(0, 59)));
+            if (rand(0, 2) === 0) {
+                $this->recordRejectedVisit($allMembers, $this->gymTime($day));
             }
         }
 
-        // A personal history for every member: most weekdays across the last two months.
+        // A personal history for every member: some weekdays across the last six weeks.
         foreach ($byMember as $memberId => $memberMemberships) {
             $member = $members->get($memberId);
             if ($member === null) {
                 continue;
             }
 
-            foreach (range(1, 60) as $daysAgo) {
+            foreach (range(1, 42) as $daysAgo) {
                 $day = CarbonImmutable::today()->subDays($daysAgo);
-                if ($day->dayOfWeek === 0 || rand(1, 100) > 45) {
+                if ($day->dayOfWeek === 0 || rand(1, 100) > 35) {
                     continue;
                 }
 
@@ -614,7 +739,7 @@ class DemoGymSeeder extends Seeder
                     continue;
                 }
 
-                $this->recordSeedVisit($membership, $member, $day->setTime(rand(8, 20), rand(0, 59)));
+                $this->recordSeedVisit($membership, $member, $this->gymTime($day));
             }
         }
 
@@ -625,27 +750,31 @@ class DemoGymSeeder extends Seeder
             fn (Membership $membership) => CarbonImmutable::today()->between($membership->starts_at, $membership->ends_at),
         )->values();
 
-        $minutesSinceMidnight = max(5, (int) floor($now->secondsSinceMidnight() / 60));
-
         if ($usableToday->isNotEmpty()) {
-            foreach (range(1, min(6, $usableToday->count())) as $visitToday) {
+            foreach (range(1, min(18, $usableToday->count())) as $visitToday) {
                 $membership = $usableToday->random();
                 $member = $members->get($membership->member_id);
                 if ($member === null) {
                     continue;
                 }
-                $checkedInAt = $now->copy()->startOfDay()->addMinutes(rand(1, $minutesSinceMidnight - 1));
+                $checkedInAt = $this->gymTime(CarbonImmutable::today(), (int) $now->format('G'));
+                if ($checkedInAt->greaterThan($now)) {
+                    $checkedInAt = $now->copy()->subMinutes(rand(5, 40));
+                }
                 $this->recordSeedVisit($membership, $member, $checkedInAt);
             }
         }
 
-        $inside = $usableToday->isNotEmpty() ? $usableToday->unique('member_id')->random(min(2, $usableToday->unique('member_id')->count())) : collect();
+        $this->recordRejectedVisit($allMembers, $now->copy()->subMinutes(rand(20, 90)));
+        $this->recordRejectedVisit($allMembers, $now->copy()->subMinutes(rand(100, 220)));
+
+        $inside = $usableToday->isNotEmpty() ? $usableToday->unique('member_id')->random(min(4, $usableToday->unique('member_id')->count())) : collect();
         foreach ($inside as $membership) {
             $member = $members->get($membership->member_id);
             if ($member === null) {
                 continue;
             }
-            $checkedInAt = $now->copy()->startOfDay()->addMinutes(max(1, $minutesSinceMidnight - rand(5, 30)));
+            $checkedInAt = $now->copy()->subMinutes(rand(8, 50));
             $this->recordSeedVisit($membership, $member, $checkedInAt, true);
         }
     }
@@ -687,6 +816,51 @@ class DemoGymSeeder extends Seeder
             'entrance_type' => EntranceType::fromVisitMethod($method)->value,
             'created_at' => $checkedInAt,
         ]);
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, Member>  $members
+     */
+    private function recordRejectedVisit($members, \Carbon\CarbonInterface $checkedInAt): void
+    {
+        $member = $members->first(
+            fn (Member $candidate) => $candidate->status !== MemberStatus::Active || $candidate->card_status === CardStatus::Lost,
+        ) ?? $members->first();
+
+        if ($member === null) {
+            return;
+        }
+
+        EntranceLog::query()->create([
+            'member_id' => $member->id,
+            'membership_id' => null,
+            'member_name' => trim($member->first_name.' '.$member->last_name),
+            'member_phone' => $member->phone,
+            'member_status' => $member->status === MemberStatus::Active ? 'expired' : $member->status->value,
+            'validation_status' => EntranceValidationStatus::Invalid->value,
+            'validation_message' => $member->card_status?->value === 'lost'
+                ? 'Card reported lost.'
+                : 'No active subscription.',
+            'entrance_type' => EntranceType::QrScan->value,
+            'created_at' => $checkedInAt,
+        ]);
+    }
+
+    private function isSignupRequest(Member $member): bool
+    {
+        return is_string($member->notes) && str_contains($member->notes, 'Signed up from the portal');
+    }
+
+    /** Random timestamp inside opening hours, optionally capped at the current hour. */
+    private function gymTime(CarbonImmutable $day, ?int $maxHour = null): CarbonImmutable
+    {
+        $open = $day->dayOfWeek === 0 || $day->dayOfWeek === 6 ? 9 : 7;
+        $close = $day->dayOfWeek === 0 ? 16 : ($day->dayOfWeek === 6 ? 19 : 22);
+        if ($maxHour !== null) {
+            $close = min($close, max($open, $maxHour));
+        }
+
+        return $day->setTime(rand($open, $close), rand(0, 59));
     }
 
     /**

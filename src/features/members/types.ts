@@ -1,5 +1,21 @@
 export type MemberStatus = "active" | "expiring_soon" | "expired";
 
+export type PortalDeviceStatus = "pending" | "approved" | "rejected";
+
+export interface PortalDevice {
+  id: number;
+  platform?: string | null;
+  browser?: string | null;
+  model?: string | null;
+  label: string;
+  status: PortalDeviceStatus;
+  deviceUuid?: string;
+  shortId: string;
+  usedByOthers?: boolean;
+  otherMembers?: string[];
+  lastUsedAt?: string | null;
+}
+
 export interface Member {
   id: number;
   /** Permanent member code used by the Laravel check-in endpoint. */
@@ -34,6 +50,13 @@ export interface Member {
   card_lost?: boolean;
   /** Portal walk-in still waiting for reception to check and approve. */
   awaitingApproval?: boolean;
+  /** True when the member has chosen a portal PIN. */
+  hasPortalPin?: boolean;
+  /** Phones signed into the portal. Present on the member card, not the list. */
+  portalDevices?: PortalDevice[];
+  /** True when this phone is waiting for reception to approve it. */
+  awaitingDeviceApproval?: boolean;
+  portalDeviceLabel?: string;
   notes?: string;
   /** Answers from the reception-QR registration. */
   onboarding?: {

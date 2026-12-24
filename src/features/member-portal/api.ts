@@ -9,6 +9,54 @@ import type { Debt } from "@/features/debts";
 const SESSION_KEY = "melos_member_session";
 const PORTAL_TOKEN_KEY = "melos_portal_token";
 const MEMBER_CACHE_KEY = "melos_member_profile";
+const DEVICE_KEY = "melos_portal_device_id";
+
+export function portalDeviceId(): string {
+  const existing = localStorage.getItem(DEVICE_KEY);
+  if (existing && existing.length <= 64) return existing;
+  const created = crypto.randomUUID();
+  localStorage.setItem(DEVICE_KEY, created);
+  return created;
+}
+
+interface NavigatorUAData {
+  getHighEntropyValues?: (hints: string[]) => Promise<{ model?: string; platform?: string }>;
+}
+
+export async function portalDeviceHints(): Promise<{
+  device_id: string;
+  device_model?: string;
+  device_platform?: string;
+  screen_width: number;
+  screen_height: number;
+  screen_dpr: number;
+}> {
+  let model = "";
+  let platform = "";
+  const uaData = (navigator as Navigator & { userAgentData?: NavigatorUAData }).userAgentData;
+  if (uaData?.getHighEntropyValues) {
+    try {
+      const hints = await uaData.getHighEntropyValues(["model", "platform"]);
+      model = hints.model?.trim() ?? "";
+      platform = hints.platform?.trim() ?? "";
+    } catch {
+      // Client Hints are optional; the server still reads the user agent.
+    }
+  }
+
+  return {
+    device_id: portalDeviceId(),
+    device_model: model || undefined,
+    device_platform: platform || undefined,
+    screen_width: Math.round(window.screen.width),
+    screen_height: Math.round(window.screen.height),
+    screen_dpr: window.devicePixelRatio || 1,
+  };
+}
+
+export function isPortalPin(value: string): boolean {
+  return /^\d{4}$/.test(value);
+}
 
 export interface MemberSession {
   memberId: number;
@@ -91,6 +139,15 @@ interface PortalMemberPayload {
   membership?: PortalMembership | null;
 }
 
+interface PortalDevicePayload {
+  status?: string;
+  label?: string;
+  model?: string | null;
+  platform?: string | null;
+  browser?: string | null;
+  short_id?: string;
+}
+
 function isoToGR(value: unknown): string {
   if (typeof value !== "string") return "";
   const match = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -120,14 +177,19 @@ function portalStatus(raw: PortalMemberPayload): MemberStatus {
 }
 
 function readPortalAuth(payload: {
-  data?: { token?: string; member?: PortalMemberPayload & { data?: PortalMemberPayload } };
+  data?: {
+    token?: string;
+    member?: PortalMemberPayload & { data?: PortalMemberPayload };
+    device?: PortalDevicePayload | null;
+  };
   token?: string;
   member?: PortalMemberPayload;
-}): { token: string | null; member: PortalMemberPayload | null } {
+}): { token: string | null; member: PortalMemberPayload | null; device: PortalDevicePayload | null } {
   const data = payload.data ?? payload;
   const raw = data.member as (PortalMemberPayload & { data?: PortalMemberPayload }) | undefined;
   const member = raw?.id ? raw : raw?.data?.id ? raw.data : raw ?? null;
-  return { token: data.token ?? payload.token ?? null, member };
+  const device = "device" in data ? data.device ?? null : null;
+  return { token: data.token ?? payload.token ?? null, member, device };
 }
 
 function portalMemberToMember(raw: PortalMemberPayload, fallbackPhone = ""): Member {
@@ -148,6 +210,14 @@ function portalMemberToMember(raw: PortalMemberPayload, fallbackPhone = ""): Mem
   };
 }
 
+function withDeviceState(member: Member, device: PortalDevicePayload | null | undefined): Member {
+  return {
+    ...member,
+    awaitingDeviceApproval: device?.status === "pending",
+    portalDeviceLabel: device?.label,
+  };
+}
+
 async function portalCall<T>(
   path: string,
   options: { method?: string; body?: unknown; token?: string | null } = {},
@@ -165,13 +235,14 @@ async function portalCall<T>(
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
   });
   const payload = (await response.json().catch(() => null)) as
-    | (T & { message?: string; errors?: Record<string, string[]> })
+    | (T & { message?: string; errors?: Record<string, string[]>; code?: string })
     | null;
   if (!response.ok) {
     throw new ApiError(
       response.status,
       payload?.message ?? `${options.method ?? "GET"} ${path} failed (${response.status})`,
       payload?.errors ?? null,
+      payload?.code ?? null,
     );
   }
   return payload as T;
@@ -205,13 +276,12 @@ export async function fetchPortalProfile(): Promise<Member | null> {
   const token = loadPortalToken();
   if (!token) return null;
   try {
-    const payload = await portalCall<{ data?: { member?: PortalMemberPayload } }>(
-      "/portal/me",
-      { token },
-    );
+    const payload = await portalCall<{
+      data?: { member?: PortalMemberPayload; device?: PortalDevicePayload | null };
+    }>("/portal/me", { token });
     const member = payload.data?.member;
     if (!member?.id) return null;
-    const mapped = portalMemberToMember(member);
+    const mapped = withDeviceState(portalMemberToMember(member), payload.data?.device);
     saveCachedMember(mapped);
     return mapped;
   } catch (error) {
@@ -401,6 +471,8 @@ export interface MemberLoginResult {
   error: string | null;
   /** True when this phone is not on the member list, so the person should register. */
   notFound: boolean;
+  /** True when the membership exists but has no PIN yet. */
+  needsPinSetup: boolean;
 }
 
 /**
@@ -410,47 +482,142 @@ export interface MemberLoginResult {
  */
 export async function checkPortalPhoneRegistered(
   phoneInput: string,
-): Promise<{ registered: boolean; error: string | null }> {
+): Promise<{ registered: boolean; hasPin: boolean; error: string | null }> {
   const phone = nationalPhone(phoneInput);
   if (phone.length !== NATIONAL_LENGTH) {
-    return { registered: false, error: i18n.t("memberPortal:errors.invalidPhone") };
+    return { registered: false, hasPin: false, error: i18n.t("memberPortal:errors.invalidPhone") };
   }
 
   try {
-    const payload = await portalCall<{ data?: { registered?: boolean } }>(
+    const payload = await portalCall<{ data?: { registered?: boolean; has_pin?: boolean } }>(
       "/portal/phone-check",
       { method: "POST", body: { phone: phoneInput.trim() } },
     );
-    return { registered: Boolean(payload.data?.registered), error: null };
+    return {
+      registered: Boolean(payload.data?.registered),
+      hasPin: Boolean(payload.data?.has_pin),
+      error: null,
+    };
   } catch (error) {
-    if (!(error instanceof ApiError) || error.status !== 404) {
-      if (error instanceof ApiError && error.status === 422) {
-        return { registered: false, error: i18n.t("memberPortal:errors.invalidPhone") };
-      }
-      return { registered: false, error: i18n.t("memberPortal:errors.registerError") };
+    if (error instanceof ApiError && error.status === 422) {
+      return { registered: false, hasPin: false, error: i18n.t("memberPortal:errors.invalidPhone") };
     }
-  }
-
-  try {
-    await portalCall("/portal/login", {
-      method: "POST",
-      body: { phone: phoneInput.trim() },
-    });
-    return { registered: true, error: null };
-  } catch (error) {
-    if (error instanceof ApiError) {
-      const text = error.message.toLowerCase();
-      if (error.status === 401 && (text.includes("no member") || text.includes("not found"))) {
-        return { registered: false, error: null };
-      }
-    }
-    return { registered: false, error: i18n.t("memberPortal:errors.registerError") };
+    return { registered: false, hasPin: false, error: i18n.t("memberPortal:errors.registerError") };
   }
 }
 
-/** Phone login against the member portal. Issues the token that mints a live QR. */
+function portalLoginError(error: unknown): MemberLoginResult {
+  if (error instanceof ApiError) {
+    const text = error.message.toLowerCase();
+    if (error.code === "pin_setup_required" || error.status === 409) {
+      return {
+        member: null,
+        error: null,
+        notFound: false,
+        needsPinSetup: true,
+      };
+    }
+    if (error.code === "portal_pin_locked" || error.status === 429) {
+      return {
+        member: null,
+        error: i18n.t("memberPortal:errors.pinLocked"),
+        notFound: false,
+        needsPinSetup: false,
+      };
+    }
+    if (error.code === "portal_pin_invalid") {
+      return {
+        member: null,
+        error: i18n.t("memberPortal:errors.pinInvalid"),
+        notFound: false,
+        needsPinSetup: false,
+      };
+    }
+    if (error.status === 401 && text.includes("sms")) {
+      return {
+        member: null,
+        error: i18n.t("memberPortal:errors.otpRequired"),
+        notFound: false,
+        needsPinSetup: false,
+      };
+    }
+    if (error.status === 401 && text.includes("disabled")) {
+      return {
+        member: null,
+        error: i18n.t("memberPortal:errors.phoneDisabled"),
+        notFound: false,
+        needsPinSetup: false,
+      };
+    }
+    if (error.status === 401 && (text.includes("no member") || text.includes("not found"))) {
+      return {
+        member: null,
+        error: i18n.t("memberPortal:errors.notFound"),
+        notFound: true,
+        needsPinSetup: false,
+      };
+    }
+    if (error.status === 401) {
+      return {
+        member: null,
+        error: i18n.t("memberPortal:errors.loginFailed"),
+        notFound: false,
+        needsPinSetup: false,
+      };
+    }
+    if (error.status === 422) {
+      return {
+        member: null,
+        error: i18n.t("memberPortal:errors.pinInvalid"),
+        notFound: false,
+        needsPinSetup: false,
+      };
+    }
+    return {
+      member: null,
+      error: i18n.t("memberPortal:errors.dbUnavailable"),
+      notFound: false,
+      needsPinSetup: false,
+    };
+  }
+  return {
+    member: null,
+    error: i18n.t("memberPortal:errors.loginError"),
+    notFound: false,
+    needsPinSetup: false,
+  };
+}
+
+function persistPortalLogin(
+  payload: { data?: { token?: string; member?: PortalMemberPayload; device?: PortalDevicePayload | null } },
+  phone: string,
+): MemberLoginResult {
+  const { token, member: raw, device } = readPortalAuth(payload);
+  if (!token || !raw?.id) {
+    return {
+      member: null,
+      error: i18n.t("memberPortal:errors.loginFailed"),
+      notFound: false,
+      needsPinSetup: false,
+    };
+  }
+
+  const member = withDeviceState(portalMemberToMember(raw, phone), device);
+  savePortalToken(token);
+  saveMemberSession({
+    memberId: member.id,
+    name: member.name,
+    phone: member.phone,
+    loggedInAt: new Date().toISOString(),
+  });
+  saveCachedMember(member);
+  return { member, error: null, notFound: false, needsPinSetup: false };
+}
+
+/** Phone + PIN login against the member portal. Issues the token that mints a live QR. */
 export async function loginMemberByPhone(
   phoneInput: string,
+  pin: string,
 ): Promise<MemberLoginResult> {
   const phone = nationalPhone(phoneInput);
   if (phone.length !== NATIONAL_LENGTH) {
@@ -458,75 +625,115 @@ export async function loginMemberByPhone(
       member: null,
       error: i18n.t("memberPortal:errors.invalidPhone"),
       notFound: false,
+      needsPinSetup: false,
+    };
+  }
+  if (!isPortalPin(pin)) {
+    return {
+      member: null,
+      error: i18n.t("memberPortal:errors.pinInvalid"),
+      notFound: false,
+      needsPinSetup: false,
     };
   }
 
   try {
     const payload = await portalCall<{
       data?: { token?: string; member?: PortalMemberPayload };
-    }>("/portal/login", { method: "POST", body: { phone: phoneInput.trim() } });
-
-    const { token, member: raw } = readPortalAuth(payload);
-    if (!token || !raw?.id) {
-      return {
-        member: null,
-        error: i18n.t("memberPortal:errors.loginFailed"),
-        notFound: false,
-      };
-    }
-
-    const member = portalMemberToMember(raw, phone);
-    savePortalToken(token);
-    saveMemberSession({
-      memberId: member.id,
-      name: member.name,
-      phone: member.phone,
-      loggedInAt: new Date().toISOString(),
+    }>("/portal/login", {
+      method: "POST",
+      body: { phone: phoneInput.trim(), pin, ...(await portalDeviceHints()) },
     });
-    saveCachedMember(member);
-    return { member, error: null, notFound: false };
+    return persistPortalLogin(payload, phone);
   } catch (error) {
-    if (error instanceof ApiError) {
-      const text = error.message.toLowerCase();
-      if (error.status === 401 && text.includes("sms")) {
-        return {
-          member: null,
-          error: i18n.t("memberPortal:errors.otpRequired"),
-          notFound: false,
-        };
-      }
-      if (error.status === 401 && text.includes("disabled")) {
-        return {
-          member: null,
-          error: i18n.t("memberPortal:errors.phoneDisabled"),
-          notFound: false,
-        };
-      }
-      if (error.status === 401 && (text.includes("no member") || text.includes("not found"))) {
-        return {
-          member: null,
-          error: i18n.t("memberPortal:errors.notFound"),
-          notFound: true,
-        };
-      }
-      if (error.status === 401) {
-        return {
-          member: null,
-          error: i18n.t("memberPortal:errors.loginFailed"),
-          notFound: false,
-        };
-      }
-      return {
-        member: null,
-        error: i18n.t("memberPortal:errors.dbUnavailable"),
-        notFound: false,
-      };
-    }
+    return portalLoginError(error);
+  }
+}
+
+/** First visit: choose a 4-digit PIN, then open the portal. */
+export async function setupMemberPin(
+  phoneInput: string,
+  pin: string,
+  pinConfirmation: string,
+): Promise<MemberLoginResult> {
+  const phone = nationalPhone(phoneInput);
+  if (phone.length !== NATIONAL_LENGTH) {
     return {
       member: null,
-      error: i18n.t("memberPortal:errors.loginError"),
+      error: i18n.t("memberPortal:errors.invalidPhone"),
       notFound: false,
+      needsPinSetup: true,
     };
+  }
+  if (!isPortalPin(pin) || pin !== pinConfirmation) {
+    return {
+      member: null,
+      error: pin !== pinConfirmation
+        ? i18n.t("memberPortal:errors.pinMismatch")
+        : i18n.t("memberPortal:errors.pinInvalid"),
+      notFound: false,
+      needsPinSetup: true,
+    };
+  }
+
+  try {
+    const payload = await portalCall<{
+      data?: { token?: string; member?: PortalMemberPayload };
+    }>("/portal/pin", {
+      method: "POST",
+      body: {
+        phone: phoneInput.trim(),
+        pin,
+        pin_confirmation: pinConfirmation,
+        ...(await portalDeviceHints()),
+      },
+    });
+    return persistPortalLogin(payload, phone);
+  } catch (error) {
+    if (error instanceof ApiError && error.code === "pin_already_set") {
+      return {
+        member: null,
+        error: i18n.t("memberPortal:errors.pinAlreadySet"),
+        notFound: false,
+        needsPinSetup: false,
+      };
+    }
+    return portalLoginError(error);
+  }
+}
+
+export async function changeMemberPin(
+  currentPin: string,
+  pin: string,
+  pinConfirmation: string,
+): Promise<string | null> {
+  if (!isPortalPin(currentPin) || !isPortalPin(pin)) {
+    return i18n.t("memberPortal:errors.pinInvalid");
+  }
+  if (pin !== pinConfirmation) {
+    return i18n.t("memberPortal:errors.pinMismatch");
+  }
+  const token = loadPortalToken();
+  if (!token) return i18n.t("memberPortal:errors.loginFailed");
+  try {
+    await portalCall("/portal/me/pin", {
+      method: "PUT",
+      token,
+      body: {
+        current_pin: currentPin,
+        pin,
+        pin_confirmation: pinConfirmation,
+      },
+    });
+    return null;
+  } catch (error) {
+    if (error instanceof ApiError && (error.code === "portal_pin_invalid" || error.status === 401)) {
+      return i18n.t("memberPortal:errors.pinInvalid");
+    }
+    if (error instanceof ApiError && (error.code === "portal_pin_locked" || error.status === 429)) {
+      return i18n.t("memberPortal:errors.pinLocked");
+    }
+    return i18n.t("memberPortal:errors.pinChangeFailed");
   }
 }
 
@@ -561,6 +768,8 @@ export interface WalkInInput {
   address?: string;
   area?: string;
   homePhone?: string;
+  pin: string;
+  pinConfirmation: string;
   health: WalkInHealth;
   consents: WalkInConsents;
 }
@@ -583,6 +792,14 @@ export async function registerWalkIn(
   if (input.homePhone?.trim() && homePhone.length !== NATIONAL_LENGTH) {
     return { member: null, error: i18n.t("memberPortal:errors.invalidHomePhone") };
   }
+  if (!isPortalPin(input.pin) || input.pin !== input.pinConfirmation) {
+    return {
+      member: null,
+      error: input.pin !== input.pinConfirmation
+        ? i18n.t("memberPortal:errors.pinMismatch")
+        : i18n.t("memberPortal:errors.pinInvalid"),
+    };
+  }
 
   try {
     const payload = await portalCall<{
@@ -599,6 +816,9 @@ export async function registerWalkIn(
         address: input.address?.trim() || null,
         area: input.area?.trim() || null,
         home_phone: homePhone || null,
+        pin: input.pin,
+        pin_confirmation: input.pinConfirmation,
+        ...(await portalDeviceHints()),
         health: {
           conditions: input.health.conditions.trim(),
           chest: input.health.chest,
@@ -618,15 +838,18 @@ export async function registerWalkIn(
       },
     });
 
-    const { token, member: raw } = readPortalAuth(payload);
+    const { token, member: raw, device } = readPortalAuth(payload);
     if (!token || !raw?.id) {
       return { member: null, error: i18n.t("memberPortal:errors.loginFailed") };
     }
 
-    const member = {
-      ...portalMemberToMember(raw, phone),
-      awaitingApproval: Boolean(raw.awaiting_approval) || !raw.membership,
-    };
+    const member = withDeviceState(
+      {
+        ...portalMemberToMember(raw, phone),
+        awaitingApproval: Boolean(raw.awaiting_approval) || !raw.membership,
+      },
+      device,
+    );
     savePortalToken(token);
     saveMemberSession({
       memberId: member.id,

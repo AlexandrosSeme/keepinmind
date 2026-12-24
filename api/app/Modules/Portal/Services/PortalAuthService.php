@@ -12,6 +12,7 @@ use App\Modules\Members\Models\Enums\MemberStatus;
 use App\Modules\Members\Models\Member;
 use App\Modules\Members\Repositories\Contracts\MemberRepositoryContract;
 use App\Modules\Portal\Exceptions\PortalLoginException;
+use App\Modules\Portal\Exceptions\PortalPinException;
 use App\Modules\Portal\Models\PortalDevice;
 use App\Modules\Settings\Services\SettingsService;
 use Illuminate\Auth\Passwords\PasswordBroker;
@@ -23,18 +24,22 @@ use Illuminate\Support\Facades\Password;
  * Member-portal authentication. Two sign-in surfaces, individually enabled
  * from the admin settings (`portal.auth_methods`):
  *
- *   - phone-only login — "the phone number registered at the gym" (mirrors
- *     melos.gr's Πύλη μέλους);
+ *   - phone + 4-digit PIN login, bound to a persistent device id;
  *   - email + password login — for members the gym has given credentials to.
  *
  * Both issue short-lived Sanctum tokens with the [portal] ability; staff
  * tokens never carry that ability and are rejected by the portal middleware.
  * Every login also registers (upserts) the calling device so the gym can see
  * which devices a membership is used from, including one device shared by
- * two different memberships.
+ * two different memberships. A new phone stays pending until reception
+ * approves it; the token is issued so the member can wait on that screen.
  */
 final class PortalAuthService
 {
+    public const PIN_MAX_ATTEMPTS = 5;
+
+    public const PIN_LOCK_MINUTES = 15;
+
     public function __construct(
         private readonly MemberRepositoryContract $members,
         private readonly SettingsService $settings,
@@ -75,7 +80,7 @@ final class PortalAuthService
      *
      * @throws PortalLoginException
      */
-    public function login(string $phone): array
+    public function login(string $phone, string $pin): array
     {
         if (! $this->allowedMethods()['phone']) {
             throw PortalLoginException::phoneSignInDisabled();
@@ -87,13 +92,130 @@ final class PortalAuthService
             throw PortalLoginException::otpRequired();
         }
 
-        $member = $this->members->findByPhone($phone);
+        $member = $this->memberForPhone($phone);
+        $this->assertPin($member, $pin);
 
-        if ($member === null || $member->user === null) {
+        return $this->issueForMember($member, 'member-portal-phone');
+    }
+
+    /**
+     * First-time PIN for a membership that does not have one yet. Issues a
+     * portal session so the member continues straight into the app.
+     *
+     * @return array{member: Member, user: User, token: string, expires_at: ?string, token_model: \Laravel\Sanctum\PersonalAccessToken}
+     *
+     * @throws PortalLoginException
+     * @throws PortalPinException
+     */
+    public function setupPin(string $phone, string $pin): array
+    {
+        if (! $this->allowedMethods()['phone']) {
+            throw PortalLoginException::phoneSignInDisabled();
+        }
+
+        if ($this->otp->otpRequired()) {
+            throw PortalLoginException::otpRequired();
+        }
+
+        $member = $this->memberForPhone($phone);
+        $user = $member->user;
+
+        if ($user === null) {
             throw PortalLoginException::unknownPhone();
         }
 
+        if ($user->hasPortalPin()) {
+            throw PortalPinException::alreadySet();
+        }
+
+        $this->storePin($user, $pin);
+
         return $this->issueForMember($member, 'member-portal-phone');
+    }
+
+    /**
+     * Stores the PIN chosen during walk-in registration.
+     *
+     * @throws PortalPinException
+     */
+    public function assignPin(Member $member, string $pin): void
+    {
+        $user = $member->user;
+
+        if ($user === null) {
+            throw PortalLoginException::unknownPhone();
+        }
+
+        if ($user->hasPortalPin()) {
+            throw PortalPinException::alreadySet();
+        }
+
+        $this->storePin($user, $pin);
+    }
+
+    /**
+     * @throws PortalPinException
+     * @throws DomainRuleViolationException
+     */
+    public function changePin(Member $member, string $currentPin, string $pin): void
+    {
+        $this->assertPin($member, $currentPin);
+        $user = $member->user;
+
+        if ($user === null) {
+            throw PortalLoginException::unknownPhone();
+        }
+
+        $this->storePin($user, $pin);
+
+        $this->audit->record(
+            'portal.pin_changed',
+            Member::class,
+            (int) $member->id,
+            [],
+        );
+    }
+
+    /**
+     * Reception reset: the member sets a new PIN on the next portal visit.
+     * Existing portal sessions are revoked.
+     */
+    public function resetPin(Member $member): void
+    {
+        $user = $member->user;
+
+        if ($user === null) {
+            throw DomainRuleViolationException::because('This membership has no sign-in account.');
+        }
+
+        $user->forceFill([
+            'portal_pin' => null,
+            'portal_pin_attempts' => 0,
+            'portal_pin_locked_until' => null,
+        ])->save();
+
+        $user->tokens()->delete();
+
+        $this->audit->record(
+            'member.portal_pin_reset',
+            Member::class,
+            (int) $member->id,
+            [],
+        );
+    }
+
+    /**
+     * @return array{registered: bool, has_pin: bool}
+     */
+    public function phoneStatus(string $phone): array
+    {
+        $member = $this->members->findByPhone($phone);
+        $member?->loadMissing('user');
+
+        return [
+            'registered' => $member !== null,
+            'has_pin' => (bool) $member?->user?->hasPortalPin(),
+        ];
     }
 
     /**
@@ -154,8 +276,11 @@ final class PortalAuthService
     /**
      * Registers (upserts) the device that called the login: the client
      * sends a persistent device UUID, the server derives platform/browser
-     * from the user agent and binds the freshly issued token id so other
-     * devices can later be signed out remotely.
+     * and the best available model name, and binds the freshly issued
+     * token id so other devices can later be signed out remotely.
+     *
+     * A phone that reception has already approved stays approved. A new
+     * or previously rejected phone is stored as pending.
      */
     public function registerDevice(Member $member, ?string $deviceId, Request $request, ?int $tokenId = null): ?PortalDevice
     {
@@ -165,17 +290,109 @@ final class PortalAuthService
             return null;
         }
 
-        [$platform, $browser] = self::parseUserAgent((string) $request->userAgent());
+        $identity = PortalDeviceIdentity::fromRequest($request);
         $tokenId ??= $member->user?->currentAccessToken()?->id;
 
-        return PortalDevice::query()->updateOrCreate(
-            ['member_id' => $member->id, 'device_uuid' => $deviceId],
+        $device = PortalDevice::query()->firstOrNew([
+            'member_id' => $member->id,
+            'device_uuid' => $deviceId,
+        ]);
+
+        $device->fill([
+            'platform' => $identity['platform'],
+            'browser' => $identity['browser'],
+            'model' => $identity['model'],
+            'label' => $identity['label'],
+            'user_agent' => substr((string) $request->userAgent(), 0, 500),
+            'token_id' => $tokenId,
+            'last_used_at' => now(),
+        ]);
+
+        if (! $device->exists || $device->status === PortalDevice::STATUS_REJECTED) {
+            $device->status = PortalDevice::STATUS_PENDING;
+            $device->approved_at = null;
+            $device->approved_by = null;
+        }
+
+        $device->save();
+
+        return $device;
+    }
+
+    public function currentDevice(Member $member, ?int $tokenId): ?PortalDevice
+    {
+        if ($tokenId === null) {
+            return null;
+        }
+
+        return PortalDevice::query()
+            ->where('member_id', $member->id)
+            ->where('token_id', $tokenId)
+            ->first();
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function devicePayload(?PortalDevice $device): ?array
+    {
+        if ($device === null) {
+            return null;
+        }
+
+        return [
+            'id' => $device->id,
+            'status' => $device->status,
+            'label' => $device->displayLabel(),
+            'model' => $device->model,
+            'platform' => $device->platform,
+            'browser' => $device->browser,
+            'device_uuid' => $device->device_uuid,
+            'short_id' => $device->shortId(),
+        ];
+    }
+
+    public function approveDevice(PortalDevice $device, int $staffUserId): void
+    {
+        $device->forceFill([
+            'status' => PortalDevice::STATUS_APPROVED,
+            'approved_at' => now(),
+            'approved_by' => $staffUserId,
+        ])->save();
+
+        $this->audit->record(
+            'portal.device_approved',
+            Member::class,
+            (int) $device->member_id,
             [
-                'platform' => $platform,
-                'browser' => $browser,
-                'user_agent' => substr((string) $request->userAgent(), 0, 500),
-                'token_id' => $tokenId,
-                'last_used_at' => now(),
+                'device_id' => $device->id,
+                'label' => $device->displayLabel(),
+                'short_id' => $device->shortId(),
+            ],
+        );
+    }
+
+    public function rejectDevice(PortalDevice $device): void
+    {
+        if ($device->token_id !== null) {
+            $device->member?->user?->tokens()->where('id', $device->token_id)->delete();
+        }
+
+        $device->forceFill([
+            'status' => PortalDevice::STATUS_REJECTED,
+            'approved_at' => null,
+            'approved_by' => null,
+            'token_id' => null,
+        ])->save();
+
+        $this->audit->record(
+            'portal.device_rejected',
+            Member::class,
+            (int) $device->member_id,
+            [
+                'device_id' => $device->id,
+                'label' => $device->displayLabel(),
+                'short_id' => $device->shortId(),
             ],
         );
     }
@@ -185,7 +402,7 @@ final class PortalAuthService
      * prompt for an email/password (the preferred credentials) or to keep
      * relying on the verified phone number.
      *
-     * @return array{email: ?string, phone: ?string, has_password: bool, email_verified: bool, phone_verified: bool}
+     * @return array{email: ?string, phone: ?string, has_password: bool, has_pin: bool, email_verified: bool, phone_verified: bool}
      */
     public function accountState(Member $member): array
     {
@@ -195,6 +412,7 @@ final class PortalAuthService
             'email' => $user?->email,
             'phone' => $user?->phone,
             'has_password' => $user?->password !== null,
+            'has_pin' => (bool) $user?->hasPortalPin(),
             'email_verified' => $user?->email_verified_at !== null,
             'phone_verified' => $user?->phone_verified_at !== null,
         ];
@@ -319,6 +537,84 @@ final class PortalAuthService
         if ($status !== PasswordBroker::PASSWORD_RESET) {
             throw DomainRuleViolationException::because('This password reset link is invalid or has expired.');
         }
+    }
+
+    /**
+     * @throws PortalLoginException
+     */
+    private function memberForPhone(string $phone): Member
+    {
+        $member = $this->members->findByPhone($phone);
+
+        if ($member === null || $member->user === null) {
+            throw PortalLoginException::unknownPhone();
+        }
+
+        $member->loadMissing('user');
+
+        return $member;
+    }
+
+    /**
+     * @throws PortalLoginException
+     * @throws PortalPinException
+     */
+    private function assertPin(Member $member, string $pin): void
+    {
+        $user = $member->user;
+
+        if ($user === null) {
+            throw PortalLoginException::unknownPhone();
+        }
+
+        if ($user->portal_pin_locked_until !== null && $user->portal_pin_locked_until->isFuture()) {
+            throw PortalPinException::locked(max(1, $user->portal_pin_locked_until->diffInSeconds(now())));
+        }
+
+        if (! $user->hasPortalPin()) {
+            throw PortalPinException::setupRequired();
+        }
+
+        $valid = false;
+        try {
+            $valid = Hash::check($pin, (string) $user->portal_pin);
+        } catch (\Exception) {
+            $valid = false;
+        }
+
+        if (! $valid) {
+            $attempts = (int) $user->portal_pin_attempts + 1;
+            $lockedUntil = $attempts >= self::PIN_MAX_ATTEMPTS
+                ? now()->addMinutes(self::PIN_LOCK_MINUTES)
+                : null;
+
+            $user->forceFill([
+                'portal_pin_attempts' => $lockedUntil !== null ? 0 : $attempts,
+                'portal_pin_locked_until' => $lockedUntil,
+            ])->save();
+
+            if ($lockedUntil !== null) {
+                throw PortalPinException::locked(self::PIN_LOCK_MINUTES * 60);
+            }
+
+            throw PortalPinException::invalid();
+        }
+
+        if ((int) $user->portal_pin_attempts !== 0 || $user->portal_pin_locked_until !== null) {
+            $user->forceFill([
+                'portal_pin_attempts' => 0,
+                'portal_pin_locked_until' => null,
+            ])->save();
+        }
+    }
+
+    private function storePin(User $user, string $pin): void
+    {
+        $user->forceFill([
+            'portal_pin' => $pin,
+            'portal_pin_attempts' => 0,
+            'portal_pin_locked_until' => null,
+        ])->save();
     }
 
     /**

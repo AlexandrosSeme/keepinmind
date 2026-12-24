@@ -59,6 +59,9 @@ final class PortalAuthDeviceTest extends TestCase
             'status' => MemberStatus::Active,
             'joined_at' => today(),
         ]);
+
+        $this->assignPortalPin($this->member);
+        $this->assignPortalPin($this->other);
     }
 
     // --- Public config --------------------------------------------------------
@@ -173,7 +176,7 @@ final class PortalAuthDeviceTest extends TestCase
     {
         $this->app->make(SettingsService::class)->update(['portal.auth_methods' => 'email']);
 
-        $this->postJson('/api/v1/portal/login', ['phone' => '6971234567'])
+        $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin())
             ->assertStatus(401)
             ->assertJsonPath('message', 'Sign-in with phone number is currently disabled. Use your email and password.');
     }
@@ -184,10 +187,9 @@ final class PortalAuthDeviceTest extends TestCase
     public function phone_login_registers_the_sign_in_device(): void
     {
         $this->withHeader('User-Agent', 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1')
-            ->postJson('/api/v1/portal/login', [
-                'phone' => '6971234567',
+            ->postJson('/api/v1/portal/login', $this->portalPhoneLogin([
                 'device_id' => 'device-uuid-alpha',
-            ])
+            ]))
             ->assertOk();
 
         $device = PortalDevice::query()->sole();
@@ -195,6 +197,8 @@ final class PortalAuthDeviceTest extends TestCase
         $this->assertSame('device-uuid-alpha', $device->device_uuid);
         $this->assertSame('iOS', $device->platform);
         $this->assertSame('Safari', $device->browser);
+        $this->assertSame('iPhone', $device->model);
+        $this->assertSame('pending', $device->status);
         $this->assertNotNull($device->last_used_at);
     }
 
@@ -214,13 +218,14 @@ final class PortalAuthDeviceTest extends TestCase
         $this->assertSame('device-uuid-beta', $device->device_uuid);
         $this->assertSame('Android', $device->platform);
         $this->assertSame('Chrome', $device->browser);
+        $this->assertSame('Google Pixel 8', $device->model);
     }
 
     #[Test]
     public function repeated_logins_update_the_same_device_instead_of_duplicating(): void
     {
-        $this->postJson('/api/v1/portal/login', ['phone' => '6971234567', 'device_id' => 'device-uuid-alpha'])->assertOk();
-        $this->postJson('/api/v1/portal/login', ['phone' => '6971234567', 'device_id' => 'device-uuid-alpha'])->assertOk();
+        $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin(['device_id' => 'device-uuid-alpha']))->assertOk();
+        $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin(['device_id' => 'device-uuid-alpha']))->assertOk();
 
         $this->assertSame(1, PortalDevice::query()->count());
     }
@@ -228,9 +233,9 @@ final class PortalAuthDeviceTest extends TestCase
     #[Test]
     public function a_member_sees_their_devices_with_the_current_one_flagged(): void
     {
-        $this->postJson('/api/v1/portal/login', ['phone' => '6971234567', 'device_id' => 'device-uuid-alpha'])->assertOk();
-        $this->postJson('/api/v1/portal/login', ['phone' => '6971234567', 'device_id' => 'device-uuid-beta'])->assertOk();
-        $token = $this->postJson('/api/v1/portal/login', ['phone' => '6971234567', 'device_id' => 'device-uuid-gamma'])
+        $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin(['device_id' => 'device-uuid-alpha']))->assertOk();
+        $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin(['device_id' => 'device-uuid-beta']))->assertOk();
+        $token = $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin(['device_id' => 'device-uuid-gamma']))
             ->json('data.token');
 
         $response = $this->withToken($token)
@@ -252,10 +257,10 @@ final class PortalAuthDeviceTest extends TestCase
     public function one_device_used_by_two_memberships_is_flagged_for_both_sides(): void
     {
         // Two memberships sign in from the same device (shared phone at home).
-        $this->postJson('/api/v1/portal/login', ['phone' => '6971234567', 'device_id' => 'shared-family-phone'])->assertOk();
-        $this->postJson('/api/v1/portal/login', ['phone' => '6945558800', 'device_id' => 'shared-family-phone'])->assertOk();
+        $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin(['device_id' => 'shared-family-phone']))->assertOk();
+        $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin(['phone' => '6945558800', 'device_id' => 'shared-family-phone']))->assertOk();
 
-        $token = $this->postJson('/api/v1/portal/login', ['phone' => '6971234567', 'device_id' => 'shared-family-phone'])
+        $token = $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin(['device_id' => 'shared-family-phone']))
             ->json('data.token');
 
         $this->withToken($token)
@@ -272,9 +277,10 @@ final class PortalAuthDeviceTest extends TestCase
     public function a_member_can_remove_another_device_which_revokes_its_token(): void
     {
         // Device A signs in, then device B (still signed in).
-        $loginA = $this->postJson('/api/v1/portal/login', ['phone' => '6971234567', 'device_id' => 'device-a'])->json('data.token');
-        $this->postJson('/api/v1/portal/login', ['phone' => '6971234567', 'device_id' => 'device-b'])->assertOk();
-        $tokenB = $this->postJson('/api/v1/portal/login', ['phone' => '6971234567', 'device_id' => 'device-b'])->json('data.token');
+        $loginA = $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin(['device_id' => 'device-a']))->json('data.token');
+        $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin(['device_id' => 'device-b']))->assertOk();
+        $tokenB = $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin(['device_id' => 'device-b']))->json('data.token');
+        $this->approvePortalDevices($this->member);
 
         $deviceA = PortalDevice::query()->where('device_uuid', 'device-a')->sole();
         $tokenIdA = (int) explode('|', $loginA, 2)[0];
@@ -290,9 +296,10 @@ final class PortalAuthDeviceTest extends TestCase
     #[Test]
     public function a_member_cannot_remove_another_members_device(): void
     {
-        $this->postJson('/api/v1/portal/login', ['phone' => '6945558800', 'device_id' => 'other-member-device'])->assertOk();
-        $token = $this->postJson('/api/v1/portal/login', ['phone' => '6971234567', 'device_id' => 'my-device'])
+        $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin(['phone' => '6945558800', 'device_id' => 'other-member-device']))->assertOk();
+        $token = $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin(['device_id' => 'my-device']))
             ->json('data.token');
+        $this->approvePortalDevices($this->member);
 
         $foreign = PortalDevice::query()->where('device_uuid', 'other-member-device')->sole();
 
@@ -306,10 +313,9 @@ final class PortalAuthDeviceTest extends TestCase
     #[Test]
     public function device_ids_longer_than_64_chars_are_rejected(): void
     {
-        $this->postJson('/api/v1/portal/login', [
-            'phone' => '6971234567',
+        $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin([
             'device_id' => str_repeat('x', 65),
-        ])->assertStatus(422);
+        ]))->assertStatus(422);
     }
 
     // --- Staff visibility ------------------------------------------------------
@@ -318,8 +324,8 @@ final class PortalAuthDeviceTest extends TestCase
     public function staff_sees_portal_devices_on_the_member_detail(): void
     {
         // The member signs in from a phone shared with another membership.
-        $this->postJson('/api/v1/portal/login', ['phone' => '6971234567', 'device_id' => 'shared-family-phone'])->assertOk();
-        $this->postJson('/api/v1/portal/login', ['phone' => '6945558800', 'device_id' => 'shared-family-phone'])->assertOk();
+        $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin(['device_id' => 'shared-family-phone']))->assertOk();
+        $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin(['phone' => '6945558800', 'device_id' => 'shared-family-phone']))->assertOk();
 
         $this->actingAs($this->adminUser(), 'sanctum')
             ->getJson('/api/v1/members/'.$this->member->id)
@@ -332,7 +338,7 @@ final class PortalAuthDeviceTest extends TestCase
     #[Test]
     public function the_member_index_is_not_burdened_with_device_rows(): void
     {
-        $this->postJson('/api/v1/portal/login', ['phone' => '6971234567', 'device_id' => 'my-device'])->assertOk();
+        $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin(['device_id' => 'my-device']))->assertOk();
 
         $response = $this->actingAs($this->adminUser(), 'sanctum')
             ->getJson('/api/v1/members')

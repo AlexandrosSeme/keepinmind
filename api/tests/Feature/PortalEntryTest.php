@@ -46,6 +46,8 @@ final class PortalEntryTest extends TestCase
             'joined_at' => today()->subMonth(),
         ]);
 
+        $this->assignPortalPin($this->member);
+
         $plan = MembershipPlan::query()->create([
             'name' => 'Monthly Unlimited',
             'slug' => 'monthly-unlimited',
@@ -198,7 +200,10 @@ final class PortalEntryTest extends TestCase
 
     private function portalToken(): string
     {
-        return $this->postJson('/api/v1/portal/login', ['phone' => '6971234567'])
+        $token = $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin())
             ->json('data.token');
+        $this->approvePortalDevices();
+
+        return $token;
     }
 }

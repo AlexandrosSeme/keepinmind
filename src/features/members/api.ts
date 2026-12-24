@@ -120,6 +120,77 @@ export const updateMember = (
 export const deleteMember = (id: number): Promise<boolean> =>
   members.remove(id);
 
+export async function approveMemberPortalDevice(
+  memberId: number,
+  deviceId: number,
+): Promise<Member | null> {
+  try {
+    const payload = await api.post<Member>(`/members/${memberId}/portal-devices/${deviceId}/approve`, {});
+    return payload?.id ? payload : null;
+  } catch (error) {
+    logger.error("[API] Error approving portal device:", error);
+    return null;
+  }
+}
+
+export async function rejectMemberPortalDevice(
+  memberId: number,
+  deviceId: number,
+): Promise<Member | null> {
+  try {
+    const payload = await api.post<Member>(`/members/${memberId}/portal-devices/${deviceId}/reject`, {});
+    return payload?.id ? payload : null;
+  } catch (error) {
+    logger.error("[API] Error rejecting portal device:", error);
+    return null;
+  }
+}
+
+export interface PendingPortalDevice {
+  id: number;
+  memberId: number;
+  memberName: string;
+  phone: string;
+  label: string;
+  shortId: string;
+}
+
+export async function fetchPendingPortalDevices(): Promise<PendingPortalDevice[]> {
+  try {
+    const rows = await api.get<
+      Array<{
+        id: number;
+        member_id: number;
+        member_name: string;
+        phone?: string | null;
+        label: string;
+        short_id: string;
+      }>
+    >("/portal-devices/pending");
+    return (Array.isArray(rows) ? rows : []).map((row) => ({
+      id: row.id,
+      memberId: row.member_id,
+      memberName: row.member_name,
+      phone: row.phone ?? "",
+      label: row.label,
+      shortId: row.short_id,
+    }));
+  } catch (error) {
+    logger.error("[API] Error loading pending portal devices:", error);
+    return [];
+  }
+}
+
+export async function resetMemberPortalPin(id: number): Promise<Member | null> {
+  try {
+    const payload = await api.post<Member>(`/members/${id}/portal-pin/reset`, {});
+    return payload?.id ? payload : null;
+  } catch (error) {
+    logger.error("[API] Error resetting portal PIN:", error);
+    return null;
+  }
+}
+
 export interface MemberImportError {
   row: number;
   code: string;

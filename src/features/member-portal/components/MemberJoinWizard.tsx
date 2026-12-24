@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { DateField, PhoneField } from "@/shared/ui";
 import { nationalPhone, NATIONAL_LENGTH } from "@/shared/lib/phone";
 import { useMemberSession } from "../session/useMemberSession";
-import { checkPortalPhoneRegistered, loadMemberSession, type WalkInHealth } from "../api";
+import { checkPortalPhoneRegistered, isPortalPin, loadMemberSession, type WalkInHealth } from "../api";
 
 const SYMPTOMS = ["chest", "breathing", "dizzy"] as const;
 const YES_NO = ["chest", "breathing", "dizzy", "musculoskeletal", "medication", "exercise"] as const;
@@ -50,6 +50,8 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
   const [homePhone, setHomePhone] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState(initialPhone);
+  const [pin, setPin] = useState("");
+  const [pinConfirmation, setPinConfirmation] = useState("");
   const [health, setHealth] = useState(EMPTY_HEALTH);
   const [conditions, setConditions] = useState("");
   const [cause, setCause] = useState("");
@@ -80,7 +82,9 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
     lastName.trim() !== "" &&
     /^\d{4}-\d{2}-\d{2}$/.test(birthDate) &&
     nationalPhone(phone).length === NATIONAL_LENGTH &&
-    homePhoneReady;
+    homePhoneReady &&
+    isPortalPin(pin) &&
+    pin === pinConfirmation;
 
   const showError = (message: string) => {
     setError(message);
@@ -155,6 +159,8 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
         phone,
         birthDate,
         email,
+        pin,
+        pinConfirmation,
         // profession,
         address,
         area,
@@ -315,6 +321,47 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
               onChange={setBirthDate}
               required
             />
+          </div>
+          <p className="text-muted mp-text-xs">{t("join.pinLead")}</p>
+          <div className="mp-field-row">
+            <div className="mp-field">
+              <label htmlFor="join-pin">{t("join.pin")} *</label>
+              <input
+                id="join-pin"
+                className="mp-pin-input"
+                type="password"
+                inputMode="numeric"
+                autoComplete="new-password"
+                maxLength={4}
+                pattern="\d{4}"
+                placeholder="••••"
+                value={pin}
+                onChange={(event) => {
+                  setPin(event.target.value.replace(/\D/g, "").slice(0, 4));
+                  setError(null);
+                }}
+                required
+              />
+            </div>
+            <div className="mp-field">
+              <label htmlFor="join-pin-confirm">{t("join.confirmPin")} *</label>
+              <input
+                id="join-pin-confirm"
+                className="mp-pin-input"
+                type="password"
+                inputMode="numeric"
+                autoComplete="new-password"
+                maxLength={4}
+                pattern="\d{4}"
+                placeholder="••••"
+                value={pinConfirmation}
+                onChange={(event) => {
+                  setPinConfirmation(event.target.value.replace(/\D/g, "").slice(0, 4));
+                  setError(null);
+                }}
+                required
+              />
+            </div>
           </div>
           {error && <div className="mp-error" role="alert">{error}</div>}
           <button type="submit" className="mp-btn mp-btn-primary" disabled={!detailsReady || checkingPhone}>

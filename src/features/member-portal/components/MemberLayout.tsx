@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 import { NavLink, Outlet, Navigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { LanguageSwitcher } from "@/shared/ui";
 import InstallAppButton from "./InstallAppButton";
+import MemberDeviceWait from "./MemberDeviceWait";
 import MemberPendingNotice from "./MemberPendingNotice";
 import MemberWait from "./MemberWait";
 import { PortalUsbBridge } from "@/features/checkin";
@@ -20,7 +21,15 @@ import "../styles/memberPortal.scss";
 
 const MemberLayout: React.FC = () => {
   const { t } = useTranslation("memberPortal");
-  const { session, member, loading } = useMemberSession();
+  const { session, member, loading, refreshMember } = useMemberSession();
+
+  useEffect(() => {
+    if (!member?.awaitingDeviceApproval) return;
+    const timer = window.setInterval(() => {
+      void refreshMember();
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [member?.awaitingDeviceApproval, refreshMember]);
 
   if (loading) {
     return (
@@ -32,6 +41,10 @@ const MemberLayout: React.FC = () => {
 
   if (!session && !loadMemberSession()) {
     return <Navigate to="/member" replace />;
+  }
+
+  if (member?.awaitingDeviceApproval) {
+    return <MemberDeviceWait />;
   }
 
   const nav = [

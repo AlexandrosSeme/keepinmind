@@ -30,10 +30,14 @@ class User extends Authenticatable
         'phone',
         'phone_verified_at',
         'last_sign_in_at',
+        'portal_pin',
+        'portal_pin_attempts',
+        'portal_pin_locked_until',
     ];
 
     protected $hidden = [
         'password',
+        'portal_pin',
         'remember_token',
     ];
 
@@ -42,10 +46,18 @@ class User extends Authenticatable
         return [
             'is_active' => 'boolean',
             'password' => 'hashed',
+            'portal_pin' => 'hashed',
+            'portal_pin_attempts' => 'integer',
+            'portal_pin_locked_until' => 'datetime',
             'email_verified_at' => 'datetime',
             'phone_verified_at' => 'datetime',
             'last_sign_in_at' => 'datetime',
         ];
+    }
+
+    public function hasPortalPin(): bool
+    {
+        return filled($this->portal_pin);
     }
 
     public function role(): BelongsTo

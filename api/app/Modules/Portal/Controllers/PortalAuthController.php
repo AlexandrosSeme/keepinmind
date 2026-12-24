@@ -15,7 +15,11 @@ use App\Modules\Portal\Requests\PortalForgotPasswordRequest;
 use App\Modules\Portal\Requests\PortalLoginRequest;
 use App\Modules\Portal\Requests\PortalOtpRequestRequest;
 use App\Modules\Portal\Requests\PortalOtpVerifyRequest;
+use App\Modules\Portal\Requests\PortalPhoneCheckRequest;
+use App\Modules\Portal\Requests\PortalPinChangeRequest;
+use App\Modules\Portal\Requests\PortalPinSetupRequest;
 use App\Modules\Portal\Requests\PortalRegisterRequest;
+use App\Modules\Portal\Models\PortalDevice;
 use App\Modules\Portal\Requests\PortalResetPasswordRequest;
 use App\Modules\Portal\Resources\PortalMemberResource;
 use App\Modules\Portal\Services\PortalAuthService;
@@ -102,17 +106,18 @@ class PortalAuthController extends Controller
             ], 409);
         }
 
+        $this->auth->assignPin($member, $request->string('pin')->toString());
         $result = $this->auth->startSession($member);
-        $this->auth->registerDevice($result['member'], $request->input('device_id'), $request, (int) $result['token_model']->id);
+        $device = $this->auth->registerDevice($result['member'], $request->input('device_id'), $request, (int) $result['token_model']->id);
 
-        return response()->json(['data' => $this->loginPayload($result)], 201);
+        return response()->json(['data' => $this->loginPayload($result, $device)], 201);
     }
 
     /**
      * Lets the registration form stop at the first step when the mobile
      * number is already on the member list. Does not issue a token.
      */
-    public function phoneCheck(PortalLoginRequest $request): JsonResponse
+    public function phoneCheck(PortalPhoneCheckRequest $request): JsonResponse
     {
         $phone = $request->string('phone')->toString();
         $digits = preg_replace('/\D/', '', $phone) ?? '';
@@ -126,18 +131,61 @@ class PortalAuthController extends Controller
         }
 
         return response()->json([
-            'data' => [
-                'registered' => $this->members->phoneRegistered($phone),
-            ],
+            'data' => $this->auth->phoneStatus($phone),
         ]);
     }
 
     public function login(PortalLoginRequest $request): JsonResponse
     {
-        $result = $this->auth->login($request->string('phone')->toString());
-        $this->auth->registerDevice($result['member'], $request->input('device_id'), $request, (int) $result['token_model']->id);
+        $result = $this->auth->login(
+            $request->string('phone')->toString(),
+            $request->string('pin')->toString(),
+        );
+        $device = $this->auth->registerDevice($result['member'], $request->input('device_id'), $request, (int) $result['token_model']->id);
 
-        return response()->json(['data' => $this->loginPayload($result)]);
+        return response()->json(['data' => $this->loginPayload($result, $device)]);
+    }
+
+    /**
+     * First visit: the member chooses a 4-digit PIN, then the portal opens.
+     *
+     * @throws \App\Modules\Portal\Exceptions\PortalLoginException
+     * @throws \App\Modules\Portal\Exceptions\PortalPinException
+     */
+    public function setupPin(PortalPinSetupRequest $request): JsonResponse
+    {
+        $result = $this->auth->setupPin(
+            $request->string('phone')->toString(),
+            $request->string('pin')->toString(),
+        );
+        $device = $this->auth->registerDevice($result['member'], $request->input('device_id'), $request, (int) $result['token_model']->id);
+
+        return response()->json(['data' => $this->loginPayload($result, $device)]);
+    }
+
+    /**
+     * Signed-in member changes the portal PIN.
+     *
+     * @throws \App\Modules\Portal\Exceptions\PortalPinException
+     */
+    public function changePin(PortalPinChangeRequest $request): JsonResponse
+    {
+        /** @var Member $member */
+        $member = $request->user();
+
+        $this->auth->changePin(
+            $member,
+            $request->string('current_pin')->toString(),
+            $request->string('pin')->toString(),
+        );
+
+        $member->loadMissing('user');
+
+        return response()->json([
+            'data' => [
+                'account' => $this->auth->accountState($member),
+            ],
+        ]);
     }
 
     /**
@@ -151,9 +199,9 @@ class PortalAuthController extends Controller
             $request->string('email')->toString(),
             (string) $request->string('password'),
         );
-        $this->auth->registerDevice($result['member'], $request->input('device_id'), $request, (int) $result['token_model']->id);
+        $device = $this->auth->registerDevice($result['member'], $request->input('device_id'), $request, (int) $result['token_model']->id);
 
-        return response()->json(['data' => $this->loginPayload($result)]);
+        return response()->json(['data' => $this->loginPayload($result, $device)]);
     }
 
     /**
@@ -179,9 +227,9 @@ class PortalAuthController extends Controller
             $request->string('code')->toString(),
         );
 
-        $this->auth->registerDevice($result['member'], $request->input('device_id'), $request, (int) $result['token_model']->id);
+        $device = $this->auth->registerDevice($result['member'], $request->input('device_id'), $request, (int) $result['token_model']->id);
 
-        return response()->json(['data' => $this->loginPayload($result)]);
+        return response()->json(['data' => $this->loginPayload($result, $device)]);
     }
 
     /**
@@ -297,7 +345,7 @@ class PortalAuthController extends Controller
      * @param  array{member: Member, token: string, token_type?: string, expires_at: ?string}  $result
      * @return array<string, mixed>
      */
-    private function loginPayload(array $result): array
+    private function loginPayload(array $result, ?PortalDevice $device = null): array
     {
         $member = $result['member'];
         $member->loadMissing(['user', 'currentMembership.plan']);
@@ -309,6 +357,7 @@ class PortalAuthController extends Controller
             'token_type' => 'Bearer',
             'expires_at' => $result['expires_at'],
             'member' => (new PortalMemberResource($member->loadCount('visits')))->resolve(),
+            'device' => $this->auth->devicePayload($device),
             'summary' => [
                 'debt_cents' => $summary['debt_cents'],
                 'debt_overdue' => $summary['debt_overdue'],

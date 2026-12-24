@@ -5,14 +5,23 @@ import { LanguageSwitcher, PhoneField } from "@/shared/ui";
 import MemberJoinWizard from "../components/MemberJoinWizard";
 import MemberWait from "../components/MemberWait";
 import { useMemberSession } from "../session/useMemberSession";
-import { loadMemberSession } from "../api";
+import { checkPortalPhoneRegistered, isPortalPin, loadMemberSession } from "../api";
 import "../styles/memberPortal.scss";
+
+type LoginStep = "phone" | "pin" | "setup";
+
+function pinDigits(value: string): string {
+  return value.replace(/\D/g, "").slice(0, 4);
+}
 
 const MemberLogin: React.FC = () => {
   const { t } = useTranslation("memberPortal");
-  const { session, login, loading } = useMemberSession();
+  const { session, login, setupPin, loading } = useMemberSession();
   const [mode, setMode] = useState<"join" | "login">("login");
+  const [step, setStep] = useState<LoginStep>("phone");
   const [phone, setPhone] = useState("");
+  const [pin, setPin] = useState("");
+  const [pinConfirmation, setPinConfirmation] = useState("");
   const [unknownPhone, setUnknownPhone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -31,11 +40,44 @@ const MemberLogin: React.FC = () => {
     setMode("join");
   };
 
-  const handleSubmit = async (event: React.FormEvent) => {
+  const resetPinFields = () => {
+    setPin("");
+    setPinConfirmation("");
+  };
+
+  const handlePhoneSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
     setSubmitting(true);
-    const result = await login(phone);
+    const check = await checkPortalPhoneRegistered(phone);
+    setSubmitting(false);
+    if (check.error) {
+      setError(check.error);
+      return;
+    }
+    if (!check.registered) {
+      openRegister(true);
+      return;
+    }
+    resetPinFields();
+    setStep(check.hasPin ? "pin" : "setup");
+  };
+
+  const handlePinSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    if (!isPortalPin(pin)) {
+      setError(t("errors.pinInvalid"));
+      return;
+    }
+    setSubmitting(true);
+    const result = await login(phone, pin);
+    if (result.needsPinSetup) {
+      setSubmitting(false);
+      resetPinFields();
+      setStep("setup");
+      return;
+    }
     if (result.notFound) {
       setSubmitting(false);
       openRegister(true);
@@ -44,6 +86,25 @@ const MemberLogin: React.FC = () => {
     if (result.error) {
       setSubmitting(false);
       setError(result.error);
+    }
+  };
+
+  const handleSetupSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    if (!isPortalPin(pin) || pin !== pinConfirmation) {
+      setError(pin !== pinConfirmation ? t("errors.pinMismatch") : t("errors.pinInvalid"));
+      return;
+    }
+    setSubmitting(true);
+    const result = await setupPin(phone, pin, pinConfirmation);
+    if (result.error) {
+      setSubmitting(false);
+      setError(result.error);
+      if (result.error === t("errors.pinAlreadySet")) {
+        resetPinFields();
+        setStep("pin");
+      }
     }
   };
 
@@ -68,43 +129,117 @@ const MemberLogin: React.FC = () => {
         {mode === "login" ? (
           <>
             <div className="mp-login-hero">
-              <p className="mp-page-sub mb-0">{t("login.subtitle")}</p>
+              <p className="mp-page-sub mb-0">
+                {step === "phone"
+                  ? t("login.subtitle")
+                  : step === "setup"
+                    ? t("login.setupSubtitle")
+                    : t("login.pinSubtitle")}
+              </p>
             </div>
-            <form onSubmit={handleSubmit}>
-              {error && <div className="mp-error">{error}</div>}
-              <div className="mp-field">
-                <label htmlFor="member-phone">{t("login.phone")} *</label>
-                <PhoneField
-                  id="member-phone"
-                  variant="portal"
-                  placeholder={t("login.phonePlaceholder")}
-                  value={phone}
-                  onChange={setPhone}
-                  required
-                />
-              </div>
-              <div className="mp-login-actions">
-                <button type="submit" className="mp-btn mp-btn-primary" disabled={submitting}>
-                  {submitting ? (
-                    <>
-                      <span className="spinner-border spinner-border-sm" aria-hidden="true" />
-                      {t("login.submitting")}
-                    </>
-                  ) : (
-                    t("login.submit")
-                  )}
-                </button>
-                <button
-                  type="button"
-                  className="mp-btn mp-btn-ghost"
-                  disabled={submitting}
-                  onClick={() => openRegister(false)}
-                >
-                  {t("login.register")}
-                </button>
-              </div>
-            </form>
-            <p className="text-muted text-center mb-0 mp-text-xs mp-login-note">{t("login.help")}</p>
+            {step === "phone" ? (
+              <form onSubmit={handlePhoneSubmit}>
+                {error && <div className="mp-error">{error}</div>}
+                <div className="mp-field">
+                  <label htmlFor="member-phone">{t("login.phone")} *</label>
+                  <PhoneField
+                    id="member-phone"
+                    variant="portal"
+                    placeholder={t("login.phonePlaceholder")}
+                    value={phone}
+                    onChange={setPhone}
+                    required
+                  />
+                </div>
+                <div className="mp-login-actions">
+                  <button type="submit" className="mp-btn mp-btn-primary" disabled={submitting}>
+                    {submitting ? (
+                      <>
+                        <span className="spinner-border spinner-border-sm" aria-hidden="true" />
+                        {t("login.checking")}
+                      </>
+                    ) : (
+                      t("login.continue")
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    className="mp-btn mp-btn-ghost"
+                    disabled={submitting}
+                    onClick={() => openRegister(false)}
+                  >
+                    {t("login.register")}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <form onSubmit={step === "setup" ? handleSetupSubmit : handlePinSubmit}>
+                {error && <div className="mp-error">{error}</div>}
+                <div className="mp-field">
+                  <label htmlFor="member-pin">{step === "setup" ? t("login.choosePin") : t("login.pin")} *</label>
+                  <input
+                    id="member-pin"
+                    className="mp-pin-input"
+                    type="password"
+                    inputMode="numeric"
+                    autoComplete={step === "setup" ? "new-password" : "one-time-code"}
+                    maxLength={4}
+                    pattern="\d{4}"
+                    placeholder="••••"
+                    value={pin}
+                    onChange={(event) => setPin(pinDigits(event.target.value))}
+                    required
+                  />
+                </div>
+                {step === "setup" && (
+                  <div className="mp-field">
+                    <label htmlFor="member-pin-confirm">{t("login.confirmPin")} *</label>
+                    <input
+                      id="member-pin-confirm"
+                      className="mp-pin-input"
+                      type="password"
+                      inputMode="numeric"
+                      autoComplete="new-password"
+                      maxLength={4}
+                      pattern="\d{4}"
+                      placeholder="••••"
+                      value={pinConfirmation}
+                      onChange={(event) => setPinConfirmation(pinDigits(event.target.value))}
+                      required
+                    />
+                  </div>
+                )}
+                <div className="mp-login-actions">
+                  <button type="submit" className="mp-btn mp-btn-primary" disabled={submitting}>
+                    {submitting ? (
+                      <>
+                        <span className="spinner-border spinner-border-sm" aria-hidden="true" />
+                        {t("login.submitting")}
+                      </>
+                    ) : step === "setup" ? (
+                      t("login.savePin")
+                    ) : (
+                      t("login.submit")
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    className="mp-btn mp-btn-ghost"
+                    disabled={submitting}
+                    onClick={() => {
+                      setError(null);
+                      resetPinFields();
+                      setStep("phone");
+                    }}
+                  >
+                    {t("login.backToPhone")}
+                  </button>
+                </div>
+              </form>
+            )}
+            <p className="text-muted text-center mb-0 mp-text-xs mp-login-note">
+              {step === "phone" ? t("login.help") : t("login.pinHelp")}
+            </p>
           </>
         ) : (
           <MemberJoinWizard
@@ -114,6 +249,7 @@ const MemberLogin: React.FC = () => {
               setError(null);
               setUnknownPhone(false);
               setMode("login");
+              setStep("phone");
             }}
           />
         )}

@@ -38,6 +38,8 @@ final class QrTokenTest extends TestCase
             'phone' => '6901234567',
             'joined_at' => today()->toDateString(),
         ]);
+
+        $this->assignPortalPin($this->member);
     }
 
     #[Test]
@@ -162,9 +164,12 @@ final class QrTokenTest extends TestCase
 
     private function portalToken(): string
     {
-        return $this->postJson('/api/v1/portal/login', ['phone' => '6901234567'])
+        $token = $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin(['phone' => '6901234567']))
             ->assertOk()
             ->json('data.token');
+        $this->approvePortalDevices();
+
+        return $token;
     }
 
     private function grantActiveMembership(): void

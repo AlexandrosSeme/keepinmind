@@ -7,6 +7,7 @@ use App\Core\Infrastructure\Http\Middleware\ForceJsonResponse;
 use App\Modules\Identity\Exceptions\InvalidCredentialsException;
 use App\Modules\Portal\Exceptions\PortalLoginException;
 use App\Modules\Portal\Exceptions\PortalOtpException;
+use App\Modules\Portal\Exceptions\PortalPinException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -62,6 +63,20 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         $exceptions->render(function (PortalOtpException $e, Request $request) {
+            $response = response()->json([
+                'message' => $e->getMessage(),
+                'code' => $e->errorCode,
+                'retry_after' => $e->retryAfter,
+            ], $e->status);
+
+            if ($e->retryAfter !== null) {
+                $response->header('Retry-After', (string) $e->retryAfter);
+            }
+
+            return $response;
+        });
+
+        $exceptions->render(function (PortalPinException $e, Request $request) {
             $response = response()->json([
                 'message' => $e->getMessage(),
                 'code' => $e->errorCode,

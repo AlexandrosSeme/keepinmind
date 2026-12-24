@@ -36,6 +36,7 @@ class PortalMemberResource extends JsonResource
                 'email' => $this->user?->email,
                 'phone' => $this->user?->phone,
                 'has_password' => $this->user?->password !== null,
+                'has_pin' => (bool) $this->user?->hasPortalPin(),
                 'email_verified' => $this->user?->email_verified_at !== null,
                 'phone_verified' => $this->user?->phone_verified_at !== null,
             ],

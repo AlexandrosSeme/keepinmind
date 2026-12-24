@@ -176,8 +176,13 @@ final class AnnouncementPortalTest extends TestCase
 
     private function portalToken(Member $member): string
     {
-        return $this->postJson('/api/v1/portal/login', ['phone' => $member->phone])
+        $this->assignPortalPin($member);
+
+        $token = $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin(['phone' => $member->phone]))
             ->assertOk()
             ->json('data.token');
+        $this->approvePortalDevices($member);
+
+        return $token;
     }
 }

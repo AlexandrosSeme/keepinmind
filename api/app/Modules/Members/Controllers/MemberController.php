@@ -16,6 +16,7 @@ use App\Modules\Members\Resources\MemberResource;
 use App\Modules\Members\Services\MemberImportService;
 use App\Modules\Members\Services\MemberMedicalDocumentService;
 use App\Modules\Members\Services\MemberService;
+use App\Modules\Portal\Services\PortalAuthService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -26,6 +27,7 @@ class MemberController extends Controller
         private readonly MemberService $members,
         private readonly MemberImportService $imports,
         private readonly MemberMedicalDocumentService $documents,
+        private readonly PortalAuthService $portalAuth,
         private readonly AuditTrail $audit,
     ) {}
 
@@ -87,6 +89,16 @@ class MemberController extends Controller
         ], $request);
 
         return $this->ok(new MemberResource($member->loadMissing(['user', 'currentMembership.plan'])));
+    }
+
+    public function resetPortalPin(Member $member): JsonResponse
+    {
+        $this->portalAuth->resetPin($member);
+
+        return $this->ok(new MemberResource(
+            $member->fresh()?->loadMissing(['user', 'currentMembership.plan'])->load('portalDevices')
+                ?? $member->loadMissing(['user', 'currentMembership.plan']),
+        ));
     }
 
     public function destroy(Member $member): JsonResponse

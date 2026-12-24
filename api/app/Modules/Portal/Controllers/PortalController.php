@@ -7,7 +7,9 @@ namespace App\Modules\Portal\Controllers;
 use App\Core\Shared\Http\Controllers\Controller;
 use App\Modules\Attendance\Services\QrTokenService;
 use App\Modules\Members\Models\Member;
+use App\Modules\Portal\Models\PortalDevice;
 use App\Modules\Portal\Resources\PortalMemberResource;
+use App\Modules\Portal\Services\PortalAuthService;
 use App\Modules\Portal\Services\PortalService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,6 +19,7 @@ class PortalController extends Controller
     public function __construct(
         private readonly PortalService $portal,
         private readonly QrTokenService $qrTokens,
+        private readonly PortalAuthService $auth,
     ) {}
 
     /**
@@ -29,10 +32,13 @@ class PortalController extends Controller
         $member->loadMissing(['user', 'currentMembership.plan']);
 
         $summary = $this->portal->summary($member);
+        /** @var PortalDevice|null $device */
+        $device = $request->attributes->get('portal_device');
 
         return response()->json([
             'data' => [
                 'member' => (new PortalMemberResource($summary['member']->loadCount('visits')))->resolve(),
+                'device' => $this->auth->devicePayload($device),
                 'debt_cents' => $summary['debt_cents'],
                 'debt_overdue' => $summary['debt_overdue'],
                 'visits_count' => $summary['visits_count'],

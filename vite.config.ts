@@ -5,7 +5,7 @@ import react from "@vitejs/plugin-react-swc";
 // https://vite.dev/config/
 const laravelProxy = {
   "/laravel": {
-    target: "http://melos-gym-main.test",
+    target: "http://127.0.0.1:8000",
     changeOrigin: true,
     rewrite: (path: string) => path.replace(/^\/laravel/, ""),
   },

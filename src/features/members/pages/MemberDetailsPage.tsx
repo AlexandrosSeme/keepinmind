@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -12,7 +12,7 @@ import { useCameraCapture } from "@/shared/hooks";
 import { surnameFirst } from "@/shared/lib/personName";
 import { stripAccents } from "@/shared/lib/text";
 import { memberToInput, type Member, type MemberInput } from "../types";
-import { memberKeys, useMemberMutations, useMembers } from "../queries";
+import { memberKeys, useMemberMutations } from "../queries";
 import { applyMemberAccess, fetchMemberById, toDateInput } from "../api";
 import { deleteMemberPhoto, uploadMemberPhoto } from "../photoApi";
 import { useMemberAttendance } from "../hooks/useMemberAttendance";
@@ -27,6 +27,7 @@ import MemberOnboardingCard from "../components/MemberOnboardingCard";
 import MemberProfileCard from "../components/MemberProfileCard";
 import MemberEntranceLogs from "../components/MemberEntranceLogs";
 import MemberAttendanceChart from "../components/MemberAttendanceChart";
+import MemberPortalCard from "../components/MemberPortalCard";
 import "./MemberDetailsPage.scss";
 
 type LoadError = "noId" | "notFoundById" | "load";
@@ -98,7 +99,6 @@ const MemberDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { members } = useMembers();
   const { packages } = usePackages();
   const { payments, isLoading: paymentsLoading } = usePayments();
   const { debts, isLoading: debtsLoading } = useDebts();
@@ -120,9 +120,8 @@ const MemberDetailsPage: React.FC = () => {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [showPhotoModal, setShowPhotoModal] = useState(false);
-  const [detailTab, setDetailTab] = useState<"personal" | "medical">("personal");
+  const [detailTab, setDetailTab] = useState<"personal" | "medical" | "portal">("personal");
   const seenMemberId = useRef<number | null>(null);
-  const tabStageRef = useRef<HTMLDivElement>(null);
   const attendance = useMemberAttendance(member?.id);
   const photoSrc = useMemberPhoto(member?.photo_url ? member.id : undefined);
   const capture = useCameraCapture(photoSrc);
@@ -131,13 +130,6 @@ const MemberDetailsPage: React.FC = () => {
     const loadMember = async () => {
       if (!id) {
         setError("noId");
-        setLoading(false);
-        return;
-      }
-
-      const cached = members.find((m) => m.id === parseInt(id));
-      if (cached) {
-        setMember(cached);
         setLoading(false);
         return;
       }
@@ -157,7 +149,7 @@ const MemberDetailsPage: React.FC = () => {
     };
 
     loadMember();
-  }, [id, members]);
+  }, [id]);
 
   useEffect(() => {
     if (!member || seenMemberId.current === member.id) return;
@@ -230,34 +222,6 @@ const MemberDetailsPage: React.FC = () => {
     setSaving(false);
   };
 
-  // Keep the card on the taller tab so switching never changes its height.
-  useLayoutEffect(() => {
-    const stage = tabStageRef.current;
-    if (!stage) return;
-
-    const lockHeight = () => {
-      observer.disconnect();
-      stage.style.height = "auto";
-      let next = 0;
-      for (const panel of Array.from(stage.children) as HTMLElement[]) {
-        next = Math.max(next, panel.offsetHeight);
-      }
-      stage.style.height = `${next}px`;
-      for (const panel of Array.from(stage.children)) observer.observe(panel);
-    };
-
-    const observer = new ResizeObserver(lockHeight);
-    lockHeight();
-    window.addEventListener("resize", lockHeight);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", lockHeight);
-      stage.style.height = "";
-    };
-  }, [loading, member?.id, planId, packageStart, expiry, saveError, capture.cameraError]);
-
-  if (loading) return <PageLoader />;
-
   const profileBase = member ? memberToInput(member) : null;
   const profileDirty =
     profileBase != null &&
@@ -279,6 +243,8 @@ const MemberDetailsPage: React.FC = () => {
 
   const headerPhoto = photoRemoved ? null : capture.photo || photoSrc;
   const dirty = profileDirty || accessDirty;
+
+  if (loading) return <PageLoader />;
 
   if (error || !member) {
     return (
@@ -436,102 +402,133 @@ const MemberDetailsPage: React.FC = () => {
             >
               {t("onboarding.tabMedical")}
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={detailTab === "portal"}
+              className={`km-member__tab${detailTab === "portal" ? " is-active" : ""}`}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => setDetailTab("portal")}
+            >
+              {t("onboarding.tabPortal")}
+              {(member.portalDevices ?? []).some((device) => device.status === "pending") && (
+                <span className="km-member__tab-dot" aria-hidden="true" />
+              )}
+            </button>
           </div>
 
-          <div className="km-member__tab-stage" ref={tabStageRef}>
+          <div className="km-member__tab-stage">
           <div
             className={`km-member__tab-panel${detailTab === "personal" ? " is-active" : ""}`}
             aria-hidden={detailTab !== "personal"}
             inert={detailTab !== "personal"}
           >
-          <div className="km-member__fields">
-            <Field id="page-first-name" label={t("fields.firstName")} icon={<User size={14} />}>
-              <input
-                id="page-first-name"
-                className="form-control"
-                value={firstName}
-                title={firstName}
-                onChange={(event) => setFirstName(event.target.value)}
-              />
-            </Field>
-            <Field id="page-last-name" label={t("fields.lastName")} icon={<User size={14} />}>
-              <input
-                id="page-last-name"
-                className="form-control"
-                value={lastName}
-                title={lastName}
-                onChange={(event) => setLastName(event.target.value)}
-              />
-            </Field>
-            <Field id="page-email" label={t("fields.email")} icon={<Mail size={14} />}>
-              <input
-                id="page-email"
-                type="email"
-                className="form-control"
-                value={email}
-                title={email}
-                onChange={(event) => setEmail(event.target.value)}
-              />
-            </Field>
-            <Field id="page-phone" label={t("fields.mobile")}>
-              <PhoneField id="page-phone" value={phone} onChange={setPhone} />
-            </Field>
-            <Field id="page-home-phone" label={t("fields.homePhone")}>
-              <PhoneField
-                id="page-home-phone"
-                value={homePhone}
-                onChange={setHomePhone}
-                placeholder="210xxxxxxx"
-              />
-            </Field>
+          <form
+            className="km-member__form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (dirty && firstName.trim() && lastName.trim()) void saveMember();
+            }}
+          >
+            <div className="km-member__editor">
+              <section className="km-member__block">
+                <h2>{t("details.personalSection")}</h2>
+                <div className="km-member__fields km-member__fields--person">
+                  <Field id="page-first-name" label={t("fields.firstName")} icon={<User size={14} />}>
+                    <input
+                      id="page-first-name"
+                      className="form-control"
+                      value={firstName}
+                      title={firstName}
+                      onChange={(event) => setFirstName(event.target.value)}
+                    />
+                  </Field>
+                  <Field id="page-last-name" label={t("fields.lastName")} icon={<User size={14} />}>
+                    <input
+                      id="page-last-name"
+                      className="form-control"
+                      value={lastName}
+                      title={lastName}
+                      onChange={(event) => setLastName(event.target.value)}
+                    />
+                  </Field>
+                  <Field id="page-email" label={t("fields.email")} icon={<Mail size={14} />}>
+                    <input
+                      id="page-email"
+                      type="email"
+                      className="form-control"
+                      value={email}
+                      title={email}
+                      onChange={(event) => setEmail(event.target.value)}
+                    />
+                  </Field>
+                  <Field id="page-birth" label={t("fields.dateBirth")}>
+                    <DateField id="page-birth" value={birth} onChange={setBirth} />
+                  </Field>
+                  <Field id="page-phone" label={t("fields.mobile")}>
+                    <PhoneField id="page-phone" value={phone} onChange={setPhone} />
+                  </Field>
+                  <Field id="page-home-phone" label={t("fields.homePhone")}>
+                    <PhoneField
+                      id="page-home-phone"
+                      value={homePhone}
+                      onChange={setHomePhone}
+                      placeholder="210xxxxxxx"
+                    />
+                  </Field>
+                </div>
+              </section>
 
-            <Field id="page-birth" label={t("fields.dateBirth")}>
-              <DateField id="page-birth" value={birth} onChange={setBirth} />
-            </Field>
-            {/* <Field id="page-registered" label={t("fields.dateRegistered")}>
-              <DateField id="page-registered" value={registered} onChange={setRegistered} />
-            </Field> */}
-            <Field id="page-plan" label={t("fields.package")} icon={<Package size={14} />}>
-              <select
-                id="page-plan"
-                className="form-select"
-                value={planId ?? ""}
-                onChange={(event) =>
-                  applyPlan(event.target.value ? Number(event.target.value) : undefined)
-                }
+              <section className="km-member__block">
+                <h2>{t("details.membershipSection")}</h2>
+                <div className="km-member__fields km-member__fields--access">
+                  <Field id="page-plan" label={t("fields.package")} icon={<Package size={14} />}>
+                    <select
+                      id="page-plan"
+                      className="form-select"
+                      value={planId ?? ""}
+                      onChange={(event) =>
+                        applyPlan(event.target.value ? Number(event.target.value) : undefined)
+                      }
+                    >
+                      <option value="">{t("fields.noPlan")}</option>
+                      {packages.map((pkg) => (
+                        <option key={pkg.id} value={pkg.id}>
+                          {pkg.name}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field id="page-start" label={t("fields.packageStart")}>
+                    <DateField id="page-start" value={packageStart} onChange={applyStart} />
+                  </Field>
+                  <Field id="page-expiry" label={t("fields.expiry")}>
+                    <DateField id="page-expiry" value={expiry} onChange={setExpiry} />
+                  </Field>
+                </div>
+                {selectedPackage && packageStart && expiry && (
+                  <p className="km-member__window text-muted small mb-0">
+                    {t("access.window", {
+                      days: packageDurationDays(selectedPackage),
+                      start: fromDateInput(packageStart) || packageStart,
+                      end: fromDateInput(expiry) || expiry,
+                    })}
+                  </p>
+                )}
+              </section>
+
+              <button
+                type="submit"
+                className={`btn km-member__save${dirty ? " is-dirty btn-primary" : " btn-outline-secondary"}`}
+                disabled={saving || !dirty || !firstName.trim() || !lastName.trim()}
+                title={dirty ? t("details.unsavedChanges") : t("details.saveAppliesTo")}
+                aria-label={dirty ? t("details.saveChanges") : t("details.saveAppliesTo")}
               >
-                <option value="">{t("fields.noPlan")}</option>
-                {packages.map((pkg) => (
-                  <option key={pkg.id} value={pkg.id}>
-                    {pkg.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field id="page-start" label={t("fields.packageStart")}>
-              <DateField id="page-start" value={packageStart} onChange={applyStart} />
-            </Field>
-            <Field id="page-expiry" label={t("fields.expiry")}>
-              <DateField id="page-expiry" value={expiry} onChange={setExpiry} />
-            </Field>
-            {selectedPackage && packageStart && expiry && (
-              <p className="km-member__window text-muted small mb-0">
-                {t("access.window", {
-                  days: packageDurationDays(selectedPackage),
-                  start: fromDateInput(packageStart) || packageStart,
-                  end: fromDateInput(expiry) || expiry,
-                })}
-              </p>
-            )}
-            <button
-              type="button"
-              className={`btn km-member__save btn-primary ${dirty ? "btn-primary" : "btn-outline-secondary"}`}
-              disabled={saving || !dirty || !firstName.trim() || !lastName.trim()}
-              onClick={() => void saveMember()}
-            >
-              {saving ? "..." : t("access.save")}
-            </button>
-          </div>
+                <span>{saving ? "..." : dirty ? t("details.saveChanges") : t("access.save")}</span>
+                <small>{dirty ? t("details.unsavedShort") : t("details.saveScope")}</small>
+              </button>
+            </div>
+          </form>
           </div>
           <div
             className={`km-member__tab-panel${detailTab === "medical" ? " is-active" : ""}`}
@@ -544,6 +541,13 @@ const MemberDetailsPage: React.FC = () => {
                 setMember((current) => (current ? { ...current, medicalDocumentPages: pages } : current))
               }
             />
+          </div>
+          <div
+            className={`km-member__tab-panel${detailTab === "portal" ? " is-active" : ""}`}
+            aria-hidden={detailTab !== "portal"}
+            inert={detailTab !== "portal"}
+          >
+            <MemberPortalCard member={member} onChanged={setMember} />
           </div>
           </div>
           <input

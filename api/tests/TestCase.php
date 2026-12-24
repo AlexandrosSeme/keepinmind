@@ -7,6 +7,8 @@ namespace Tests;
 use App\Modules\Identity\Models\Permission;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\User;
+use App\Modules\Members\Models\Member;
+use App\Modules\Portal\Models\PortalDevice;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
@@ -60,5 +62,38 @@ abstract class TestCase extends BaseTestCase
             'password' => 'password',
             'role_id' => $role->id,
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    protected function portalPhoneLogin(array $overrides = []): array
+    {
+        return array_merge([
+            'phone' => '6971234567',
+            'pin' => '2580',
+            'device_id' => 'test-device',
+        ], $overrides);
+    }
+
+    protected function assignPortalPin(Member $member, string $pin = '2580'): void
+    {
+        $member->loadMissing('user');
+        $member->user?->forceFill([
+            'portal_pin' => $pin,
+            'portal_pin_attempts' => 0,
+            'portal_pin_locked_until' => null,
+        ])->save();
+    }
+
+    protected function approvePortalDevices(?Member $member = null): void
+    {
+        PortalDevice::query()
+            ->when($member !== null, fn ($query) => $query->where('member_id', $member->id))
+            ->update([
+                'status' => PortalDevice::STATUS_APPROVED,
+                'approved_at' => now(),
+            ]);
     }
 }

@@ -7,6 +7,7 @@ namespace App\Modules\Portal\Middleware;
 use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\User;
 use App\Modules\Members\Models\Member;
+use App\Modules\Portal\Models\PortalDevice;
 use Closure;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Request;
@@ -46,6 +47,32 @@ class EnsureMember
         $request->attributes->set('portal_user', $user);
         $request->setUserResolver(fn () => $member);
 
+        $device = PortalDevice::query()
+            ->where('member_id', $member->id)
+            ->where('token_id', $user->currentAccessToken()?->id)
+            ->first();
+
+        $request->attributes->set('portal_device', $device);
+
+        if ($device !== null && ! $device->isApproved() && ! $this->allowedWhilePending($request)) {
+            return response()->json([
+                'message' => 'Reception must approve this phone before the portal opens.',
+                'code' => 'device_pending',
+            ], 403);
+        }
+
         return $next($request);
+    }
+
+    private function allowedWhilePending(Request $request): bool
+    {
+        $name = (string) $request->route()?->getName();
+
+        return in_array($name, [
+            'api.portal.logout',
+            'api.portal.me',
+            'api.portal.devices.index',
+            'api.portal.pin.change',
+        ], true);
     }
 }
