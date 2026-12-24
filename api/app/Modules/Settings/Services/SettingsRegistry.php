@@ -31,10 +31,10 @@ final class SettingsRegistry
     public static function definitions(): array
     {
         return [
-            'gym.name' => ['type' => self::TYPE_STRING, 'default' => 'MELOS Gym', 'group' => 'gym', 'label' => 'Gym name', 'validation' => ['required', 'string', 'max:120']],
-            'gym.address' => ['type' => self::TYPE_STRING, 'default' => '', 'group' => 'gym', 'label' => 'Address', 'validation' => ['nullable', 'string', 'max:255']],
-            'gym.phone' => ['type' => self::TYPE_STRING, 'default' => '', 'group' => 'gym', 'label' => 'Phone', 'validation' => ['nullable', 'string', 'max:40']],
-            'gym.email' => ['type' => self::TYPE_STRING, 'default' => '', 'group' => 'gym', 'label' => 'Email', 'validation' => ['nullable', 'email', 'max:255']],
+            'gym.name' => ['type' => self::TYPE_STRING, 'default' => 'Colosseum Gym', 'group' => 'gym', 'label' => 'Gym name', 'validation' => ['required', 'string', 'max:120']],
+            'gym.address' => ['type' => self::TYPE_STRING, 'default' => 'Μεσογείων 226, Τ.Κ. 15561, Χολαργός, Αθήνα', 'group' => 'gym', 'label' => 'Address', 'validation' => ['nullable', 'string', 'max:255']],
+            'gym.phone' => ['type' => self::TYPE_STRING, 'default' => '210 6536082', 'group' => 'gym', 'label' => 'Phone', 'validation' => ['nullable', 'string', 'max:40']],
+            'gym.email' => ['type' => self::TYPE_STRING, 'default' => 'info@colosseumgym.gr', 'group' => 'gym', 'label' => 'Email', 'validation' => ['nullable', 'email', 'max:255']],
 
             'finance.currency' => ['type' => self::TYPE_STRING, 'default' => 'EUR', 'group' => 'finance', 'label' => 'Currency', 'validation' => ['required', 'string', 'size:3']],
             'finance.vat_rate' => ['type' => self::TYPE_FLOAT, 'default' => 24.0, 'group' => 'finance', 'label' => 'Default VAT rate (%)', 'validation' => ['required', 'numeric', 'min:0', 'max:100']],

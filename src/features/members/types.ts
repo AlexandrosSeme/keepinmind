@@ -57,6 +57,8 @@ export interface Member {
   /** True when this phone is waiting for reception to approve it. */
   awaitingDeviceApproval?: boolean;
   portalDeviceLabel?: string;
+  /** Total check-ins, when the portal profile includes the count. */
+  visitsCount?: number;
   notes?: string;
   /** Answers from the reception-QR registration. */
   onboarding?: {

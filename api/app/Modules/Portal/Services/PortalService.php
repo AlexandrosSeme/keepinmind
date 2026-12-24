@@ -57,6 +57,43 @@ class PortalService
     }
 
     /**
+     * Visit counts for the last N months, including months with no check-ins.
+     *
+     * @return array{months: list<array{month: string, count: int}>, this_month: int, total: int}
+     */
+    public function visitMonthlyStats(Member $member, int $months = 12): array
+    {
+        $start = CarbonImmutable::now()->startOfMonth()->subMonths($months - 1);
+        $counts = [];
+
+        for ($i = 0; $i < $months; $i++) {
+            $counts[$start->addMonths($i)->format('Y-m')] = 0;
+        }
+
+        Visit::query()
+            ->where('member_id', $member->id)
+            ->where('checked_in_at', '>=', $start)
+            ->get(['checked_in_at'])
+            ->each(function (Visit $visit) use (&$counts): void {
+                $key = $visit->checked_in_at?->format('Y-m');
+                if ($key !== null && array_key_exists($key, $counts)) {
+                    $counts[$key]++;
+                }
+            });
+
+        $series = [];
+        foreach ($counts as $month => $count) {
+            $series[] = ['month' => $month, 'count' => $count];
+        }
+
+        return [
+            'months' => $series,
+            'this_month' => $counts[CarbonImmutable::now()->format('Y-m')] ?? 0,
+            'total' => Visit::query()->where('member_id', $member->id)->count(),
+        ];
+    }
+
+    /**
      * Active announcements addressed to members (or everyone), newest first.
      *
      * @return array<int, Announcement>

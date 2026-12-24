@@ -344,6 +344,49 @@ final class MemberPortalTest extends TestCase
     }
 
     #[Test]
+    public function members_see_only_the_ten_most_recent_visits(): void
+    {
+        $membershipId = Membership::query()->first()->id;
+
+        for ($i = 0; $i < 12; $i++) {
+            $this->member->visits()->create([
+                'membership_id' => $membershipId,
+                'method' => 'qr',
+                'checked_in_at' => now()->subDays($i),
+            ]);
+        }
+
+        $this->withToken($this->portalToken())->getJson('/api/v1/portal/visits')
+            ->assertOk()
+            ->assertJsonCount(10, 'data');
+    }
+
+    #[Test]
+    public function members_see_their_monthly_visit_stats(): void
+    {
+        $membershipId = Membership::query()->first()->id;
+
+        $this->member->visits()->create([
+            'membership_id' => $membershipId,
+            'method' => 'qr',
+            'checked_in_at' => now()->startOfMonth()->addDay(),
+        ]);
+        $this->member->visits()->create([
+            'membership_id' => $membershipId,
+            'method' => 'manual',
+            'checked_in_at' => now()->subMonth()->startOfMonth()->addDays(2),
+        ]);
+
+        $this->withToken($this->portalToken())->getJson('/api/v1/portal/visits/stats')
+            ->assertOk()
+            ->assertJsonCount(12, 'data.months')
+            ->assertJsonPath('data.this_month', 1)
+            ->assertJsonPath('data.total', 2)
+            ->assertJsonPath('data.months.11.count', 1)
+            ->assertJsonPath('data.months.10.count', 1);
+    }
+
+    #[Test]
     public function members_see_only_member_audience_announcements(): void
     {
         Announcement::query()->create([

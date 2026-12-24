@@ -90,6 +90,7 @@ Route::prefix('v1')->name('api.')->group(function (): void {
         Route::put('/me/email-preferences', [PortalAuthController::class, 'emailPreferences'])->name('portal.email-preferences');
         Route::get('/me', [PortalController::class, 'me'])->name('portal.me');
         Route::get('/visits', [PortalController::class, 'visits'])->name('portal.visits');
+        Route::get('/visits/stats', [PortalController::class, 'visitStats'])->name('portal.visits.stats');
         Route::get('/announcements', [PortalController::class, 'announcements'])->name('portal.announcements');
         Route::get('/qr-token', [PortalController::class, 'qrToken'])->name('portal.qr-token');
 

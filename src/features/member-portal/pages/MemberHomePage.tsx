@@ -11,6 +11,7 @@ import {
   CalendarClock,
   Package,
   CircleAlert,
+  History,
 } from "lucide-react";
 import { StatusBadge } from "@/shared/ui";
 import MemberWait from "../components/MemberWait";
@@ -20,6 +21,8 @@ import {
   fetchPortalAnnouncements,
   fetchPortalBookings,
   fetchPortalDebt,
+  fetchPortalGymContact,
+  type PortalGymContact,
 } from "../api";
 import { announcementExcerpt, type Announcement } from "@/features/announcements";
 import type { Booking } from "@/features/bookings";
@@ -27,6 +30,8 @@ import type { Debt } from "@/features/debts";
 import { useMemberSession } from "../session/useMemberSession";
 import { PORTAL_CLASSES_ENABLED } from "../features";
 import { MemberCardTitle, MemberMetaLabel } from "../components/MemberHeading";
+import GymContactCard from "../components/GymContactCard";
+import { daysUntilExpiry } from "../lib/membership";
 
 const MemberHome: React.FC = () => {
   const { t } = useTranslation("memberPortal");
@@ -34,6 +39,7 @@ const MemberHome: React.FC = () => {
   const [announcement, setAnnouncement] = useState<Announcement | null>(null);
   const [upcoming, setUpcoming] = useState<Booking[]>([]);
   const [debts, setDebts] = useState<Debt[]>([]);
+  const [gym, setGym] = useState<PortalGymContact | null>(null);
   const [ready, setReady] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -45,14 +51,16 @@ const MemberHome: React.FC = () => {
     setLoadError(false);
     (async () => {
       try {
-        const [anns, books, d] = await Promise.all([
+        const [anns, books, d, contact] = await Promise.all([
           fetchPortalAnnouncements(),
           PORTAL_CLASSES_ENABLED
             ? fetchPortalBookings(member.id)
             : Promise.resolve([] as Booking[]),
           fetchPortalDebt(),
+          fetchPortalGymContact(),
         ]);
         if (cancelled) return;
+        setGym(contact);
         setAnnouncement(anns[0] || null);
         const now = Date.now();
         setUpcoming(
@@ -72,6 +80,7 @@ const MemberHome: React.FC = () => {
         setAnnouncement(null);
         setUpcoming([]);
         setDebts([]);
+        setGym(null);
         setLoadError(true);
       } finally {
         if (!cancelled) setReady(true);
@@ -86,6 +95,9 @@ const MemberHome: React.FC = () => {
 
   const firstName = (member.name || "").trim().split(/\s+/)[0] || member.name;
   const pending = Boolean(member.awaitingApproval);
+  const daysLeft = daysUntilExpiry(member.expiry);
+  const showExpiryWarning =
+    !pending && member.status === "expiring_soon" && daysLeft !== null && daysLeft >= 0;
 
   return (
     <div>
@@ -94,7 +106,7 @@ const MemberHome: React.FC = () => {
       </h1>
       <p className="mp-page-sub">{t("home.subtitle")}</p>
 
-      <div className="mp-stat-row">
+      <div className="mp-stat-row mp-stat-row--3">
         <div className="mp-stat">
           <MemberMetaLabel icon={Activity}>{t("home.status")}</MemberMetaLabel>
           <div className="mt-2">
@@ -107,10 +119,27 @@ const MemberHome: React.FC = () => {
             {member.expiry || "—"}
           </div>
         </div>
+        <div className="mp-stat">
+          <MemberMetaLabel icon={History}>{t("home.visits")}</MemberMetaLabel>
+          <div className="mp-stat-value">
+            {typeof member.visitsCount === "number" ? member.visitsCount : "—"}
+          </div>
+        </div>
       </div>
 
       {loadError && (
         <MemberLoadError onRetry={() => setReloadKey((value) => value + 1)} />
+      )}
+
+      {showExpiryWarning && (
+        <div className="mp-card mp-card--warning mb-3">
+          <p className="mb-0 mp-text-sm d-flex align-items-start gap-2">
+            <CalendarClock size={16} className="flex-shrink-0 mt-1" />
+            {daysLeft === 0
+              ? t("home.expiringToday")
+              : t("home.expiringSoon", { count: daysLeft })}
+          </p>
+        </div>
       )}
 
       {!pending && member.status === "expired" && (
@@ -216,6 +245,8 @@ const MemberHome: React.FC = () => {
           </div>
         )
       )}
+
+      {gym && <GymContactCard gym={gym} />}
     </div>
   );
 };

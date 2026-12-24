@@ -71,8 +71,21 @@ class PortalController extends Controller
 
         return response()->json([
             'data' => \App\Modules\Portal\Resources\PortalVisitResource::collection(
-                $member->visits()->orderByDesc('checked_in_at')->limit(50)->get(),
+                $member->visits()->orderByDesc('checked_in_at')->limit(10)->get(),
             )->resolve(),
+        ]);
+    }
+
+    /**
+     * Monthly visit totals for the member reports screen.
+     */
+    public function visitStats(Request $request): JsonResponse
+    {
+        /** @var Member $member */
+        $member = $request->user();
+
+        return response()->json([
+            'data' => $this->portal->visitMonthlyStats($member),
         ]);
     }
 

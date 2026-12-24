@@ -28,6 +28,9 @@ const MemberBookingsPage = lazy(
   () => import("@/features/member-portal/pages/MemberBookingsPage"),
 );
 const MemberQRPage = lazy(() => import("@/features/member-portal/pages/MemberQRPage"));
+const MemberReportsPage = lazy(
+  () => import("@/features/member-portal/pages/MemberReportsPage"),
+);
 const MemberProfilePage = lazy(
   () => import("@/features/member-portal/pages/MemberProfilePage"),
 );
@@ -80,6 +83,7 @@ export const router = createBrowserRouter([
                 ),
               },
               { path: "qr", element: <MemberQRPage /> },
+              { path: "reports", element: <MemberReportsPage /> },
               { path: "profile", element: <MemberProfilePage /> },
             ],
           },

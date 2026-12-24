@@ -136,6 +136,7 @@ interface PortalMemberPayload {
   card_status?: string;
   subscription_status?: string | null;
   awaiting_approval?: boolean;
+  visits_count?: number;
   membership?: PortalMembership | null;
 }
 
@@ -207,6 +208,7 @@ function portalMemberToMember(raw: PortalMemberPayload, fallbackPhone = ""): Mem
     package: raw.membership?.plan ?? "",
     card_lost: raw.card_status === "lost",
     awaitingApproval: Boolean(raw.awaiting_approval) || !raw.membership,
+    visitsCount: typeof raw.visits_count === "number" ? raw.visits_count : undefined,
   };
 }
 
@@ -277,11 +279,21 @@ export async function fetchPortalProfile(): Promise<Member | null> {
   if (!token) return null;
   try {
     const payload = await portalCall<{
-      data?: { member?: PortalMemberPayload; device?: PortalDevicePayload | null };
+      data?: {
+        member?: PortalMemberPayload;
+        device?: PortalDevicePayload | null;
+        visits_count?: number;
+      };
     }>("/portal/me", { token });
     const member = payload.data?.member;
     if (!member?.id) return null;
-    const mapped = withDeviceState(portalMemberToMember(member), payload.data?.device);
+    const mapped = withDeviceState(
+      portalMemberToMember({
+        ...member,
+        visits_count: payload.data?.visits_count ?? member.visits_count,
+      }),
+      payload.data?.device,
+    );
     saveCachedMember(mapped);
     return mapped;
   } catch (error) {
@@ -357,6 +369,38 @@ export async function fetchPortalVisits(): Promise<PortalVisit[]> {
       checkedOutAt: item.checked_out_at ?? null,
       method: visitMethod(item.method),
     }));
+}
+
+export interface PortalVisitMonth {
+  month: string;
+  count: number;
+}
+
+export interface PortalVisitStats {
+  months: PortalVisitMonth[];
+  thisMonth: number;
+  total: number;
+}
+
+/** Monthly check-in totals for the signed-in member. */
+export async function fetchPortalVisitStats(): Promise<PortalVisitStats> {
+  const payload = await portalGet<{
+    data?: {
+      months?: Array<{ month?: string; count?: number }>;
+      this_month?: number;
+      total?: number;
+    };
+  }>("/portal/visits/stats");
+  return {
+    months: (payload.data?.months ?? [])
+      .filter((item) => item.month)
+      .map((item) => ({
+        month: item.month as string,
+        count: Number(item.count ?? 0),
+      })),
+    thisMonth: Number(payload.data?.this_month ?? 0),
+    total: Number(payload.data?.total ?? 0),
+  };
 }
 
 /** Announcements the signed-in member is allowed to see. */

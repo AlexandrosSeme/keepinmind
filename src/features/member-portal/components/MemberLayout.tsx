@@ -7,6 +7,7 @@ import {
   Calendar,
   Bookmark,
   QrCode,
+  BarChart3,
   User,
 } from "lucide-react";
 import { LanguageSwitcher } from "@/shared/ui";
@@ -75,6 +76,11 @@ const MemberLayout: React.FC = () => {
         ]
       : []),
     { to: "/member/app/qr", icon: <QrCode size={20} />, label: t("nav.qr") },
+    {
+      to: "/member/app/reports",
+      icon: <BarChart3 size={20} />,
+      label: t("nav.reports"),
+    },
     {
       to: "/member/app/profile",
       icon: <User size={20} />,
