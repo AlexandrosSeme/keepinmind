@@ -1,0 +1,175 @@
+.km-plan-modal .modal-dialog {
+  max-width: 32rem;
+}
+
+.km-plan-modal .modal-content {
+  overflow: hidden;
+  border: 0;
+  border-radius: 18px;
+}
+
+.km-plan-modal .modal-header {
+  padding: 1rem 1.15rem 0.85rem;
+  border-bottom: 0;
+  background: var(--km-ink);
+}
+
+.km-plan-modal .modal-title {
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.km-plan-modal .btn-close {
+  filter: invert(1);
+  opacity: 0.8;
+}
+
+.km-plan-modal .modal-body {
+  padding: 1rem 1.15rem 0.4rem;
+}
+
+.km-plan-modal .modal-footer {
+  padding: 0.85rem 1.15rem 1.05rem;
+  border-top: 0;
+  background: var(--km-surface);
+}
+
+.km-plan-modal__lead {
+  margin: 0 0 0.9rem;
+  color: var(--km-text-muted);
+  font-size: 0.88rem;
+}
+
+.km-plan-modal__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+  margin-bottom: 0.8rem;
+}
+
+.km-plan-modal__field > span {
+  color: var(--km-text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.km-plan-modal__field input,
+.km-plan-modal__field select {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--km-border);
+  border-radius: 10px;
+  background: var(--km-surface);
+  color: var(--km-text);
+}
+
+.km-plan-modal__row {
+  display: grid;
+  grid-template-columns: 5.4rem minmax(0, 1fr) 6.4rem;
+  gap: 0.55rem;
+}
+
+.km-plan-modal__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.km-plan-modal__pill {
+  border: 1px solid var(--km-border);
+  background: var(--km-surface-raised);
+  color: var(--km-text);
+  border-radius: 999px;
+  padding: 0.38rem 0.8rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.km-plan-modal__pill.is-active {
+  background: var(--km-ink);
+  border-color: var(--km-ink);
+  color: var(--km-brand);
+}
+
+.km-plan-modal__preview {
+  display: flex;
+  align-items: stretch;
+  margin: 0.2rem 0 0.4rem;
+  overflow: hidden;
+  border: 1px solid var(--km-border);
+  border-radius: 14px;
+}
+
+.km-plan-modal__preview-rate {
+  display: flex;
+  flex: 0 0 5.6rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  padding: 0.7rem 0.4rem;
+  background: var(--km-ink);
+  color: var(--km-brand);
+}
+
+.km-plan-modal__preview-rate span {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.km-plan-modal__preview-rate small {
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.km-plan-modal__preview > div:last-child {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.7rem 0.85rem;
+}
+
+.km-plan-modal__preview strong {
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.km-plan-modal__preview p {
+  margin: 0;
+  color: var(--km-text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+@media (max-width: 520px) {
+  .km-plan-modal__row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .km-plan-modal__row > :last-child {
+    grid-column: 1 / -1;
+  }
+}

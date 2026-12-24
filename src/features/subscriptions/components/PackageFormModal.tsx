@@ -1,63 +1,47 @@
 import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FormActions, Modal } from "@/shared/ui";
-import { daysFromUnit, splitDuration } from "../lib/duration";
-import type { DurationUnit, Package, PackageInput } from "../types";
-
-const emptyForm = {
-  name: "",
-  category: "subscription" as const,
-  amount: 1,
-  unit: "month" as DurationUnit,
-  price: "",
-};
-
-const toForm = (pkg: Package) => {
-  const split = splitDuration(pkg.durationDays);
-  return {
-    name: pkg.name,
-    category: pkg.category,
-    amount: split.amount,
-    unit: split.unit,
-    price: pkg.price ? String(pkg.price) : "",
-  };
-};
-
-const parsePrice = (value: string): number => {
-  const normalised = value.replace(",", ".").replace(/[^\d.]/g, "");
-  const amount = Number.parseFloat(normalised);
-  return Number.isFinite(amount) && amount >= 0 ? Math.round(amount * 100) / 100 : 0;
-};
+import { Modal } from "@/shared/ui";
+import { daysFromUnit, maxAmountForUnit, splitDuration } from "../lib/duration";
+import {
+  emptyPackageForm,
+  parsePackagePrice,
+  type PackageFormState,
+} from "../lib/packageForm";
+import type { DurationUnit, PackageCategory, PackageInput } from "../types";
+import "./PackageFormModal.scss";
 
 interface PackageFormModalProps {
-  pkg: Package | null;
   onClose: () => void;
   /** Resolves to true when saved, so the modal can close. */
   onSubmit: (payload: PackageInput) => Promise<boolean>;
 }
 
+const CATEGORIES: PackageCategory[] = ["subscription", "hourly", "kids"];
+
 const PackageFormModal: React.FC<PackageFormModalProps> = ({
-  pkg,
   onClose,
   onSubmit,
 }) => {
   const { t } = useTranslation(["subscriptions", "common"]);
-  const [formData, setFormData] = useState(pkg ? toForm(pkg) : emptyForm);
+  const [formData, setFormData] = useState<PackageFormState>(emptyPackageForm);
   const [saving, setSaving] = useState(false);
   const durationDays = useMemo(
     () => daysFromUnit(formData.amount, formData.unit),
     [formData.amount, formData.unit],
   );
+  const split = splitDuration(durationDays);
+  const canCreate = Boolean(formData.name.trim() && formData.price.trim());
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canCreate) return;
     setSaving(true);
     try {
       const saved = await onSubmit({
         name: formData.name.trim(),
         category: formData.category,
         durationDays,
-        price: parsePrice(formData.price),
+        price: parsePackagePrice(formData.price),
       });
       if (saved) onClose();
     } finally {
@@ -67,107 +51,127 @@ const PackageFormModal: React.FC<PackageFormModalProps> = ({
 
   return (
     <Modal
-      title={pkg ? t("form.editTitle") : t("form.newTitle")}
+      title={t("form.newTitle")}
       onClose={onClose}
       closeDisabled={saving}
       onSubmit={handleSubmit}
+      className="km-plan-modal"
       footer={
-        <FormActions saving={saving} isEdit={Boolean(pkg)} onCancel={onClose} />
+        <>
+          <button
+            type="button"
+            className="btn btn-outline-secondary"
+            disabled={saving}
+            onClick={onClose}
+          >
+            {t("common:actions.cancel")}
+          </button>
+          <button type="submit" className="btn btn-primary" disabled={saving || !canCreate}>
+            {saving ? t("common:actions.saving") : t("common:actions.create")}
+          </button>
+        </>
       }
     >
-      <p className="text-muted small mb-3">{t("form.hint")}</p>
-      <div className="mb-3">
-        <label className="form-label" htmlFor="package-name">
-          {t("fields.name")}
-        </label>
+      <p className="km-plan-modal__lead">{t("form.createHint")}</p>
+
+      <label className="km-plan-modal__field">
+        <span>{t("fields.name")}</span>
         <input
-          id="package-name"
           type="text"
-          className="form-control"
           value={formData.name}
-          onChange={(e) => setFormData((prev) => ({ ...prev, name: e.target.value }))}
+          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
           placeholder={t("fields.namePlaceholder")}
           required
+          disabled={saving}
         />
+      </label>
+
+      <div className="km-plan-modal__field">
+        <span id="package-category-label">{t("fields.category")}</span>
+        <div className="km-plan-modal__pills" role="radiogroup" aria-labelledby="package-category-label">
+          {CATEGORIES.map((category) => (
+            <button
+              key={category}
+              type="button"
+              role="radio"
+              aria-checked={formData.category === category}
+              className={`km-plan-modal__pill${formData.category === category ? " is-active" : ""}`}
+              disabled={saving}
+              onClick={() => setFormData({ ...formData, category })}
+            >
+              {t(`common:status.${category}`)}
+            </button>
+          ))}
+        </div>
       </div>
-      <div className="mb-3">
-        <label className="form-label" htmlFor="package-category">
-          {t("fields.category")}
-        </label>
-        <select
-          id="package-category"
-          className="form-select"
-          value={formData.category}
-          onChange={(e) =>
-            setFormData((prev) => ({
-              ...prev,
-              category: e.target.value as Package["category"],
-            }))
-          }
-          required
-        >
-          <option value="subscription">{t("common:status.subscription")}</option>
-          <option value="hourly">{t("common:status.hourly")}</option>
-          <option value="kids">{t("common:status.kids")}</option>
-        </select>
-      </div>
-      <div className="row g-2 mb-2">
-        <div className="col-5">
-          <label className="form-label" htmlFor="package-duration-amount">
-            {t("fields.durationAmount")}
-          </label>
+
+      <div className="km-plan-modal__row">
+        <label className="km-plan-modal__field">
+          <span>{t("fields.durationAmount")}</span>
           <input
-            id="package-duration-amount"
             type="number"
             min={1}
-            max={365}
-            className="form-control"
+            max={maxAmountForUnit(formData.unit)}
+            step={1}
             value={formData.amount}
             onChange={(e) =>
-              setFormData((prev) => ({
-                ...prev,
-                amount: Math.max(1, Number(e.target.value) || 1),
-              }))
+              setFormData({
+                ...formData,
+                amount: Math.min(
+                  maxAmountForUnit(formData.unit),
+                  Math.max(1, Number.parseInt(e.target.value, 10) || 1),
+                ),
+              })
             }
             required
+            disabled={saving}
           />
-        </div>
-        <div className="col-7">
-          <label className="form-label" htmlFor="package-duration-unit">
-            {t("fields.durationUnit")}
-          </label>
+        </label>
+        <label className="km-plan-modal__field">
+          <span>{t("fields.durationUnit")}</span>
           <select
-            id="package-duration-unit"
-            className="form-select"
             value={formData.unit}
-            onChange={(e) =>
-              setFormData((prev) => ({
-                ...prev,
-                unit: e.target.value as DurationUnit,
-              }))
-            }
+            onChange={(e) => {
+              const unit = e.target.value as DurationUnit;
+              setFormData({
+                ...formData,
+                unit,
+                amount: Math.min(formData.amount, maxAmountForUnit(unit)),
+              });
+            }}
+            disabled={saving}
           >
             <option value="day">{t("units.day_other")}</option>
             <option value="week">{t("units.week_other")}</option>
             <option value="month">{t("units.month_other")}</option>
             <option value="year">{t("units.year_other")}</option>
           </select>
-        </div>
-      </div>
-      <p className="text-muted small mb-3">{t("fields.durationPreview", { count: durationDays })}</p>
-      <div className="mb-0">
-        <label className="form-label" htmlFor="package-price">
-          {t("fields.price")}
         </label>
-        <input
-          id="package-price"
-          type="text"
-          inputMode="decimal"
-          className="form-control"
-          value={formData.price}
-          onChange={(e) => setFormData((prev) => ({ ...prev, price: e.target.value }))}
-          required
-        />
+        <label className="km-plan-modal__field">
+          <span>{t("fields.price")}</span>
+          <input
+            type="number"
+            min={0}
+            step="0.01"
+            value={formData.price}
+            onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+            required
+            disabled={saving}
+          />
+        </label>
+      </div>
+
+      <div className="km-plan-modal__preview">
+        <div className="km-plan-modal__preview-rate">
+          <span>€{formData.price.trim() ? parsePackagePrice(formData.price) : "—"}</span>
+          <small>
+            {split.amount} {t(`units.${split.unit}_${split.amount === 1 ? "one" : "other"}`)}
+          </small>
+        </div>
+        <div>
+          <strong>{formData.name.trim() || t("form.previewName")}</strong>
+          <p>{t("fields.durationDays", { count: durationDays })}</p>
+        </div>
       </div>
     </Modal>
   );

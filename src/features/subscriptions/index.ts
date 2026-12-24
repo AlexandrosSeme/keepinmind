@@ -6,3 +6,4 @@ export {
   packageDurationDays,
   splitDuration,
 } from "./lib/duration";
+export { catalogName, catalogPackages, catalogTerm } from "./lib/catalog";

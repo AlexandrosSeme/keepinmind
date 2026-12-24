@@ -6,7 +6,7 @@ import { ArrowLeft, Mail, Package, Trash2, User, XCircle } from "lucide-react";
 import { CameraModal, DateField, ImageModal, PageHeader, PageLoader, PhoneField } from "@/shared/ui";
 import { useMemberDebts } from "@/features/debts";
 import { useMemberPayments, type Payment } from "@/features/payments";
-import { membershipWindow, packageDurationDays, usePackages } from "@/features/subscriptions";
+import { catalogName, membershipWindow, packageDurationDays, usePackages } from "@/features/subscriptions";
 import { todayIso } from "@/shared/lib/date";
 import { useCameraCapture } from "@/shared/hooks";
 import { surnameFirst } from "@/shared/lib/personName";
@@ -96,7 +96,7 @@ function fromDateInput(value: string): string {
 }
 
 const MemberDetailsPage: React.FC = () => {
-  const { t } = useTranslation(["members", "common"]);
+  const { t } = useTranslation(["members", "common", "subscriptions"]);
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -280,7 +280,9 @@ const MemberDetailsPage: React.FC = () => {
   const displayName = stripAccents(surnameFirst(draftName || member.name));
   const expiryText = fromDateInput(expiry);
   const selectedPackage = packages.find((pkg) => pkg.id === planId);
-  const packageLabel = selectedPackage?.name ?? t("fields.notSet");
+  const packageLabel = selectedPackage
+    ? catalogName(selectedPackage)
+    : member.package || t("fields.notSet");
 
   const applyPlan = (nextPlanId: number | undefined) => {
     setPlanId(nextPlanId);
@@ -501,9 +503,12 @@ const MemberDetailsPage: React.FC = () => {
                       }
                     >
                       <option value="">{t("fields.noPlan")}</option>
+                      {planId && !packages.some((pkg) => pkg.id === planId) && (
+                        <option value={planId}>{member.package || t("fields.package")}</option>
+                      )}
                       {packages.map((pkg) => (
                         <option key={pkg.id} value={pkg.id}>
-                          {pkg.name}
+                          {catalogName(pkg)}
                         </option>
                       ))}
                     </select>

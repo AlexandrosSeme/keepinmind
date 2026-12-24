@@ -49,15 +49,13 @@ use Illuminate\Support\Str;
 class DemoGymSeeder extends Seeder
 {
     private const PLANS = [
-        ['name' => 'Day Pass', 'duration_days' => 1, 'price' => '8.00', 'freeze' => 0, 'sort' => 1],
-        ['name' => 'Weekly Unlimited', 'duration_days' => 7, 'price' => '18.00', 'freeze' => 0, 'sort' => 2],
-        ['name' => 'Monthly Unlimited', 'duration_days' => 30, 'price' => '45.00', 'freeze' => 7, 'sort' => 3],
-        ['name' => 'Student Monthly', 'duration_days' => 30, 'price' => '30.00', 'freeze' => 7, 'sort' => 4],
-        ['name' => 'Off-Peak Monthly', 'duration_days' => 30, 'price' => '35.00', 'freeze' => 7, 'sort' => 5],
-        ['name' => '2-Month Unlimited', 'duration_days' => 60, 'price' => '85.00', 'freeze' => 10, 'sort' => 6],
-        ['name' => '3-Month Unlimited', 'duration_days' => 90, 'price' => '120.00', 'freeze' => 15, 'sort' => 7],
-        ['name' => '6-Month Unlimited', 'duration_days' => 180, 'price' => '210.00', 'freeze' => 30, 'sort' => 8],
-        ['name' => 'Annual Unlimited', 'duration_days' => 365, 'price' => '400.00', 'freeze' => 30, 'sort' => 9],
+        ['slug' => 'day-pass', 'name' => 'Πακέτο Ημέρας', 'duration_days' => 1, 'price' => '8.00', 'freeze' => 0, 'sort' => 1],
+        ['slug' => 'weekly-unlimited', 'name' => 'Πακέτο Εβδομάδας', 'duration_days' => 7, 'price' => '18.00', 'freeze' => 0, 'sort' => 2],
+        ['slug' => 'monthly-unlimited', 'name' => 'Πακέτο Μήνα', 'duration_days' => 30, 'price' => '45.00', 'freeze' => 7, 'sort' => 3],
+        ['slug' => '3-month-unlimited', 'name' => 'Πακέτο 3 Μηνών', 'duration_days' => 90, 'price' => '120.00', 'freeze' => 15, 'sort' => 4],
+        ['slug' => '6-month-unlimited', 'name' => 'Πακέτο 6 Μηνών', 'duration_days' => 180, 'price' => '210.00', 'freeze' => 30, 'sort' => 5],
+        ['slug' => '9-month', 'name' => 'Πακέτο 9 Μηνών', 'duration_days' => 270, 'price' => '300.00', 'freeze' => 30, 'sort' => 6],
+        ['slug' => 'annual-unlimited', 'name' => 'Πακέτο 12 Μηνών', 'duration_days' => 365, 'price' => '400.00', 'freeze' => 30, 'sort' => 7],
     ];
 
     private const MEMBER_NAMES = [
@@ -152,7 +150,7 @@ class DemoGymSeeder extends Seeder
 
         foreach (self::PLANS as $plan) {
             $plans[$plan['name']] = MembershipPlan::query()->updateOrCreate(
-                ['slug' => Str::slug($plan['name'])],
+                ['slug' => $plan['slug']],
                 [
                     'name' => $plan['name'],
                     'description' => sprintf('%d days access to the gym and group classes.', $plan['duration_days']),
@@ -413,7 +411,7 @@ class DemoGymSeeder extends Seeder
         $this->forceExpiringSoon($all, $members[3]->id);
         $this->forceExpiringSoon($all, $members[9]->id);
         $this->forceFrozen($all, $members[5]->id);
-        $this->forceFutureRenewal($all, $members[0]->id, $plans['Annual Unlimited'], $admin);
+        $this->forceFutureRenewal($all, $members[0]->id, $plans['Πακέτο 12 Μηνών'], $admin);
 
         return $all;
     }

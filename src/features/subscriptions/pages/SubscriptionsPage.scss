@@ -1,3 +1,7 @@
+.km-subscriptions .km-page-header {
+  margin-bottom: 1rem;
+}
+
 .km-subscriptions__empty-icon {
   width: 80px;
   height: 80px;
@@ -9,7 +13,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  margin-bottom: 1rem;
+  margin-bottom: 0.9rem;
 }
 
 .km-subscriptions__stats {
@@ -48,7 +52,7 @@
 .km-subscriptions__grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 0.85rem;
+  gap: 0.65rem;
 }
 
 @media (min-width: 768px) {
@@ -57,84 +61,152 @@
   }
 }
 
-@media (min-width: 1200px) {
+@media (min-width: 1280px) {
   .km-subscriptions__grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-@media (min-width: 1800px) {
-  .km-subscriptions__grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
 .km-plan-card {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-  height: 100%;
-  padding: 1rem 1.05rem;
+  align-items: stretch;
+  min-width: 0;
+  overflow: hidden;
   background: var(--km-surface);
   border: 1px solid var(--km-border);
-  border-radius: 12px;
-  box-shadow: 0 8px 20px rgba(20, 20, 20, 0.04);
+  border-radius: 14px;
+  box-shadow: 0 1px 0 rgba(20, 20, 20, 0.03);
+  transition:
+    border-color 0.15s ease,
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
-.km-plan-card__top {
+.km-plan-card:hover,
+.km-plan-card:focus-within {
+  border-color: rgba(245, 196, 0, 0.85);
+  box-shadow: 0 10px 22px rgba(20, 20, 20, 0.07);
+  transform: translateY(-1px);
+}
+
+.km-plan-card__link {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
+  flex: 1 1 auto;
+  align-items: stretch;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
 }
 
-.km-plan-card__name {
-  margin: 0 0 0.4rem;
-  font-family: var(--font-display);
-  font-size: 1.15rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+.km-plan-card__link:hover,
+.km-plan-card__link:focus-visible {
+  color: inherit;
+}
+
+.km-plan-card__rate {
+  display: flex;
+  flex: 0 0 5.4rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  padding: 0.7rem 0.45rem;
+  background: var(--km-ink);
+  color: var(--km-brand);
 }
 
 .km-plan-card__price {
   font-family: var(--font-display);
   font-size: 1.45rem;
-  font-weight: 700;
-  color: var(--km-text);
-  white-space: nowrap;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1;
 }
 
-.km-plan-card__meta {
-  display: grid;
-  grid-template-columns: 1.4fr 0.8fr;
-  gap: 0.75rem;
-  margin: 0;
-}
-
-.km-plan-card__meta dt {
-  margin: 0;
-  color: var(--km-text-muted);
-  font-size: 0.72rem;
+.km-plan-card__term {
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.68rem;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
+  text-align: center;
   text-transform: uppercase;
 }
 
-.km-plan-card__meta dd {
-  margin: 0.15rem 0 0;
-  font-weight: 700;
+.km-plan-card__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0.75rem 2.4rem 0.75rem 0.85rem;
 }
 
-.km-plan-card__meta dd span {
-  display: block;
+.km-plan-card__heading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.km-plan-card__name {
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.km-plan-card__category {
+  color: var(--km-text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.km-plan-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  margin: 0;
   color: var(--km-text-muted);
   font-size: 0.78rem;
   font-weight: 600;
 }
 
-.km-plan-card__actions {
-  display: flex;
-  gap: 0.5rem;
-  margin-top: auto;
+.km-plan-card__members {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+}
+
+.km-plan-card__delete {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  padding: 0;
+  border: 1px solid rgba(214, 59, 59, 0.22);
+  border-radius: 8px;
+  background: var(--km-danger-soft);
+  color: var(--km-danger);
+}
+
+.km-plan-card__delete:hover,
+.km-plan-card__delete:focus-visible {
+  background: var(--km-danger);
+  border-color: var(--km-danger);
+  color: #fff;
 }

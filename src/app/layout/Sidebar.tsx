@@ -48,7 +48,9 @@ const Sidebar: React.FC<SidebarProps> = ({ open, onClose }) => {
       <Link
         to={href}
         className={`nav-link w-100 text-start d-flex align-items-center gap-3 ${
-          location.pathname === href ? "nav-buttons" : "text-white"
+          location.pathname === href || location.pathname.startsWith(`${href}/`)
+            ? "nav-buttons"
+            : "text-white"
         }`}
         onClick={onClose}
       >

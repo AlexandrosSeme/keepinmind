@@ -21,6 +21,9 @@ const FinancePage = lazy(() => import("@/features/dashboard/pages/FinancePage"))
 const MembersPage = lazy(() => import("@/features/members/pages/MembersPage"));
 const MemberDetailsPage = lazy(() => import("@/features/members/pages/MemberDetailsPage"));
 const SubscriptionsPage = lazy(() => import("@/features/subscriptions/pages/SubscriptionsPage"));
+const SubscriptionDetailsPage = lazy(
+  () => import("@/features/subscriptions/pages/SubscriptionDetailsPage"),
+);
 const PaymentsPage = lazy(() => import("@/features/payments/pages/PaymentsPage"));
 // const CalendarPage = lazy(() => import("@/features/bookings/pages/CalendarPage"));
 const AttendancePage = lazy(() => import("@/features/attendance/pages/AttendancePage"));
@@ -126,5 +129,6 @@ export const extraStaffRoutes: {
   anyOf?: readonly Permission[];
 }[] = [
   { path: "members/:id", element: <MemberDetailsPage /> },
+  { path: "subscriptions/:id", element: <SubscriptionDetailsPage /> },
   { path: "user-qr", element: <UserQRCodePage /> },
 ];

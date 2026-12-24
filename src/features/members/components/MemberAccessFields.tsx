@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { membershipWindow, packageDurationDays, usePackages } from "@/features/subscriptions";
+import { catalogName, membershipWindow, packageDurationDays, usePackages } from "@/features/subscriptions";
 import { DateField } from "@/shared/ui";
 import { todayIso, toGreekDate } from "@/shared/lib/date";
 
@@ -28,7 +28,7 @@ const MemberAccessFields: React.FC<MemberAccessFieldsProps> = ({
   onExpiry,
   onPlan,
 }) => {
-  const { t } = useTranslation("members");
+  const { t } = useTranslation(["members", "subscriptions"]);
   const { packages } = usePackages();
   const selected = packages.find((pkg) => pkg.id === planId);
 
@@ -72,9 +72,12 @@ const MemberAccessFields: React.FC<MemberAccessFieldsProps> = ({
           }
         >
           <option value="">{t("fields.noPlan")}</option>
+          {planId && !packages.some((pkg) => pkg.id === planId) && (
+            <option value={planId}>{t("fields.package")}</option>
+          )}
           {packages.map((pkg) => (
             <option key={pkg.id} value={pkg.id}>
-              {pkg.name}
+              {catalogName(pkg)}
             </option>
           ))}
         </select>

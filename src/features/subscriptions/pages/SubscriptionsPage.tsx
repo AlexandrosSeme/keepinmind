@@ -1,40 +1,36 @@
 import React, { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
 import { PageHeader, PageLoader } from "@/shared/ui";
+import { alertError, confirmWarning } from "@/shared/lib/confirm";
 import { useStaffAuth } from "@/features/auth";
 import { useMembers } from "@/features/members";
-import type { Package, PackageInput } from "../types";
+import type { PackageInput } from "../types";
 import { usePackageMutations, usePackages } from "../queries";
 import {
   matchesDurationFilter,
   packageDurationDays,
   type DurationFilter,
 } from "../lib/duration";
+import { catalogName } from "../lib/catalog";
+import { activeMembersOnPackage } from "../lib/membersOnPackage";
 import PackageCard from "../components/PackageCard";
 import PackageFormModal from "../components/PackageFormModal";
 import "./SubscriptionsPage.scss";
 
-type FormState = { pkg: Package | null } | null;
 
 const FILTERS: DurationFilter[] = ["all", "day", "week", "month", "long"];
 
 const SubscriptionsPage: React.FC = () => {
-  const { t } = useTranslation("subscriptions");
+  const { t } = useTranslation(["subscriptions", "common"]);
+  const navigate = useNavigate();
   const canManage = useStaffAuth().can("packages.manage");
   const { members } = useMembers();
   const { packages, isLoading } = usePackages();
-  const { addPackage, editPackage, removePackage } = usePackageMutations();
-  const [form, setForm] = useState<FormState>(null);
+  const { addPackage, removePackage } = usePackageMutations();
+  const [creating, setCreating] = useState(false);
   const [filter, setFilter] = useState<DurationFilter>("all");
-
-  const activeByPackage = useMemo(() => {
-    const counts = new Map<string, number>();
-    members
-      .filter((m) => m.status !== "expired")
-      .forEach((m) => counts.set(m.package, (counts.get(m.package) ?? 0) + 1));
-    return counts;
-  }, [members]);
 
   const visible = useMemo(
     () =>
@@ -47,25 +43,32 @@ const SubscriptionsPage: React.FC = () => {
 
   const activeMembers = members.filter((m) => m.status !== "expired").length;
 
-  const openAdd = () => setForm({ pkg: null });
+  const openAdd = () => setCreating(true);
 
-  const handleDelete = async (pkg: Package) => {
-    if (!window.confirm(t("confirmDelete", { name: pkg.name }))) {
-      return;
-    }
+  const handleDelete = async (pkg: (typeof packages)[number]) => {
+    const assigned = activeMembersOnPackage(members, pkg).length;
+    const confirmed = await confirmWarning({
+      title: t("confirmDeleteTitle"),
+      text:
+        assigned > 0
+          ? t("confirmDeleteWithMembers", { name: catalogName(pkg), count: assigned })
+          : t("confirmDelete", { name: catalogName(pkg) }),
+      confirmText: t("common:actions.delete"),
+      cancelText: t("common:actions.cancel"),
+    });
+    if (!confirmed) return;
     const ok = await removePackage(pkg.id);
-    if (!ok) alert(t("errors.delete"));
+    if (!ok) await alertError(t("common:error"), t("errors.delete"));
   };
 
-  const handleSubmit = async (editing: Package | null, payload: PackageInput) => {
-    if (editing) {
-      const updated = await editPackage(editing.id, payload);
-      if (!updated) alert(t("errors.update"));
-      return Boolean(updated);
-    }
+  const handleSubmit = async (payload: PackageInput) => {
     const created = await addPackage(payload);
-    if (!created) alert(t("errors.create"));
-    return Boolean(created);
+    if (!created) {
+      await alertError(t("common:error"), t("errors.create"));
+      return false;
+    }
+    navigate(`/subscriptions/${created.id}`);
+    return true;
   };
 
   if (isLoading) return <PageLoader />;
@@ -112,9 +115,8 @@ const SubscriptionsPage: React.FC = () => {
             <PackageCard
               key={pkg.id}
               pkg={pkg}
-              activeMembers={activeByPackage.get(pkg.name) ?? 0}
+              activeMembers={activeMembersOnPackage(members, pkg).length}
               showPrice
-              onEdit={canManage ? (p) => setForm({ pkg: p }) : undefined}
               onDelete={canManage ? handleDelete : undefined}
             />
           ))}
@@ -137,11 +139,10 @@ const SubscriptionsPage: React.FC = () => {
         </div>
       )}
 
-      {canManage && form && (
+      {canManage && creating && (
         <PackageFormModal
-          pkg={form.pkg}
-          onClose={() => setForm(null)}
-          onSubmit={(payload) => handleSubmit(form.pkg, payload)}
+          onClose={() => setCreating(false)}
+          onSubmit={handleSubmit}
         />
       )}
     </div>

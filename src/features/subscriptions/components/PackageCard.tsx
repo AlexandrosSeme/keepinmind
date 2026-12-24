@@ -1,8 +1,9 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Edit, Trash2 } from "lucide-react";
-import { StatusBadge } from "@/shared/ui";
-import { packageDurationDays, splitDuration } from "../lib/duration";
+import { Trash2, Users } from "lucide-react";
+import { packageDurationDays } from "../lib/duration";
+import { catalogTerm } from "../lib/catalog";
 import type { Package } from "../types";
 
 interface PackageCardProps {
@@ -10,8 +11,6 @@ interface PackageCardProps {
   /** Members currently on this package (derived from the members list). */
   activeMembers: number;
   showPrice: boolean;
-  /** Edit/delete actions are rendered only when both handlers are given. */
-  onEdit?: (pkg: Package) => void;
   onDelete?: (pkg: Package) => void;
 }
 
@@ -19,49 +18,52 @@ const PackageCard: React.FC<PackageCardProps> = ({
   pkg,
   activeMembers,
   showPrice,
-  onEdit,
   onDelete,
 }) => {
   const { t } = useTranslation(["subscriptions", "common"]);
   const days = packageDurationDays(pkg);
-  const split = splitDuration(days);
-  const unitLabel = t(`units.${split.unit}_${split.amount === 1 ? "one" : "other"}`);
+  const name = pkg.name;
 
   return (
     <article className="km-plan-card">
-      <div className="km-plan-card__top">
-        <div>
-          <h3 className="km-plan-card__name">{pkg.name}</h3>
-          <StatusBadge status={pkg.category} />
-        </div>
-        {showPrice && <div className="km-plan-card__price">€{pkg.price}</div>}
-      </div>
+      <Link
+        to={`/subscriptions/${pkg.id}`}
+        className="km-plan-card__link"
+        aria-label={t("card.open", { name })}
+      >
+        {showPrice && (
+          <div className="km-plan-card__rate">
+            <span className="km-plan-card__price">€{pkg.price}</span>
+            <span className="km-plan-card__term">{catalogTerm(days)}</span>
+          </div>
+        )}
 
-      <dl className="km-plan-card__meta">
-        <div>
-          <dt>{t("fields.duration")}</dt>
-          <dd>
-            {split.amount} {unitLabel}
-            <span>{t("fields.durationDays", { count: days })}</span>
-          </dd>
+        <div className="km-plan-card__body">
+          <div className="km-plan-card__heading">
+            <h3 className="km-plan-card__name">{name}</h3>
+            <span className="km-plan-card__category">
+              {t("fields.durationDays", { count: days })}
+            </span>
+          </div>
+          <p className="km-plan-card__meta">
+            <span className="km-plan-card__members">
+              <Users size={13} aria-hidden />
+              {t("card.members", { count: activeMembers })}
+            </span>
+          </p>
         </div>
-        <div>
-          <dt>{t("fields.activeMembers")}</dt>
-          <dd>{activeMembers}</dd>
-        </div>
-      </dl>
+      </Link>
 
-      {onEdit && onDelete && (
-        <div className="km-plan-card__actions">
-          <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => onEdit(pkg)}>
-            <Edit size={14} className="me-1" />
-            {t("common:actions.edit")}
-          </button>
-          <button type="button" className="btn btn-outline-danger btn-sm" onClick={() => onDelete(pkg)}>
-            <Trash2 size={14} className="me-1" />
-            {t("common:actions.delete")}
-          </button>
-        </div>
+      {onDelete && (
+        <button
+          type="button"
+          className="km-plan-card__delete"
+          onClick={() => onDelete(pkg)}
+          aria-label={t("common:actions.delete")}
+          title={t("common:actions.delete")}
+        >
+          <Trash2 size={15} aria-hidden />
+        </button>
       )}
     </article>
   );

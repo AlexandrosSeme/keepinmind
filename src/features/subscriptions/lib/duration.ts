@@ -11,9 +11,16 @@ export const UNIT_DAYS: Record<DurationUnit, number> = {
   year: 365,
 };
 
+/** Matches the membership-plan API: 1 to 1095 days. */
+export const MAX_DURATION_DAYS = 1095;
+
+export function maxAmountForUnit(unit: DurationUnit): number {
+  return Math.max(1, Math.floor(MAX_DURATION_DAYS / UNIT_DAYS[unit]));
+}
+
 export function daysFromUnit(amount: number, unit: DurationUnit): number {
   const count = Math.max(1, Math.round(amount) || 1);
-  return count * UNIT_DAYS[unit];
+  return Math.min(MAX_DURATION_DAYS, count * UNIT_DAYS[unit]);
 }
 
 /** Picks the largest unit that divides the day count cleanly. */
