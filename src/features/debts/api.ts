@@ -4,15 +4,17 @@ import type { Debt, DebtInput } from "./types";
 
 const debts = createCollection<Debt, DebtInput>("debts");
 
-export const fetchDebts = (): Promise<Debt[]> =>
-  debts.list({ _sort: "id", _order: "asc" });
+export const fetchDebts = (params: { memberId?: number } = {}): Promise<Debt[]> =>
+  debts.list({
+    _sort: "id",
+    _order: "asc",
+    ...(params.memberId != null ? { memberId: params.memberId } : {}),
+  });
 
-/** Debts of one member, matched case-insensitively by full name. */
-export async function fetchMemberDebts(memberName: string): Promise<Debt[]> {
-  const name = memberName.trim().toLowerCase();
+/** Debts of one member. */
+export async function fetchMemberDebts(memberId: number): Promise<Debt[]> {
   try {
-    const all = await debts.list();
-    return all.filter((d) => d.name.trim().toLowerCase() === name);
+    return await fetchDebts({ memberId });
   } catch (error) {
     logger.error("[API] Error fetching member debts:", error);
     return [];

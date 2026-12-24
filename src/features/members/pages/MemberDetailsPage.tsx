@@ -1,11 +1,11 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Mail, Package, Trash2, User, XCircle } from "lucide-react";
 import { CameraModal, DateField, ImageModal, PageHeader, PageLoader, PhoneField } from "@/shared/ui";
-import { useDebts } from "@/features/debts";
-import { usePayments, type Payment } from "@/features/payments";
+import { useMemberDebts } from "@/features/debts";
+import { useMemberPayments, type Payment } from "@/features/payments";
 import { membershipWindow, packageDurationDays, usePackages } from "@/features/subscriptions";
 import { todayIso } from "@/shared/lib/date";
 import { useCameraCapture } from "@/shared/hooks";
@@ -23,12 +23,13 @@ import MemberLedger, {
   memberDebts,
   nextOpenDebt,
 } from "../components/MemberLedger";
-import MemberOnboardingCard from "../components/MemberOnboardingCard";
 import MemberProfileCard from "../components/MemberProfileCard";
-import MemberEntranceLogs from "../components/MemberEntranceLogs";
-import MemberAttendanceChart from "../components/MemberAttendanceChart";
-import MemberPortalCard from "../components/MemberPortalCard";
 import "./MemberDetailsPage.scss";
+
+const MemberOnboardingCard = lazy(() => import("../components/MemberOnboardingCard"));
+const MemberPortalCard = lazy(() => import("../components/MemberPortalCard"));
+const MemberEntranceLogs = lazy(() => import("../components/MemberEntranceLogs"));
+const MemberAttendanceChart = lazy(() => import("../components/MemberAttendanceChart"));
 
 type LoadError = "noId" | "notFoundById" | "load";
 
@@ -100,8 +101,10 @@ const MemberDetailsPage: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { packages } = usePackages();
-  const { payments, isLoading: paymentsLoading } = usePayments();
-  const { debts, isLoading: debtsLoading } = useDebts();
+  const routeMemberId = id ? Number.parseInt(id, 10) : Number.NaN;
+  const memberId = Number.isFinite(routeMemberId) ? routeMemberId : undefined;
+  const { payments, isLoading: paymentsLoading } = useMemberPayments(memberId);
+  const { debts, isLoading: debtsLoading } = useMemberDebts(memberId);
   const { editMember, removeMember } = useMemberMutations();
   const [member, setMember] = useState<Member | null>(null);
   const [loading, setLoading] = useState(true);
@@ -530,25 +533,25 @@ const MemberDetailsPage: React.FC = () => {
             </div>
           </form>
           </div>
-          <div
-            className={`km-member__tab-panel${detailTab === "medical" ? " is-active" : ""}`}
-            aria-hidden={detailTab !== "medical"}
-            inert={detailTab !== "medical"}
-          >
-            <MemberOnboardingCard
-              member={member}
-              onDocumentChange={(pages) =>
-                setMember((current) => (current ? { ...current, medicalDocumentPages: pages } : current))
-              }
-            />
-          </div>
-          <div
-            className={`km-member__tab-panel${detailTab === "portal" ? " is-active" : ""}`}
-            aria-hidden={detailTab !== "portal"}
-            inert={detailTab !== "portal"}
-          >
-            <MemberPortalCard member={member} onChanged={setMember} />
-          </div>
+          {detailTab === "medical" && (
+            <div className="km-member__tab-panel is-active">
+              <Suspense fallback={<div className="text-muted py-3">…</div>}>
+                <MemberOnboardingCard
+                  member={member}
+                  onDocumentChange={(pages) =>
+                    setMember((current) => (current ? { ...current, medicalDocumentPages: pages } : current))
+                  }
+                />
+              </Suspense>
+            </div>
+          )}
+          {detailTab === "portal" && (
+            <div className="km-member__tab-panel is-active">
+              <Suspense fallback={<div className="text-muted py-3">…</div>}>
+                <MemberPortalCard member={member} onChanged={setMember} />
+              </Suspense>
+            </div>
+          )}
           </div>
           <input
             ref={capture.fileInputRef}
@@ -566,13 +569,15 @@ const MemberDetailsPage: React.FC = () => {
       <MemberLedger member={member} payments={payments} debts={debts} />
 
       <div className="km-member__grid">
-        <MemberEntranceLogs
-          logs={attendance.entranceLogs}
-        />
-        <MemberAttendanceChart
-          stats={attendance.stats}
-          monthly={attendance.monthly}
-        />
+        <Suspense fallback={<div className="km-member__panel" />}>
+          <MemberEntranceLogs logs={attendance.entranceLogs} />
+        </Suspense>
+        <Suspense fallback={<div className="km-member__panel" />}>
+          <MemberAttendanceChart
+            stats={attendance.stats}
+            monthly={attendance.monthly}
+          />
+        </Suspense>
       </div>
 
       {capture.showCamera && (

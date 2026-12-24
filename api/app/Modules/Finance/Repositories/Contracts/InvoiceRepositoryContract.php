@@ -25,7 +25,7 @@ interface InvoiceRepositoryContract
      *
      * @return Collection<int, Invoice>
      */
-    public function openDebts(?int $limit = null): Collection;
+    public function openDebts(?int $limit = null, ?int $memberId = null): Collection;
 
     /**
      * @return array{count: int, open_cents: int, overdue_cents: int, members: int}

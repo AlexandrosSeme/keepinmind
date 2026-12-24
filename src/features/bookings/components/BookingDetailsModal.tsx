@@ -1,5 +1,5 @@
 import React from "react";
-import moment from "moment";
+import moment from "@/shared/lib/momentLocale";
 import { useTranslation } from "react-i18next";
 import {
   Clock,

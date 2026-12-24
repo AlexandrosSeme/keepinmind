@@ -53,12 +53,13 @@ class InvoiceRepository implements InvoiceRepositoryContract
             ->get();
     }
 
-    public function openDebts(?int $limit = null): Collection
+    public function openDebts(?int $limit = null, ?int $memberId = null): Collection
     {
         return Invoice::query()
             ->with('member.user')
             ->whereIn('status', InvoiceStatus::openStatuses())
             ->whereColumn('paid_cents', '<', 'total_cents')
+            ->when($memberId !== null, fn ($query) => $query->where('member_id', $memberId))
             ->orderBy('due_date')
             ->when($limit !== null, fn ($query) => $query->limit($limit))
             ->get();

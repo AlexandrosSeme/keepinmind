@@ -78,11 +78,12 @@ class InvoiceController extends Controller
     public function debts(Request $request): JsonResponse
     {
         $limit = $request->integer('limit', 20);
+        $memberId = $request->filled('member_id') ? $request->integer('member_id') : null;
 
         return response()->json([
             'data' => [
                 'summary' => $this->invoices->debtSummary(),
-                'invoices' => InvoiceResource::collection($this->invoices->openDebts($limit))->resolve(),
+                'invoices' => InvoiceResource::collection($this->invoices->openDebts($limit, $memberId))->resolve(),
             ],
         ]);
     }

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import moment from "moment";
+import moment from "@/shared/lib/momentLocale";
 import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
 import { useMembers } from "@/features/members";

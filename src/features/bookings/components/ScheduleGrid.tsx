@@ -1,5 +1,5 @@
 import React from "react";
-import moment, { type Moment } from "moment";
+import moment, { type Moment } from "@/shared/lib/momentLocale";
 import { useTranslation } from "react-i18next";
 import { Loader2, Plus, User, Users } from "lucide-react";
 import { surnameFirst } from "@/shared/lib/personName";

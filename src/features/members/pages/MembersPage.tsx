@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { Suspense, lazy, useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -16,10 +16,11 @@ import { applyMemberAccess, importMembers, type MemberImportResult } from "../ap
 import { memberKeys, useMemberMutations, useMembers } from "../queries";
 import { deleteMemberPhoto, uploadMemberPhoto } from "../photoApi";
 import { useToggleCardLost } from "../hooks/useToggleCardLost";
-import MemberFormModal from "../components/MemberFormModal";
 import { memberAccessError } from "../components/MemberAccessFields";
 import MembersTable from "../components/MembersTable";
 import type { MemberRowActions } from "../components/memberActions";
+
+const MemberFormModal = lazy(() => import("../components/MemberFormModal"));
 
 type FormState = { mode: "add" } | { mode: "edit"; member: Member } | null;
 
@@ -259,35 +260,37 @@ const MembersPage: React.FC = () => {
         {...rowActions}
       />
 
-      {form?.mode === "add" && (
-        <MemberFormModal
-          title={t("page.addTitle")}
-          mode="create"
-          error={formError}
-          initialValues={EMPTY_MEMBER_INPUT}
-          onClose={() => {
-            setFormError(null);
-            setForm(null);
-          }}
-          onSubmit={handleSubmitAdd}
-        />
-      )}
-
-      {form?.mode === "edit" && (
-        <MemberFormModal
-          title={t("page.editTitle")}
-          mode="edit"
-          error={formError}
-          memberId={form.member.id}
-          initialValues={memberToInput(form.member)}
-          onClose={() => {
-            setFormError(null);
-            setForm(null);
-          }}
-          onSubmit={(values, photoFile) =>
-            handleSubmitEdit(form.member, values, photoFile)
-          }
-        />
+      {form && (
+        <Suspense fallback={null}>
+          {form.mode === "add" ? (
+            <MemberFormModal
+              title={t("page.addTitle")}
+              mode="create"
+              error={formError}
+              initialValues={EMPTY_MEMBER_INPUT}
+              onClose={() => {
+                setFormError(null);
+                setForm(null);
+              }}
+              onSubmit={handleSubmitAdd}
+            />
+          ) : (
+            <MemberFormModal
+              title={t("page.editTitle")}
+              mode="edit"
+              error={formError}
+              memberId={form.member.id}
+              initialValues={memberToInput(form.member)}
+              onClose={() => {
+                setFormError(null);
+                setForm(null);
+              }}
+              onSubmit={(values, photoFile) =>
+                handleSubmitEdit(form.member, values, photoFile)
+              }
+            />
+          )}
+        </Suspense>
       )}
 
       {photoPreview && (

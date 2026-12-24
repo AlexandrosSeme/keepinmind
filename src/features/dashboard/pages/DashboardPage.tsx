@@ -1,12 +1,19 @@
-import React from "react";
+import React, { Suspense, lazy } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Dumbbell, Server } from "lucide-react";
+import { PageLoader } from "@/shared/ui";
 import { useStaffAuth } from "@/features/auth";
 import DashboardHeader from "../components/DashboardHeader";
-import AdminSystemDashboard from "../views/AdminSystemDashboard";
-import { ManagerGymDashboard, TrainerGymDashboard } from "../views/GymDashboard";
 import "./DashboardPage.scss";
+
+const AdminSystemDashboard = lazy(() => import("../views/AdminSystemDashboard"));
+const ManagerGymDashboard = lazy(() =>
+  import("../views/GymDashboard").then((module) => ({ default: module.ManagerGymDashboard })),
+);
+const TrainerGymDashboard = lazy(() =>
+  import("../views/GymDashboard").then((module) => ({ default: module.TrainerGymDashboard })),
+);
 
 type AdminTab = "system" | "gym";
 
@@ -43,7 +50,9 @@ const AdminDashboard: React.FC = () => {
           </div>
         }
       />
-      {tab === "system" ? <AdminSystemDashboard /> : <ManagerGymDashboard embedded />}
+      <Suspense fallback={<PageLoader />}>
+        {tab === "system" ? <AdminSystemDashboard /> : <ManagerGymDashboard embedded />}
+      </Suspense>
     </div>
   );
 };
@@ -52,8 +61,11 @@ const AdminDashboard: React.FC = () => {
 const DashboardPage: React.FC = () => {
   const { role } = useStaffAuth();
   if (role === "admin") return <AdminDashboard />;
-  if (role === "owner") return <ManagerGymDashboard />;
-  return <TrainerGymDashboard />;
+  return (
+    <Suspense fallback={<PageLoader />}>
+      {role === "owner" ? <ManagerGymDashboard /> : <TrainerGymDashboard />}
+    </Suspense>
+  );
 };
 
 export default DashboardPage;

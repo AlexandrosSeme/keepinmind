@@ -1,18 +1,26 @@
 import { lazy } from "react";
 import { createBrowserRouter, Navigate, type RouteObject } from "react-router-dom";
-import {
-  MemberLayout,
-  MemberPortalRoot,
-  PORTAL_CLASSES_ENABLED,
-} from "@/features/member-portal";
-import { RequirePermission, RequireStaff, StaffAuthRoot } from "@/features/auth";
-import AdminLayout from "@/app/layout/AdminLayout";
+import { PORTAL_CLASSES_ENABLED } from "@/features/member-portal/features";
+import RequirePermission from "@/features/auth/components/RequirePermission";
+import RequireStaff from "@/features/auth/components/RequireStaff";
+import StaffAuthRoot from "@/features/auth/components/StaffAuthRoot";
 import RootLayout from "@/app/layout/RootLayout";
 import NotFoundPage from "./NotFoundPage";
 import { extraStaffRoutes, staffPages, type StaffPage } from "./staffPages";
+import { ensureQrLocales } from "@/shared/i18n";
 
 const StaffLoginPage = lazy(() => import("@/features/auth/pages/StaffLoginPage"));
-const PublicQRPage = lazy(() => import("@/features/qr-codes/pages/PublicQRPage"));
+const PublicQRPage = lazy(async () => {
+  await ensureQrLocales();
+  return import("@/features/qr-codes/pages/PublicQRPage");
+});
+const AdminLayout = lazy(() => import("@/app/layout/AdminLayout"));
+const MemberPortalRoot = lazy(
+  () => import("@/features/member-portal/components/MemberPortalRoot"),
+);
+const MemberLayout = lazy(
+  () => import("@/features/member-portal/components/MemberLayout"),
+);
 const MemberLoginPage = lazy(() => import("@/features/member-portal/pages/MemberLoginPage"));
 const MemberHomePage = lazy(() => import("@/features/member-portal/pages/MemberHomePage"));
 const MemberAnnouncementsPage = lazy(

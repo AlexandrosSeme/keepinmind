@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import moment from "moment";
+import moment from "@/shared/lib/momentLocale";
 import { useTranslation } from "react-i18next";
 import { flexRender } from "@tanstack/react-table";
 import { Pagination, SortableHeader, StatusBadge, ariaSort } from "@/shared/ui";

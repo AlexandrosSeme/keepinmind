@@ -186,6 +186,38 @@ final class PaymentsTest extends TestCase
     }
 
     #[Test]
+    public function the_debts_view_can_list_one_members_open_invoices(): void
+    {
+        $other = Member::query()->create([
+            'uuid' => fake()->uuid(),
+            'code' => 'M-0002',
+            'first_name' => 'Άλλος',
+            'last_name' => 'Οφειλέτης',
+            'status' => 'active',
+            'joined_at' => today()->toDateString(),
+        ]);
+
+        Invoice::query()->create([
+            'number' => 'INV-2026-0002',
+            'member_id' => $other->id,
+            'status' => 'issued',
+            'issue_date' => today()->toDateString(),
+            'due_date' => today()->addDays(7)->toDateString(),
+            'subtotal_cents' => 2000,
+            'vat_cents' => 0,
+            'total_cents' => 2000,
+            'paid_cents' => 0,
+        ]);
+
+        $response = $this->actingAs($this->adminUser(), 'sanctum')
+            ->getJson('/api/v1/finance/debts?member_id='.$this->member->id)
+            ->assertOk();
+
+        $this->assertCount(1, $response->json('data.invoices'));
+        $this->assertSame($this->member->id, $response->json('data.invoices.0.member_id'));
+    }
+
+    #[Test]
     public function a_charge_date_and_amount_can_be_corrected(): void
     {
         $admin = $this->adminUser();

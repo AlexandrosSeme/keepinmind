@@ -3,8 +3,12 @@ import type { Payment, PaymentInput } from "./types";
 
 const payments = createCollection<Payment, PaymentInput>("payments");
 
-export const fetchPayments = (): Promise<Payment[]> =>
-  payments.list({ _sort: "id", _order: "desc" });
+export const fetchPayments = (params: { memberId?: number } = {}): Promise<Payment[]> =>
+  payments.list({
+    _sort: "id",
+    _order: "desc",
+    ...(params.memberId != null ? { memberId: params.memberId } : {}),
+  });
 
 export const createPayment = (payment: PaymentInput): Promise<Payment | null> =>
   payments.create(payment);

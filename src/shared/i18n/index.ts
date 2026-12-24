@@ -1,13 +1,17 @@
 import i18n from "i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import { initReactI18next } from "react-i18next";
-import moment from "moment";
-import "moment/locale/el";
-import "moment/locale/en-gb";
-import { resources } from "./resources";
+import elCommon from "./locales/el/common";
+import enCommon from "./locales/en/common";
+import { LANGUAGES, type Language } from "./languages";
 
-export const LANGUAGES = ["el", "en"] as const;
-export type Language = (typeof LANGUAGES)[number];
+export { LANGUAGES, type Language };
+export {
+  ensureNamespaces,
+  ensurePortalLocales,
+  ensureQrLocales,
+  ensureStaffLocales,
+} from "./loadNamespaces";
 
 const INTL_LOCALES: Record<Language, string> = { el: "el-GR", en: "en-GB" };
 
@@ -17,17 +21,21 @@ export const intlLocale = (): string =>
 
 const syncDocument = (lng: string) => {
   document.documentElement.lang = lng;
-  moment.locale(lng === "el" ? "el" : "en-gb");
 };
 
 i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
-    resources,
+    resources: {
+      el: { common: elCommon },
+      en: { common: enCommon },
+    },
+    partialBundledLanguages: true,
     fallbackLng: "el",
     supportedLngs: LANGUAGES,
     nonExplicitSupportedLngs: true,
+    ns: ["common"],
     defaultNS: "common",
     interpolation: { escapeValue: false },
     detection: {

@@ -9,13 +9,23 @@ import type { PaymentInput } from "./types";
 
 export const paymentKeys = {
   all: ["payments"] as const,
+  member: (memberId: number) => ["payments", "member", memberId] as const,
 };
 
 export function usePayments({ enabled = true }: { enabled?: boolean } = {}) {
   const { data = [], ...rest } = useQuery({
     queryKey: paymentKeys.all,
-    queryFn: fetchPayments,
+    queryFn: () => fetchPayments(),
     enabled,
+  });
+  return { payments: data, ...rest };
+}
+
+export function useMemberPayments(memberId: number | undefined) {
+  const { data = [], ...rest } = useQuery({
+    queryKey: paymentKeys.member(memberId ?? 0),
+    queryFn: () => fetchPayments({ memberId }),
+    enabled: memberId != null,
   });
   return { payments: data, ...rest };
 }
