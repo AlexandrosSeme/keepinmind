@@ -7,6 +7,10 @@ import {
   QrCode,
   Bookmark,
   AlertTriangle,
+  Activity,
+  CalendarClock,
+  Package,
+  CircleAlert,
 } from "lucide-react";
 import { StatusBadge } from "@/shared/ui";
 import MemberWait from "../components/MemberWait";
@@ -21,6 +25,7 @@ import type { Booking } from "@/features/bookings";
 import type { Debt } from "@/features/debts";
 import { useMemberSession } from "../session/useMemberSession";
 import { PORTAL_CLASSES_ENABLED } from "../features";
+import { MemberCardTitle, MemberMetaLabel } from "../components/MemberHeading";
 
 const MemberHome: React.FC = () => {
   const { t } = useTranslation("memberPortal");
@@ -78,13 +83,13 @@ const MemberHome: React.FC = () => {
 
       <div className="mp-stat-row">
         <div className="mp-stat">
-          <div className="mp-stat-label">{t("home.status")}</div>
+          <MemberMetaLabel icon={Activity}>{t("home.status")}</MemberMetaLabel>
           <div className="mt-2">
             <StatusBadge status={pending ? "pending_review" : member.status} />
           </div>
         </div>
         <div className="mp-stat">
-          <div className="mp-stat-label">{t("home.expiry")}</div>
+          <MemberMetaLabel icon={CalendarClock}>{t("home.expiry")}</MemberMetaLabel>
           <div className="mp-stat-value mp-stat-value--sm">
             {member.expiry || "—"}
           </div>
@@ -93,12 +98,15 @@ const MemberHome: React.FC = () => {
 
       {!pending && member.status === "expired" && (
         <div className="mp-card mp-card--danger mb-3">
-          <p className="mb-0 text-muted mp-text-sm">{t("home.noPackageNote")}</p>
+          <p className="mb-0 text-muted mp-text-sm d-flex align-items-start gap-2">
+            <CircleAlert size={16} className="flex-shrink-0 mt-1" />
+            {t("home.noPackageNote")}
+          </p>
         </div>
       )}
 
       <div className="mp-card">
-        <div className="mp-card-title">{t("home.package")}</div>
+        <MemberCardTitle icon={Package}>{t("home.package")}</MemberCardTitle>
         <div className="fw-semibold">
           {member.package || t("home.noPackage")}
         </div>
@@ -113,10 +121,7 @@ const MemberHome: React.FC = () => {
 
       {debts.length > 0 && (
         <div className="mp-card mp-card--danger">
-          <div className="mp-card-title d-flex align-items-center gap-2">
-            <AlertTriangle size={16} className="text-danger" />
-            {t("home.debts")}
-          </div>
+          <MemberCardTitle icon={AlertTriangle}>{t("home.debts")}</MemberCardTitle>
           {debts.map((d) => (
             <div
               key={d.id}
@@ -132,15 +137,18 @@ const MemberHome: React.FC = () => {
 
       {announcement && (
         <div className="mp-card">
-          <div className="mp-card-title d-flex align-items-center gap-2">
-            <Megaphone size={16} />
-            {t("home.latestAnnouncement")}
-          </div>
-          <div className="fw-semibold mb-1">{announcement.title}</div>
-          <p className="text-muted mb-2 mp-text-sm">
-            {announcementExcerpt(announcement.body)}
-          </p>
+          <MemberCardTitle icon={Megaphone}>{t("home.latestAnnouncement")}</MemberCardTitle>
+          <Link
+            to={`/member/app/announcements/${announcement.id}`}
+            className="mp-news-home"
+          >
+            <div className="fw-semibold mb-1">{announcement.title}</div>
+            <p className="text-muted mb-2 mp-text-sm">
+              {announcementExcerpt(announcement.body)}
+            </p>
+          </Link>
           <Link to="/member/app/announcements" className="mp-btn mp-btn-ghost">
+            <Megaphone size={16} />
             {t("home.allAnnouncements")}
           </Link>
         </div>
@@ -148,10 +156,7 @@ const MemberHome: React.FC = () => {
 
       {PORTAL_CLASSES_ENABLED ? (
         <div className="mp-card">
-          <div className="mp-card-title d-flex align-items-center gap-2">
-            <Bookmark size={16} />
-            {t("home.upcomingBookings")}
-          </div>
+          <MemberCardTitle icon={Bookmark}>{t("home.upcomingBookings")}</MemberCardTitle>
           {upcoming.length === 0 ? (
             <div className="mp-empty py-3">{t("home.noBookings")}</div>
           ) : (

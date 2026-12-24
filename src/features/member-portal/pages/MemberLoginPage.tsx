@@ -1,6 +1,14 @@
 import React, { useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import {
+  ArrowLeft,
+  ArrowRight,
+  KeyRound,
+  LogIn,
+  Phone,
+  UserPlus,
+} from "lucide-react";
 import { LanguageSwitcher, PhoneField } from "@/shared/ui";
 import MemberJoinWizard from "../components/MemberJoinWizard";
 import MemberWait from "../components/MemberWait";
@@ -141,7 +149,10 @@ const MemberLogin: React.FC = () => {
               <form onSubmit={handlePhoneSubmit}>
                 {error && <div className="mp-error">{error}</div>}
                 <div className="mp-field">
-                  <label htmlFor="member-phone">{t("login.phone")} *</label>
+                  <label htmlFor="member-phone" className="mp-icon-label">
+                    <Phone size={13} aria-hidden="true" />
+                    {t("login.phone")} *
+                  </label>
                   <PhoneField
                     id="member-phone"
                     variant="portal"
@@ -159,7 +170,10 @@ const MemberLogin: React.FC = () => {
                         {t("login.checking")}
                       </>
                     ) : (
-                      t("login.continue")
+                      <>
+                        {t("login.continue")}
+                        <ArrowRight size={16} />
+                      </>
                     )}
                   </button>
                   <button
@@ -168,6 +182,7 @@ const MemberLogin: React.FC = () => {
                     disabled={submitting}
                     onClick={() => openRegister(false)}
                   >
+                    <UserPlus size={16} />
                     {t("login.register")}
                   </button>
                 </div>
@@ -176,7 +191,10 @@ const MemberLogin: React.FC = () => {
               <form onSubmit={step === "setup" ? handleSetupSubmit : handlePinSubmit}>
                 {error && <div className="mp-error">{error}</div>}
                 <div className="mp-field">
-                  <label htmlFor="member-pin">{step === "setup" ? t("login.choosePin") : t("login.pin")} *</label>
+                  <label htmlFor="member-pin" className="mp-icon-label">
+                    <KeyRound size={13} aria-hidden="true" />
+                    {step === "setup" ? t("login.choosePin") : t("login.pin")} *
+                  </label>
                   <input
                     id="member-pin"
                     className="mp-pin-input"
@@ -193,7 +211,10 @@ const MemberLogin: React.FC = () => {
                 </div>
                 {step === "setup" && (
                   <div className="mp-field">
-                    <label htmlFor="member-pin-confirm">{t("login.confirmPin")} *</label>
+                    <label htmlFor="member-pin-confirm" className="mp-icon-label">
+                      <KeyRound size={13} aria-hidden="true" />
+                      {t("login.confirmPin")} *
+                    </label>
                     <input
                       id="member-pin-confirm"
                       className="mp-pin-input"
@@ -217,9 +238,15 @@ const MemberLogin: React.FC = () => {
                         {t("login.submitting")}
                       </>
                     ) : step === "setup" ? (
-                      t("login.savePin")
+                      <>
+                        <KeyRound size={16} />
+                        {t("login.savePin")}
+                      </>
                     ) : (
-                      t("login.submit")
+                      <>
+                        <LogIn size={16} />
+                        {t("login.submit")}
+                      </>
                     )}
                   </button>
                   <button
@@ -232,6 +259,7 @@ const MemberLogin: React.FC = () => {
                       setStep("phone");
                     }}
                   >
+                    <ArrowLeft size={16} />
                     {t("login.backToPhone")}
                   </button>
                 </div>

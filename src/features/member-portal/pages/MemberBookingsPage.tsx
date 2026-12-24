@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Bookmark } from "lucide-react";
+import { Bookmark, Clock3, History, User, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { formatClock, formatDate } from "@/shared/lib/date";
 import { StatusBadge } from "@/shared/ui";
@@ -7,6 +7,7 @@ import { cancelPortalBooking, fetchPortalBookings } from "../api";
 import type { Booking } from "@/features/bookings";
 import { useMemberSession } from "../session/useMemberSession";
 import MemberWait from "../components/MemberWait";
+import { MemberCardTitle, MemberPageTitle } from "../components/MemberHeading";
 
 const MemberBookings: React.FC = () => {
   const { t } = useTranslation(["memberPortal", "common"]);
@@ -51,14 +52,14 @@ const MemberBookings: React.FC = () => {
 
   return (
     <div>
-      <h1 className="mp-page-title">{t("bookings.title")}</h1>
+      <MemberPageTitle icon={Bookmark}>{t("bookings.title")}</MemberPageTitle>
       <p className="mp-page-sub">{t("bookings.subtitle")}</p>
 
       {loading ? (
         <MemberWait label={t("common:loading")} />
       ) : (
         <>
-          <div className="mp-card-title mb-2">{t("bookings.upcoming")}</div>
+          <MemberCardTitle icon={Bookmark} className="mb-2">{t("bookings.upcoming")}</MemberCardTitle>
           {upcoming.length === 0 ? (
             <div className="mp-empty py-3">
               <Bookmark size={24} className="mb-2 opacity-50" />
@@ -70,11 +71,13 @@ const MemberBookings: React.FC = () => {
                 <div className="d-flex justify-content-between gap-2">
                   <div>
                     <div className="mp-card-title mb-1">{b.title}</div>
-                    <div className="mp-session-time">
+                    <div className="mp-session-time d-inline-flex align-items-center gap-1">
+                      <Clock3 size={14} />
                       {`${formatDate(new Date(b.startTime))} ${formatClock(new Date(b.startTime))}`}
                     </div>
                     {b.instructor && (
-                      <small className="text-muted">
+                      <small className="text-muted d-flex align-items-center gap-1">
+                        <User size={13} />
                         {t("bookings.instructor", { name: b.instructor })}
                       </small>
                     )}
@@ -87,6 +90,7 @@ const MemberBookings: React.FC = () => {
                   disabled={busyId === b.id}
                   onClick={() => handleCancel(b.id)}
                 >
+                  <X size={16} />
                   {busyId === b.id
                     ? t("bookings.cancelling")
                     : t("bookings.cancel")}
@@ -97,15 +101,16 @@ const MemberBookings: React.FC = () => {
 
           {past.length > 0 && (
             <>
-              <div className="mp-card-title mb-2 mt-3">
+              <MemberCardTitle icon={History} className="mb-2 mt-3">
                 {t("bookings.history")}
-              </div>
+              </MemberCardTitle>
               {past.slice(0, 10).map((b) => (
                 <div key={b.id} className="mp-card">
                   <div className="d-flex justify-content-between gap-2">
                     <div>
                       <div className="fw-semibold">{b.title}</div>
-                      <small className="text-muted">
+                      <small className="text-muted d-inline-flex align-items-center gap-1">
+                        <Clock3 size={13} />
                         {`${formatDate(new Date(b.startTime))} ${formatClock(new Date(b.startTime))}`}
                       </small>
                     </div>

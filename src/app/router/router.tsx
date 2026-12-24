@@ -18,6 +18,9 @@ const MemberHomePage = lazy(() => import("@/features/member-portal/pages/MemberH
 const MemberAnnouncementsPage = lazy(
   () => import("@/features/member-portal/pages/MemberAnnouncementsPage"),
 );
+const MemberAnnouncementPage = lazy(
+  () => import("@/features/member-portal/pages/MemberAnnouncementPage"),
+);
 const MemberSchedulePage = lazy(
   () => import("@/features/member-portal/pages/MemberSchedulePage"),
 );
@@ -59,6 +62,7 @@ export const router = createBrowserRouter([
             children: [
               { index: true, element: <MemberHomePage /> },
               { path: "announcements", element: <MemberAnnouncementsPage /> },
+              { path: "announcements/:announcementId", element: <MemberAnnouncementPage /> },
               {
                 path: "schedule",
                 element: PORTAL_CLASSES_ENABLED ? (

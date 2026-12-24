@@ -1,5 +1,18 @@
 import React, { useEffect, useState } from "react";
-import { LogOut } from "lucide-react";
+import {
+  LogOut,
+  User,
+  Phone,
+  Mail,
+  Package,
+  CalendarClock,
+  Hash,
+  Building2,
+  MapPin,
+  History,
+  KeyRound,
+  Save,
+} from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { formatClock, formatDate } from "@/shared/lib/date";
@@ -15,6 +28,7 @@ import { useMemberSession } from "../session/useMemberSession";
 import InstallAppButton from "../components/InstallAppButton";
 import MemberWait from "../components/MemberWait";
 import { changeMemberPin, fetchPortalGymContact, type PortalGymContact } from "../api";
+import { MemberCardTitle, MemberMetaLabel, MemberPageTitle } from "../components/MemberHeading";
 
 const MemberProfile: React.FC = () => {
   const { t } = useTranslation("memberPortal");
@@ -48,7 +62,7 @@ const MemberProfile: React.FC = () => {
 
   return (
     <div>
-      <h1 className="mp-page-title">{t("profile.title")}</h1>
+      <MemberPageTitle icon={User}>{t("profile.title")}</MemberPageTitle>
       <p className="mp-page-sub">{t("profile.subtitle")}</p>
 
       <div className="mp-card">
@@ -68,23 +82,23 @@ const MemberProfile: React.FC = () => {
 
         <div className="row g-2">
           <div className="col-6">
-            <div className="mp-stat-label">{t("profile.phone")}</div>
+            <MemberMetaLabel icon={Phone}>{t("profile.phone")}</MemberMetaLabel>
             <div className="fw-semibold">{nationalPhone(member.phone) || "—"}</div>
           </div>
           <div className="col-6">
-            <div className="mp-stat-label">{t("profile.email")}</div>
+            <MemberMetaLabel icon={Mail}>{t("profile.email")}</MemberMetaLabel>
             <div className="fw-semibold">{member.email || "—"}</div>
           </div>
           <div className="col-6">
-            <div className="mp-stat-label">{t("profile.package")}</div>
+            <MemberMetaLabel icon={Package}>{t("profile.package")}</MemberMetaLabel>
             <div className="fw-semibold">{member.package || "—"}</div>
           </div>
           <div className="col-6">
-            <div className="mp-stat-label">{t("profile.expiry")}</div>
+            <MemberMetaLabel icon={CalendarClock}>{t("profile.expiry")}</MemberMetaLabel>
             <div className="fw-semibold">{member.expiry || "—"}</div>
           </div>
           <div className="col-12">
-            <div className="mp-stat-label">{t("profile.memberId")}</div>
+            <MemberMetaLabel icon={Hash}>{t("profile.memberId")}</MemberMetaLabel>
             <div className="fw-semibold">#{member.id}</div>
           </div>
         </div>
@@ -92,23 +106,23 @@ const MemberProfile: React.FC = () => {
 
       {gym && (gym.phone || gym.email || gym.address || gym.name) && (
         <div className="mp-card">
-          <div className="mp-card-title">{gym.name || t("profile.gym")}</div>
+          <MemberCardTitle icon={Building2}>{gym.name || t("profile.gym")}</MemberCardTitle>
           <div className="row g-2">
             {gym.phone && (
               <div className="col-6">
-                <div className="mp-stat-label">{t("profile.gymPhone")}</div>
+                <MemberMetaLabel icon={Phone}>{t("profile.gymPhone")}</MemberMetaLabel>
                 <div className="fw-semibold">{gym.phone}</div>
               </div>
             )}
             {gym.email && (
               <div className="col-6">
-                <div className="mp-stat-label">{t("profile.gymEmail")}</div>
+                <MemberMetaLabel icon={Mail}>{t("profile.gymEmail")}</MemberMetaLabel>
                 <div className="fw-semibold">{gym.email}</div>
               </div>
             )}
             {gym.address && (
               <div className="col-12">
-                <div className="mp-stat-label">{t("profile.gymAddress")}</div>
+                <MemberMetaLabel icon={MapPin}>{t("profile.gymAddress")}</MemberMetaLabel>
                 <div className="fw-semibold">{gym.address}</div>
               </div>
             )}
@@ -117,16 +131,20 @@ const MemberProfile: React.FC = () => {
       )}
 
       <div className="mp-card">
-        <div className="mp-card-title">{t("profile.recentVisits")}</div>
+        <MemberCardTitle icon={History}>{t("profile.recentVisits")}</MemberCardTitle>
         {logs.length === 0 ? (
-          <div className="text-muted">{t("profile.noVisits")}</div>
+          <div className="text-muted d-flex align-items-center gap-2">
+            <History size={16} />
+            {t("profile.noVisits")}
+          </div>
         ) : (
           logs.map((log) => (
             <div
               key={log.id}
               className="d-flex justify-content-between align-items-center py-2 border-bottom"
             >
-              <small>
+              <small className="d-inline-flex align-items-center gap-1">
+                <CalendarClock size={13} />
                 {`${formatDate(new Date(log.timestamp))} ${formatClock(new Date(log.timestamp))}`}
               </small>
               <StatusBadge status={log.validationStatus} showDot={false} />
@@ -155,7 +173,7 @@ const MemberProfile: React.FC = () => {
           });
         }}
       >
-        <div className="mp-card-title">{t("profile.changePin")}</div>
+        <MemberCardTitle icon={KeyRound}>{t("profile.changePin")}</MemberCardTitle>
         {pinError && <div className="mp-error">{pinError}</div>}
         {pinSaved && <p className="text-muted mp-text-xs">{t("profile.pinChanged")}</p>}
         <div className="mp-field">
@@ -203,6 +221,7 @@ const MemberProfile: React.FC = () => {
           </div>
         </div>
         <button type="submit" className="mp-btn mp-btn-primary" disabled={pinSaving}>
+          <Save size={16} />
           {pinSaving ? "..." : t("profile.savePin")}
         </button>
       </form>

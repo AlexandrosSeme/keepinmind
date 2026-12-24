@@ -1,6 +1,16 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ClipboardList,
+  HeartPulse,
+  LogIn,
+  ScrollText,
+  UserPlus,
+} from "lucide-react";
 import { DateField, PhoneField } from "@/shared/ui";
 import { nationalPhone, NATIONAL_LENGTH } from "@/shared/lib/phone";
 import { useMemberSession } from "../session/useMemberSession";
@@ -205,7 +215,9 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
             className={index === step ? "is-current" : index < step ? "is-done" : undefined}
             aria-current={index === step ? "step" : undefined}
           >
-            <span className="mp-steps__n">{index < step ? "✓" : index + 1}</span>
+            <span className="mp-steps__n">
+              {index < step ? <Check size={14} aria-hidden="true" /> : index + 1}
+            </span>
             <span className="mp-steps__label">{t(`join.${key}`)}</span>
           </li>
         ))}
@@ -218,7 +230,10 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
             void goNext();
           }}
         >
-          <h1 className="mp-join-title">{t("join.detailsTitle")}</h1>
+          <h1 className="mp-join-title">
+            <UserPlus size={20} aria-hidden="true" />
+            {t("join.detailsTitle")}
+          </h1>
           <p className="mp-join-lead">
             {unknownPhone ? t("join.unknownPhone") : t("join.detailsLead")}
           </p>
@@ -371,7 +386,10 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
                 {t("join.checking")}
               </>
             ) : (
-              t("join.next")
+              <>
+                {t("join.next")}
+                <ArrowRight size={16} />
+              </>
             )}
           </button>
         </form>
@@ -379,7 +397,10 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
 
       {step === 1 && (
         <div>
-          <h1 className="mp-join-title">{t("join.healthTitle")}</h1>
+          <h1 className="mp-join-title">
+            <HeartPulse size={20} aria-hidden="true" />
+            {t("join.healthTitle")}
+          </h1>
           <p className="mp-join-lead">{t("join.healthLead")}</p>
           <div className="mp-field">
             <label htmlFor="join-conditions">{t("join.conditions")}</label>
@@ -479,10 +500,12 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
           {error && <div className="mp-error" role="alert">{error}</div>}
           <div className="mp-join-actions">
             <button type="button" className="mp-btn mp-btn-ghost" onClick={() => setStep(0)}>
+              <ArrowLeft size={16} />
               {t("join.back")}
             </button>
             <button type="button" className="mp-btn mp-btn-primary" onClick={() => void goNext()}>
               {t("join.next")}
+              <ArrowRight size={16} />
             </button>
           </div>
         </div>
@@ -490,9 +513,15 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
 
       {step === 2 && (
         <div>
-          <h1 className="mp-join-title">{t("join.termsTitle")}</h1>
+          <h1 className="mp-join-title">
+            <ScrollText size={20} aria-hidden="true" />
+            {t("join.termsTitle")}
+          </h1>
           <p className="mp-join-lead">{t("join.termsLead")}</p>
-          <h2 className="mp-rules-title">{t("join.rulesTitle")}</h2>
+          <h2 className="mp-rules-title mp-icon-title">
+            <ClipboardList size={16} aria-hidden="true" />
+            {t("join.rulesTitle")}
+          </h2>
           <ol className="mp-rules">
             {RULES.map((number) => (
               <li key={number}>{t(`join.rules.${number}`)}</li>
@@ -506,6 +535,7 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
           {error && <div className="mp-error" role="alert">{error}</div>}
           <div className="mp-join-actions">
             <button type="button" className="mp-btn mp-btn-ghost" onClick={() => setStep(1)} disabled={submitting}>
+              <ArrowLeft size={16} />
               {t("join.back")}
             </button>
             <button type="button" className="mp-btn mp-btn-primary" onClick={() => void submit()} disabled={submitting}>
@@ -515,7 +545,10 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
                   {t("join.submitting")}
                 </>
               ) : (
-                t("join.submit")
+                <>
+                  <UserPlus size={16} />
+                  {t("join.submit")}
+                </>
               )}
             </button>
           </div>
@@ -523,6 +556,7 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
       )}
 
       <button type="button" className="mp-join-switch" onClick={onSignIn}>
+        <LogIn size={15} />
         {t("join.signIn")}
       </button>
     </>

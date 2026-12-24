@@ -1,5 +1,5 @@
 import React from "react";
-import { Smartphone } from "lucide-react";
+import { LogOut, Smartphone } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useMemberSession } from "../session/useMemberSession";
 
@@ -21,6 +21,7 @@ const MemberDeviceWait: React.FC = () => {
           )}
         </div>
         <button type="button" className="mp-btn mp-btn-ghost mt-3" onClick={logout}>
+          <LogOut size={16} />
           {t("deviceWait.signOut")}
         </button>
       </div>

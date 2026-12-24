@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { CircleAlert, Clock3, QrCode, RefreshCw } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { StatusBadge } from "@/shared/ui";
 import MemberWait from "../components/MemberWait";
 import { surnameFirst } from "@/shared/lib/personName";
 import { fetchEntryQr } from "../api";
 import { useMemberSession } from "../session/useMemberSession";
+import { MemberPageTitle } from "../components/MemberHeading";
 
 /** Refresh this many seconds before the token expires, while the page stays open. */
 const REFRESH_LEAD_SECONDS = 15;
@@ -82,11 +84,12 @@ const MemberQRPage: React.FC = () => {
 
   return (
     <div>
-      <h1 className="mp-page-title">{t("qr.title")}</h1>
+      <MemberPageTitle icon={QrCode}>{t("qr.title")}</MemberPageTitle>
       <p className="mp-page-sub">{t("qr.subtitle")}</p>
       {!canEnter && (
         <div className={`mp-card mt-3 ${pending ? "mp-card--pending" : "mp-card--danger"}`}>
-          <p className="mb-0 text-muted mp-text-sm">
+          <p className="mb-0 text-muted mp-text-sm d-flex align-items-start gap-2">
+            <CircleAlert size={16} className="flex-shrink-0 mt-1" />
             {pending ? t("qr.pending") : t("qr.noPackage")}
           </p>
         </div>
@@ -103,7 +106,10 @@ const MemberQRPage: React.FC = () => {
         <div className="text-center">
           <div className="fw-bold">{surnameFirst(member.name)}</div>
           {secondsLeft !== null && token && (
-            <div className="mp-qr-timer">{t("qr.refreshesIn", { seconds: secondsLeft })}</div>
+            <div className="mp-qr-timer d-inline-flex align-items-center gap-1">
+              <Clock3 size={13} />
+              {t("qr.refreshesIn", { seconds: secondsLeft })}
+            </div>
           )}
           <div className="mt-2">
             <StatusBadge status={member.status} />
@@ -114,12 +120,16 @@ const MemberQRPage: React.FC = () => {
 
       {canEnter && error && (
         <div className="mp-card mp-card--danger mt-3">
-          <p className="mb-2 text-muted mp-text-sm">{error}</p>
+          <p className="mb-2 text-muted mp-text-sm d-flex align-items-start gap-2">
+            <CircleAlert size={16} className="flex-shrink-0 mt-1" />
+            {error}
+          </p>
           <button
             type="button"
             className="mp-btn mp-btn-primary"
             onClick={() => window.location.reload()}
           >
+            <RefreshCw size={16} />
             {t("qr.retry")}
           </button>
         </div>

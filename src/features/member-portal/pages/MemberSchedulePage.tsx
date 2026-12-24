@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Calendar, Check } from "lucide-react";
+import { Calendar, Check, Clock3, User } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { formatClock, formatDate } from "@/shared/lib/date";
 import {
@@ -10,6 +10,7 @@ import {
 import type { Booking, ClassSession } from "@/features/bookings";
 import { useMemberSession } from "../session/useMemberSession";
 import MemberWait from "../components/MemberWait";
+import { MemberPageTitle } from "../components/MemberHeading";
 
 function buildDemoSessions(): ClassSession[] {
   const base = new Date();
@@ -116,7 +117,7 @@ const MemberSchedule: React.FC = () => {
 
   return (
     <div>
-      <h1 className="mp-page-title">{t("schedule.title")}</h1>
+      <MemberPageTitle icon={Calendar}>{t("schedule.title")}</MemberPageTitle>
       <p className="mp-page-sub">{t("schedule.subtitle")}</p>
 
       {usingDemo && (
@@ -152,13 +153,15 @@ const MemberSchedule: React.FC = () => {
               <div className="d-flex justify-content-between align-items-start gap-2">
                 <div>
                   <div className="mp-card-title mb-1">{s.title}</div>
-                  <div className="mp-session-time">
+                  <div className="mp-session-time d-inline-flex align-items-center gap-1">
+                    <Clock3 size={14} />
                     {`${formatDate(new Date(s.startTime))} ${formatClock(new Date(s.startTime))}`}
                     {" – "}
                     {formatClock(new Date(s.endTime))}
                   </div>
                   {s.instructor && (
-                    <small className="text-muted d-block mt-1">
+                    <small className="text-muted d-flex align-items-center gap-1 mt-1">
+                      <User size={13} />
                       {t("schedule.instructor", { name: s.instructor })}
                     </small>
                   )}
