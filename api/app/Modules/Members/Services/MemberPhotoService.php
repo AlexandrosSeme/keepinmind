@@ -21,6 +21,14 @@ final class MemberPhotoService
 
     private const DIRECTORY = 'member-photos';
 
+    /** Longest side stored for a portrait. Small enough for 1000+ members. */
+    private const MAX_SIDE = 480;
+
+    private const JPEG_QUALITY = 70;
+
+    /** Stored file stays under this even for a detailed photo. */
+    private const MAX_BYTES = 90_000;
+
     /** Extension => MIME for the formats accepted on upload. */
     private const MIME_MAP = [
         'jpg' => 'image/jpeg',
@@ -34,20 +42,17 @@ final class MemberPhotoService
      */
     public function store(Member $member, UploadedFile $file): Member
     {
-        $this->deleteFile($member);
-
         $jpeg = $this->toJpeg($file);
-        $extension = $jpeg !== null
-            ? 'jpg'
-            : strtolower((string) ($file->getClientOriginalExtension() ?: 'jpg'));
 
-        if (! array_key_exists($extension, self::MIME_MAP)) {
-            $extension = 'jpg';
+        if ($jpeg === null) {
+            throw new \InvalidArgumentException('The photo could not be compressed.');
         }
 
-        $path = self::DIRECTORY.'/'.$member->id.'-'.Str::lower(Str::random(10)).'.'.$extension;
+        $this->deleteFile($member);
 
-        Storage::disk(self::DISK)->put($path, $jpeg ?? (string) $file->getContent());
+        $path = self::DIRECTORY.'/'.$member->id.'-'.Str::lower(Str::random(10)).'.jpg';
+
+        Storage::disk(self::DISK)->put($path, $jpeg);
 
         $member->forceFill(['photo_path' => $path])->save();
 
@@ -98,7 +103,8 @@ final class MemberPhotoService
     }
 
     /**
-     * Longest side 480px, JPEG quality 75. Returns null when GD cannot decode the file.
+     * Longest side 480px. Quality drops until the file is under the byte cap.
+     * Returns null when GD cannot decode the file.
      */
     private function toJpeg(UploadedFile $file): ?string
     {
@@ -114,7 +120,7 @@ final class MemberPhotoService
 
         $width = imagesx($source);
         $height = imagesy($source);
-        $scale = min(1, 480 / max($width, $height, 1));
+        $scale = min(1, self::MAX_SIDE / max($width, $height, 1));
         $targetWidth = max(1, (int) round($width * $scale));
         $targetHeight = max(1, (int) round($height * $scale));
 
@@ -133,14 +139,35 @@ final class MemberPhotoService
             $width,
             $height,
         );
-
-        ob_start();
-        imagejpeg($canvas, null, 75);
-        $jpeg = ob_get_clean();
-
         imagedestroy($source);
+
+        $jpeg = $this->encodeJpeg($canvas);
         imagedestroy($canvas);
 
-        return is_string($jpeg) && $jpeg !== '' ? $jpeg : null;
+        return $jpeg;
+    }
+
+    /** @param  \GdImage  $canvas */
+    private function encodeJpeg($canvas): ?string
+    {
+        $smallest = null;
+
+        for ($quality = self::JPEG_QUALITY; $quality >= 45; $quality -= 8) {
+            ob_start();
+            imagejpeg($canvas, null, $quality);
+            $jpeg = ob_get_clean();
+
+            if (! is_string($jpeg) || $jpeg === '') {
+                continue;
+            }
+
+            $smallest = $jpeg;
+
+            if (strlen($jpeg) <= self::MAX_BYTES) {
+                return $jpeg;
+            }
+        }
+
+        return $smallest;
     }
 }

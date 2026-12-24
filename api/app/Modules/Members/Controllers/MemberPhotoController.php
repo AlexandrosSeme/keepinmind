@@ -26,7 +26,14 @@ class MemberPhotoController extends Controller
 
     public function store(StorePhotoRequest $request, Member $member): JsonResponse
     {
-        $member = $this->photos->store($member, $request->file('photo'));
+        try {
+            $member = $this->photos->store($member, $request->file('photo'));
+        } catch (\InvalidArgumentException $exception) {
+            return response()->json([
+                'message' => $exception->getMessage(),
+                'code' => 'photo_invalid',
+            ], 422);
+        }
 
         return $this->ok(new MemberResource($member->loadMissing('currentMembership.plan')));
     }

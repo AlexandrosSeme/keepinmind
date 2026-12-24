@@ -68,7 +68,13 @@ const MembersPage: React.FC = () => {
   ) => {
     const created = await addMember(values);
     if (!created) return;
-    if (photoFile) await uploadMemberPhoto(created.id, photoFile);
+    try {
+      if (photoFile) await uploadMemberPhoto(created.id, photoFile);
+    } catch {
+      setFormError(t("access.failed"));
+      await queryClient.invalidateQueries({ queryKey: memberKeys.all });
+      return;
+    }
     try {
       await applyMemberAccess(
         { id: created.id, membershipId: undefined, expiry: "" },
@@ -91,9 +97,14 @@ const MembersPage: React.FC = () => {
   ) => {
     const updated = await editMember(member.id, values);
     if (!updated) return;
-    if (photoFile) await uploadMemberPhoto(member.id, photoFile);
-    else if (member.photo_url && values.photo_url === undefined) {
-      await deleteMemberPhoto(member.id);
+    try {
+      if (photoFile) await uploadMemberPhoto(member.id, photoFile);
+      else if (member.photo_url && values.photo_url === undefined) {
+        await deleteMemberPhoto(member.id);
+      }
+    } catch {
+      setFormError(t("access.failed"));
+      return;
     }
     try {
       await applyMemberAccess(member, values);

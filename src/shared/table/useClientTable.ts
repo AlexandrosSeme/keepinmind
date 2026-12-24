@@ -39,6 +39,9 @@ export function bySurname<T extends RowData>(pick: (row: T) => string) {
     comparePersonNames(pick(a.original), pick(b.original));
 }
 
+/** Shared empty filters so a missing prop does not look like a new filter each render. */
+const EMPTY_COLUMN_FILTERS: ColumnFiltersState = [];
+
 interface UseClientTableOptions<T extends RowData> {
   data: T[];
   columns: ClientColumnDef<T>[];
@@ -55,7 +58,7 @@ export function useClientTable<T extends RowData>({
   columns,
   globalFilter = "",
   globalFilterFn,
-  columnFilters = [],
+  columnFilters = EMPTY_COLUMN_FILTERS,
   initialPageSize = 20,
   initialSorting = [],
 }: UseClientTableOptions<T>) {

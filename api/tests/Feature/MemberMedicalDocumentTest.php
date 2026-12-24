@@ -53,7 +53,8 @@ final class MemberMedicalDocumentTest extends TestCase
         $this->assertNotFalse($bytes);
         $size = getimagesizefromstring((string) $bytes);
         $this->assertIsArray($size);
-        $this->assertLessThanOrEqual(1000, max($size[0], $size[1]));
+        $this->assertLessThanOrEqual(800, max($size[0], $size[1]));
+        $this->assertLessThan(200 * 1024, strlen((string) $bytes));
 
         $this->actingAs($this->adminUser(), 'sanctum')
             ->get("/api/v1/members/{$this->member->id}/medical-document/1")

@@ -1,8 +1,8 @@
 import { ApiError } from "@/shared/api/apiError";
 import { LARAVEL_API_URL, LARAVEL_TOKEN_KEY } from "@/shared/api/httpClient";
 
-const MAX_SIDE = 1000;
-const JPEG_QUALITY = 0.5;
+const MAX_SIDE = 800;
+const JPEG_QUALITY = 0.42;
 const MAX_PAGES = 4;
 
 function authHeaders(): Headers {

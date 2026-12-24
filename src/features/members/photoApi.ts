@@ -45,24 +45,19 @@ async function compressImage(file: File): Promise<File> {
   canvas.width = Math.max(1, Math.round(image.width * scale));
   canvas.height = Math.max(1, Math.round(image.height * scale));
   const context = canvas.getContext("2d");
-  if (!context) return file;
+  if (!context) throw new Error("Could not compress the photo");
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
 
   const blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, "image/jpeg", 0.75),
+    canvas.toBlob(resolve, "image/jpeg", 0.7),
   );
-  if (!blob) return file;
+  if (!blob) throw new Error("Could not compress the photo");
   return new File([blob], "photo.jpg", { type: "image/jpeg" });
 }
 
 /** Stores the file on the member. Returns true when the server accepted it. */
 export async function uploadMemberPhoto(memberId: number, file: File): Promise<boolean> {
-  let payload = file;
-  try {
-    payload = await compressImage(file);
-  } catch {
-    payload = file;
-  }
+  const payload = await compressImage(file);
   const body = new FormData();
   body.append("photo", payload);
   const response = await photoResponse(memberId, {

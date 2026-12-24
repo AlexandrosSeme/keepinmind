@@ -208,8 +208,14 @@ const MemberDetailsPage: React.FC = () => {
       setSaving(false);
       return;
     }
-    if (capture.photoFile) await uploadMemberPhoto(member.id, capture.photoFile);
-    else if (photoRemoved && member.photo_url) await deleteMemberPhoto(member.id);
+    try {
+      if (capture.photoFile) await uploadMemberPhoto(member.id, capture.photoFile);
+      else if (photoRemoved && member.photo_url) await deleteMemberPhoto(member.id);
+    } catch {
+      setSaveError(t("access.failed"));
+      setSaving(false);
+      return;
+    }
     try {
       await applyMemberAccess(member, values);
     } catch (accessFailure) {

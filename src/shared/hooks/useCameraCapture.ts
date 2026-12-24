@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import i18n from "@/shared/i18n";
 
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+const STORED_SIDE = 480;
+const STORED_QUALITY = 0.7;
 
 function cameraErrorMessage(error: unknown): string {
   const name = (error as { name?: string })?.name;
@@ -140,11 +142,12 @@ export function useCameraCapture(initialPhoto: string | null = null) {
       return;
     }
 
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
+    const scale = Math.min(1, STORED_SIDE / Math.max(video.videoWidth, video.videoHeight, 1));
+    canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+    canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
 
     try {
-      context.drawImage(video, 0, 0);
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
       canvas.toBlob(
         (blob) => {
           if (!blob) {
@@ -152,12 +155,12 @@ export function useCameraCapture(initialPhoto: string | null = null) {
             return;
           }
           setPhotoFile(new File([blob], "photo.jpg", { type: "image/jpeg" }));
-          setPhoto(canvas.toDataURL("image/jpeg"));
+          setPhoto(canvas.toDataURL("image/jpeg", STORED_QUALITY));
           stopCamera();
           setCameraError(null);
         },
         "image/jpeg",
-        0.9,
+        STORED_QUALITY,
       );
     } catch (error) {
       console.error("[Camera] Error capturing photo:", error);

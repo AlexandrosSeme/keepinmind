@@ -19,29 +19,37 @@ final class MemberMedicalDocumentService
 
     private const DIRECTORY = 'member-notes';
 
-    private const MAX_SIDE = 1000;
+    /** Longest side of a stored page. Readable, and small across 1000+ members. */
+    private const MAX_SIDE = 800;
 
-    private const JPEG_QUALITY = 48;
+    private const JPEG_QUALITY = 42;
+
+    /** One page stays under this. A note is at most four pages. */
+    private const MAX_BYTES = 160_000;
 
     /**
      * @param  array<int, UploadedFile>  $pages
      */
     public function store(Member $member, array $pages): Member
     {
+        $jpegs = [];
+
+        foreach (array_values($pages) as $page) {
+            $jpeg = $this->toJpeg($page);
+
+            if ($jpeg === null) {
+                throw new \InvalidArgumentException('The medical document could not be compressed.');
+            }
+
+            $jpegs[] = $jpeg;
+        }
+
         $this->deleteFiles($member);
 
         $stamp = Str::lower(Str::random(8));
         $paths = [];
 
-        foreach (array_values($pages) as $index => $page) {
-            $jpeg = $this->toJpeg($page);
-
-            if ($jpeg === null) {
-                $this->deletePaths($paths);
-
-                throw new \InvalidArgumentException('The medical document could not be compressed.');
-            }
-
+        foreach ($jpegs as $index => $jpeg) {
             $path = self::DIRECTORY.'/'.$member->id.'-'.$stamp.'-'.($index + 1).'.jpg';
             Storage::disk(self::DISK)->put($path, $jpeg);
             $paths[] = $path;
@@ -116,7 +124,8 @@ final class MemberMedicalDocumentService
     }
 
     /**
-     * Longest side 1200px, JPEG quality 58. Returns null when GD cannot decode the file.
+     * Longest side 800px. Quality drops until the page is under the byte cap.
+     * Returns null when GD cannot decode the file.
      */
     private function toJpeg(UploadedFile $file): ?string
     {
@@ -152,13 +161,35 @@ final class MemberMedicalDocumentService
             $height,
         );
 
-        ob_start();
-        imagejpeg($canvas, null, self::JPEG_QUALITY);
-        $jpeg = ob_get_clean();
-
         imagedestroy($source);
+
+        $jpeg = $this->encodeJpeg($canvas);
         imagedestroy($canvas);
 
-        return is_string($jpeg) && $jpeg !== '' ? $jpeg : null;
+        return $jpeg;
+    }
+
+    /** @param  \GdImage  $canvas */
+    private function encodeJpeg($canvas): ?string
+    {
+        $smallest = null;
+
+        for ($quality = self::JPEG_QUALITY; $quality >= 28; $quality -= 7) {
+            ob_start();
+            imagejpeg($canvas, null, $quality);
+            $jpeg = ob_get_clean();
+
+            if (! is_string($jpeg) || $jpeg === '') {
+                continue;
+            }
+
+            $smallest = $jpeg;
+
+            if (strlen($jpeg) <= self::MAX_BYTES) {
+                return $jpeg;
+            }
+        }
+
+        return $smallest;
     }
 }

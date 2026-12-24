@@ -111,7 +111,7 @@ const common: LocaleShape<typeof el> = {
     captureError: "Error while taking the photo.",
     saveError: "Error while saving the photo.",
     notImage: "Please select an image file.",
-    tooLarge: "The file is too large. Maximum size: 10MB.",
+    tooLarge: "The file is too large. Maximum size: 8MB.",
     playError: "Error while playing the video.",
     previewError: "Error while showing the camera preview.",
   },

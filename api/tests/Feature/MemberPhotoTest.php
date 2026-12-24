@@ -8,6 +8,7 @@ use App\Modules\Members\Models\Member;
 use App\Modules\Settings\Services\SettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -56,6 +57,14 @@ final class MemberPhotoTest extends TestCase
 
         $this->assertNotNull($path);
         $this->assertStringStartsWith('member-photos/', $path);
+        $this->assertStringEndsWith('.jpg', $path);
+
+        $bytes = Storage::disk('local')->get($path);
+        $this->assertNotFalse($bytes);
+        $size = getimagesizefromstring((string) $bytes);
+        $this->assertIsArray($size);
+        $this->assertLessThanOrEqual(480, max($size[0], $size[1]));
+        $this->assertLessThan(150 * 1024, strlen((string) $bytes));
 
         $this->actingAs($this->adminUser(), 'sanctum')
             ->get("/api/v1/members/{$this->member->id}/photo")
@@ -85,6 +94,24 @@ final class MemberPhotoTest extends TestCase
         $this->assertNotSame($firstPath, $secondPath);
         $this->assertFalse(\Illuminate\Support\Facades\Storage::disk('local')->exists($firstPath));
         $this->assertTrue(\Illuminate\Support\Facades\Storage::disk('local')->exists($secondPath));
+    }
+
+    #[Test]
+    public function a_large_photo_is_stored_as_a_small_jpeg(): void
+    {
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->post("/api/v1/members/{$this->member->id}/photo", [
+                'photo' => UploadedFile::fake()->image('phone.jpg', 2400, 3200),
+            ])
+            ->assertOk();
+
+        $path = $this->member->refresh()->photo_path;
+        $bytes = Storage::disk('local')->get($path);
+        $size = getimagesizefromstring((string) $bytes);
+
+        $this->assertIsArray($size);
+        $this->assertLessThanOrEqual(480, max($size[0], $size[1]));
+        $this->assertLessThan(150 * 1024, strlen((string) $bytes));
     }
 
     #[Test]
