@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Modules\Analytics\Controllers\AnalyticsController;
+use App\Modules\Analytics\Controllers\PageViewController;
 use App\Modules\Attendance\Controllers\AttendanceController;
 use App\Modules\Classes\Controllers\ClassBookingController;
 use App\Modules\Classes\Controllers\ClassSessionController;
@@ -54,6 +56,10 @@ Route::prefix('v1')->name('api.')->group(function (): void {
     Route::get('/ping', fn () => response()->json([
         'data' => ['app' => 'MELOS Gym Manager API', 'version' => 'v1', 'time' => now()->toIso8601String()],
     ]))->name('ping');
+
+    Route::middleware('throttle:analytics')
+        ->post('/analytics/page-views', [PageViewController::class, 'store'])
+        ->name('analytics.page-views.store');
 
     // --- Public (rate limited) -------------------------------------------------
     Route::middleware('throttle:auth')->group(function (): void {
@@ -138,6 +144,12 @@ Route::prefix('v1')->name('api.')->group(function (): void {
         // Dashboard
         Route::middleware('permission:dashboard.view')
             ->get('/dashboard', [DashboardController::class, 'show'])->name('dashboard.show');
+
+        Route::get('/analytics/overview', [AnalyticsController::class, 'overview'])->name('analytics.overview');
+        Route::get('/analytics/sessions', [AnalyticsController::class, 'sessions'])->name('analytics.sessions');
+        Route::get('/analytics/sessions/{sessionKey}', [AnalyticsController::class, 'show'])
+            ->whereUuid('sessionKey')
+            ->name('analytics.sessions.show');
 
         // Members
         Route::middleware('permission:members.view')->group(function (): void {

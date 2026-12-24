@@ -20,6 +20,7 @@ const layout: LocaleShape<typeof el> = {
     announcements: "Announcements",
     settings: "Settings",
     staff: "Users",
+    analytics: "Visits",
     "member-portal": "Member portal",
   },
   topbar: {

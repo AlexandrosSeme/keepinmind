@@ -22,6 +22,7 @@ const loaders: Record<Language, Record<string, LocaleLoader>> = {
     memberPortal: () => import("./locales/el/memberPortal"),
     auth: () => import("./locales/el/auth"),
     staff: () => import("./locales/el/staff"),
+    analytics: () => import("./locales/el/analytics"),
   },
   en: {
     layout: () => import("./locales/en/layout"),
@@ -40,6 +41,7 @@ const loaders: Record<Language, Record<string, LocaleLoader>> = {
     memberPortal: () => import("./locales/en/memberPortal"),
     auth: () => import("./locales/en/auth"),
     staff: () => import("./locales/en/staff"),
+    analytics: () => import("./locales/en/analytics"),
   },
 };
 
@@ -59,6 +61,7 @@ export const STAFF_NAMESPACES = [
   "notifications",
   "settings",
   "staff",
+  "analytics",
 ] as const;
 
 const pending = new Map<string, Promise<void>>();

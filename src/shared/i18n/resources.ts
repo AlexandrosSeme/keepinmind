@@ -15,6 +15,7 @@ import type elSettings from "./locales/el/settings";
 import type elMemberPortal from "./locales/el/memberPortal";
 import type elAuth from "./locales/el/auth";
 import type elStaff from "./locales/el/staff";
+import type elAnalytics from "./locales/el/analytics";
 
 /** Greek resource shape used by i18next types. Runtime bundles load on demand. */
 export type ElResources = {
@@ -35,4 +36,5 @@ export type ElResources = {
   memberPortal: typeof elMemberPortal;
   auth: typeof elAuth;
   staff: typeof elStaff;
+  analytics: typeof elAnalytics;
 };

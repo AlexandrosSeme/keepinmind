@@ -17,6 +17,7 @@ const layout = {
     announcements: "Ανακοινώσεις",
     settings: "Ρυθμίσεις",
     staff: "Χρήστες",
+    analytics: "Επισκεψιμότητα",
     "member-portal": "Πύλη μέλους",
   },
   topbar: {

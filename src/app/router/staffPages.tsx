@@ -1,6 +1,7 @@
 import { lazy, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
+  Activity,
   BarChart3,
   ClipboardCheck,
   CreditCard,
@@ -36,6 +37,7 @@ const UserQRCodePage = lazy(() => import("@/features/qr-codes/pages/UserQRCodePa
 // const PrintQRCodesPage = lazy(() => import("@/features/qr-codes/pages/PrintQRCodesPage"));
 const PortalQrPage = lazy(() => import("@/features/qr-codes/pages/PortalQrPage"));
 const StaffPage = lazy(() => import("@/features/staff/pages/StaffPage"));
+const AnalyticsPage = lazy(() => import("@/features/analytics/pages/AnalyticsPage"));
 
 export type StaffNavId =
   | "dashboard"
@@ -51,6 +53,7 @@ export type StaffNavId =
   | "announcements"
   | "settings"
   | "staff"
+  | "analytics"
   | "member-portal"
   | "finance"
   | "payments";
@@ -77,6 +80,13 @@ export interface StaffPage {
  */
 export const staffPages: StaffPage[] = [
   { id: "dashboard", path: "dashboard", icon: BarChart3, element: <DashboardPage /> },
+  {
+    id: "analytics",
+    path: "analytics",
+    icon: Activity,
+    element: <AnalyticsPage />,
+    anyOf: ["analytics.view"],
+  },
   { id: "members", path: "members", icon: Users, element: <MembersPage /> },
   { id: "subscriptions", path: "subscriptions", icon: FileText, element: <SubscriptionsPage /> },
   // { id: "calendar", path: "calendar", icon: Calendar, element: <CalendarPage /> },

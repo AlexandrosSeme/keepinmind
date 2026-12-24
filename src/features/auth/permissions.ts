@@ -18,10 +18,12 @@ export type Permission =
   /** Messaging providers, credentials, send rate (developer settings). */
   | "settings.dev"
   /** Create, edit and delete staff users (limited by `manageableRoles`). */
-  | "staff.manage";
+  | "staff.manage"
+  /** First-party visit analytics. Admin only. */
+  | "analytics.view";
 
 const ROLE_PERMISSIONS: Record<StaffRole, readonly Permission[]> = {
-  admin: ["packages.manage", "settings.business", "settings.dev", "staff.manage"],
+  admin: ["packages.manage", "settings.business", "settings.dev", "staff.manage", "analytics.view"],
   owner: ["packages.manage", "staff.manage"],
   trainer: [],
   // Same pages as the owner, plus the finance section.
