@@ -17,6 +17,7 @@ import MemberWait from "./MemberWait";
 import { PortalUsbBridge } from "@/features/checkin";
 import { useMemberSession } from "../session/useMemberSession";
 import { loadMemberSession } from "../api";
+import { PORTAL_CLASSES_ENABLED } from "../features";
 import "../styles/memberPortal.scss";
 
 const MemberLayout: React.FC = () => {
@@ -59,16 +60,20 @@ const MemberLayout: React.FC = () => {
       icon: <Megaphone size={20} />,
       label: t("nav.announcements"),
     },
-    {
-      to: "/member/app/schedule",
-      icon: <Calendar size={20} />,
-      label: t("nav.schedule"),
-    },
-    {
-      to: "/member/app/bookings",
-      icon: <Bookmark size={20} />,
-      label: t("nav.bookings"),
-    },
+    ...(PORTAL_CLASSES_ENABLED
+      ? [
+          {
+            to: "/member/app/schedule",
+            icon: <Calendar size={20} />,
+            label: t("nav.schedule"),
+          },
+          {
+            to: "/member/app/bookings",
+            icon: <Bookmark size={20} />,
+            label: t("nav.bookings"),
+          },
+        ]
+      : []),
     { to: "/member/app/qr", icon: <QrCode size={20} />, label: t("nav.qr") },
     {
       to: "/member/app/profile",
@@ -103,7 +108,11 @@ const MemberLayout: React.FC = () => {
         </Suspense>
       </main>
 
-      <nav className="mp-nav" aria-label={t("nav.ariaLabel")}>
+      <nav
+        className="mp-nav"
+        aria-label={t("nav.ariaLabel")}
+        style={{ gridTemplateColumns: `repeat(${nav.length}, 1fr)` }}
+      >
         {nav.map((item) => (
           <NavLink
             key={item.to}

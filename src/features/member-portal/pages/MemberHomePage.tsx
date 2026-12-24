@@ -20,6 +20,7 @@ import { announcementExcerpt, type Announcement } from "@/features/announcements
 import type { Booking } from "@/features/bookings";
 import type { Debt } from "@/features/debts";
 import { useMemberSession } from "../session/useMemberSession";
+import { PORTAL_CLASSES_ENABLED } from "../features";
 
 const MemberHome: React.FC = () => {
   const { t } = useTranslation("memberPortal");
@@ -36,20 +37,24 @@ const MemberHome: React.FC = () => {
     (async () => {
       const [anns, books, d] = await Promise.all([
         fetchPortalAnnouncements(),
-        fetchPortalBookings(member.id),
+        PORTAL_CLASSES_ENABLED
+          ? fetchPortalBookings(member.id)
+          : Promise.resolve([] as Booking[]),
         fetchPortalDebt(),
       ]);
       if (cancelled) return;
       setAnnouncement(anns[0] || null);
       const now = Date.now();
       setUpcoming(
-        books
-          .filter(
-            (b) =>
-              b.status !== "cancelled" &&
-              new Date(b.startTime).getTime() >= now,
-          )
-          .slice(0, 3),
+        PORTAL_CLASSES_ENABLED
+          ? books
+              .filter(
+                (b) =>
+                  b.status !== "cancelled" &&
+                  new Date(b.startTime).getTime() >= now,
+              )
+              .slice(0, 3)
+          : [],
       );
       setDebts(d);
       setReady(true);
@@ -141,42 +146,54 @@ const MemberHome: React.FC = () => {
         </div>
       )}
 
-      <div className="mp-card">
-        <div className="mp-card-title d-flex align-items-center gap-2">
-          <Bookmark size={16} />
-          {t("home.upcomingBookings")}
-        </div>
-        {upcoming.length === 0 ? (
-          <div className="mp-empty py-3">{t("home.noBookings")}</div>
-        ) : (
-          upcoming.map((b) => (
-            <div
-              key={b.id}
-              className="d-flex justify-content-between align-items-start mb-2 pb-2 border-bottom"
-            >
-              <div>
-                <div className="fw-semibold">{b.title}</div>
-                <div className="mp-session-time">
-                  {`${formatDate(new Date(b.startTime))} ${formatClock(new Date(b.startTime))}`}
+      {PORTAL_CLASSES_ENABLED ? (
+        <div className="mp-card">
+          <div className="mp-card-title d-flex align-items-center gap-2">
+            <Bookmark size={16} />
+            {t("home.upcomingBookings")}
+          </div>
+          {upcoming.length === 0 ? (
+            <div className="mp-empty py-3">{t("home.noBookings")}</div>
+          ) : (
+            upcoming.map((b) => (
+              <div
+                key={b.id}
+                className="d-flex justify-content-between align-items-start mb-2 pb-2 border-bottom"
+              >
+                <div>
+                  <div className="fw-semibold">{b.title}</div>
+                  <div className="mp-session-time">
+                    {`${formatDate(new Date(b.startTime))} ${formatClock(new Date(b.startTime))}`}
+                  </div>
                 </div>
+                <span className="mp-chip">{b.type}</span>
               </div>
-              <span className="mp-chip">{b.type}</span>
-            </div>
-          ))
-        )}
-        <div className="mp-actions">
-          <Link to="/member/app/schedule" className="mp-btn mp-btn-primary">
-            <Calendar size={16} />
-            {t("home.schedule")}
-          </Link>
-          {!pending && member.status !== "expired" && (
-            <Link to="/member/app/qr" className="mp-btn mp-btn-ghost">
+            ))
+          )}
+          <div className="mp-actions">
+            <Link to="/member/app/schedule" className="mp-btn mp-btn-primary">
+              <Calendar size={16} />
+              {t("home.schedule")}
+            </Link>
+            {!pending && member.status !== "expired" && (
+              <Link to="/member/app/qr" className="mp-btn mp-btn-ghost">
+                <QrCode size={16} />
+                {t("home.entryQr")}
+              </Link>
+            )}
+          </div>
+        </div>
+      ) : (
+        !pending &&
+        member.status !== "expired" && (
+          <div className="mp-actions">
+            <Link to="/member/app/qr" className="mp-btn mp-btn-primary">
               <QrCode size={16} />
               {t("home.entryQr")}
             </Link>
-          )}
-        </div>
-      </div>
+          </div>
+        )
+      )}
     </div>
   );
 };

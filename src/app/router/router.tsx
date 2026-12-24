@@ -1,6 +1,10 @@
 import { lazy } from "react";
 import { createBrowserRouter, Navigate, type RouteObject } from "react-router-dom";
-import { MemberLayout, MemberPortalRoot } from "@/features/member-portal";
+import {
+  MemberLayout,
+  MemberPortalRoot,
+  PORTAL_CLASSES_ENABLED,
+} from "@/features/member-portal";
 import { RequirePermission, RequireStaff, StaffAuthRoot } from "@/features/auth";
 import AdminLayout from "@/app/layout/AdminLayout";
 import RootLayout from "@/app/layout/RootLayout";
@@ -55,8 +59,22 @@ export const router = createBrowserRouter([
             children: [
               { index: true, element: <MemberHomePage /> },
               { path: "announcements", element: <MemberAnnouncementsPage /> },
-              { path: "schedule", element: <MemberSchedulePage /> },
-              { path: "bookings", element: <MemberBookingsPage /> },
+              {
+                path: "schedule",
+                element: PORTAL_CLASSES_ENABLED ? (
+                  <MemberSchedulePage />
+                ) : (
+                  <Navigate to="/member/app" replace />
+                ),
+              },
+              {
+                path: "bookings",
+                element: PORTAL_CLASSES_ENABLED ? (
+                  <MemberBookingsPage />
+                ) : (
+                  <Navigate to="/member/app" replace />
+                ),
+              },
               { path: "qr", element: <MemberQRPage /> },
               { path: "profile", element: <MemberProfilePage /> },
             ],
