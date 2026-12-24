@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { identifyStaff } from "@/shared/lib/umami";
 import { changeOwnPassword, getSessionUser, signIn, signOut } from "../api";
 import { staffAuthErrorMessage } from "../errors";
 import { hasPermission, type Permission } from "../permissions";
@@ -45,6 +46,10 @@ export default function StaffAuthProvider({
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (profile) identifyStaff(profile);
+  }, [profile]);
 
   const login = useCallback(
     (email: string, password: string) =>

@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { Member } from "@/features/members";
 import { ApiError } from "@/shared/api/httpClient";
 import i18n from "@/shared/i18n";
+import { identifyMember } from "@/shared/lib/umami";
 import {
   clearMemberSession,
   fetchPortalProfile,
@@ -75,6 +76,10 @@ export default function MemberSessionProvider({
       setLoading(false);
     })();
   }, []);
+
+  useEffect(() => {
+    if (member) identifyMember(member);
+  }, [member]);
 
   const applyLogin = async (result: {
     member: import("@/features/members").Member | null;
