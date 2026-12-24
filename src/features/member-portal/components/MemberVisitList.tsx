@@ -30,10 +30,10 @@ const MemberVisitList: React.FC<{ visits: PortalVisit[] }> = ({ visits }) => {
           key={visit.id}
           className="d-flex justify-content-between align-items-center py-2 border-bottom"
         >
-          <small className="d-inline-flex align-items-center gap-1">
+          <span className="mp-visit-when d-inline-flex align-items-center gap-1">
             <CalendarClock size={13} />
             {`${formatDate(new Date(visit.checkedInAt))} ${formatClock(new Date(visit.checkedInAt))}`}
-          </small>
+          </span>
           <span className="mp-visit-method">
             {t(visitMethodKey(visit.method) as "reports.visitQr")}
           </span>

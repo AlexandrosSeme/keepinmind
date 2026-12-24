@@ -101,7 +101,7 @@ const MemberHome: React.FC = () => {
     !pending && member.status === "expiring_soon" && daysLeft !== null && daysLeft >= 0;
 
   return (
-    <div>
+    <div className="mp-home">
       <h1 className="mp-page-title">
         {t("home.greeting", { name: firstName })}
       </h1>
@@ -156,7 +156,7 @@ const MemberHome: React.FC = () => {
 
       <div className="mp-card">
         <MemberCardTitle icon={Package}>{t("home.package")}</MemberCardTitle>
-        <div className="fw-semibold">
+        <div className="mp-value">
           {member.package || t("home.noPackage")}
         </div>
         {/* Physical cards are paused.
@@ -191,7 +191,7 @@ const MemberHome: React.FC = () => {
             to={`/member/app/announcements/${announcement.id}`}
             className="mp-news-home"
           >
-            <div className="fw-semibold mb-1">{announcement.title}</div>
+            <div className="mp-value mb-1">{announcement.title}</div>
             <p className="text-muted mb-2 mp-text-sm">
               {announcementExcerpt(announcement.body)}
             </p>
@@ -215,7 +215,7 @@ const MemberHome: React.FC = () => {
                 className="d-flex justify-content-between align-items-start mb-2 pb-2 border-bottom"
               >
                 <div>
-                  <div className="fw-semibold">{b.title}</div>
+                  <div className="mp-value">{b.title}</div>
                   <div className="mp-session-time">
                     {`${formatDate(new Date(b.startTime))} ${formatClock(new Date(b.startTime))}`}
                   </div>
@@ -249,7 +249,11 @@ const MemberHome: React.FC = () => {
         )
       )}
 
-      {gym && <GymContactCard gym={gym} />}
+      {gym && (
+        <div className="mp-home-contact">
+          <GymContactCard gym={gym} />
+        </div>
+      )}
     </div>
   );
 };

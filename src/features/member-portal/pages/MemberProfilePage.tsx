@@ -50,31 +50,31 @@ const MemberProfile: React.FC = () => {
             {personInitials(member.name)}
           </div>
           <div>
-            <div className="fw-bold mp-profile-name">{surnameFirst(member.name)}</div>
+            <div className="mp-profile-name">{surnameFirst(member.name)}</div>
             <StatusBadge status={member.awaitingApproval ? "pending_review" : member.status} />
           </div>
         </div>
 
-        <div className="row g-2">
+        <div className="row g-2 mp-profile-meta">
           <div className="col-6">
             <MemberMetaLabel icon={Phone}>{t("profile.phone")}</MemberMetaLabel>
-            <div className="fw-semibold">{nationalPhone(member.phone) || "—"}</div>
-          </div>
-          <div className="col-6">
-            <MemberMetaLabel icon={Mail}>{t("profile.email")}</MemberMetaLabel>
-            <div className="fw-semibold">{member.email || "—"}</div>
-          </div>
-          <div className="col-6">
-            <MemberMetaLabel icon={Package}>{t("profile.package")}</MemberMetaLabel>
-            <div className="fw-semibold">{member.package || "—"}</div>
+            <div className="mp-profile-value">{nationalPhone(member.phone) || "—"}</div>
           </div>
           <div className="col-6">
             <MemberMetaLabel icon={CalendarClock}>{t("profile.expiry")}</MemberMetaLabel>
-            <div className="fw-semibold">{member.expiry || "—"}</div>
+            <div className="mp-profile-value">{member.expiry || "—"}</div>
           </div>
           <div className="col-12">
+            <MemberMetaLabel icon={Mail}>{t("profile.email")}</MemberMetaLabel>
+            <div className="mp-profile-value">{member.email || "—"}</div>
+          </div>
+          <div className="col-6">
+            <MemberMetaLabel icon={Package}>{t("profile.package")}</MemberMetaLabel>
+            <div className="mp-profile-value">{member.package || "—"}</div>
+          </div>
+          <div className="col-6">
             <MemberMetaLabel icon={Hash}>{t("profile.memberId")}</MemberMetaLabel>
-            <div className="fw-semibold">{member.code || "—"}</div>
+            <div className="mp-profile-value">{member.code || "—"}</div>
           </div>
         </div>
       </div>

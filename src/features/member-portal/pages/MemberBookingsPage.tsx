@@ -119,7 +119,7 @@ const MemberBookings: React.FC = () => {
                 <div key={b.id} className="mp-card">
                   <div className="d-flex justify-content-between gap-2">
                     <div>
-                      <div className="fw-semibold">{b.title}</div>
+                      <div className="mp-value">{b.title}</div>
                       <small className="text-muted d-inline-flex align-items-center gap-1">
                         <Clock3 size={13} />
                         {`${formatDate(new Date(b.startTime))} ${formatClock(new Date(b.startTime))}`}

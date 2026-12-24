@@ -65,7 +65,7 @@ const memberPortal: LocaleShape<typeof el> = {
   },
   deviceWait: {
     title: "Reception must approve this phone",
-    lead: "The PIN was accepted, but this phone is not approved yet. Wait at reception so they can check it and approve it.",
+    lead: "Wait until the reception checks and approves your registration.",
     signOut: "Sign out",
   },
   join: {

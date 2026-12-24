@@ -104,7 +104,7 @@ const MemberQRPage: React.FC = () => {
         ) : null}
 
         <div className="text-center">
-          <div className="fw-bold">{surnameFirst(member.name)}</div>
+          <div className="mp-qr-name">{surnameFirst(member.name)}</div>
           {secondsLeft !== null && token && (
             <div className="mp-qr-timer d-inline-flex align-items-center gap-1">
               <Clock3 size={13} />

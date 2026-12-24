@@ -5,20 +5,30 @@ import { useMemberSession } from "../session/useMemberSession";
 
 const MemberDeviceWait: React.FC = () => {
   const { t } = useTranslation("memberPortal");
-  const { member, logout } = useMemberSession();
+  const { logout } = useMemberSession();
 
   return (
     <div className="mp-shell mp-shell--center">
       <div className="mp-login-card">
-        <div className="mp-card mp-card--pending" role="status">
-          <div className="mp-card-title d-flex align-items-center gap-2">
-            <Smartphone size={16} />
-            {t("deviceWait.title")}
+        <div className="mp-login-head">
+          <div className="mp-join-brand">
+            <div className="mp-brand-mark" aria-hidden="true">
+              <span>M</span>
+            </div>
+            <div className="mp-join-brand__text">
+              <div className="mp-join-brand__name">Melos</div>
+              <div className="mp-join-brand__sub">Member</div>
+            </div>
           </div>
-          <p className="mb-2 text-muted mp-text-sm">{t("deviceWait.lead")}</p>
-          {member?.portalDeviceLabel && (
-            <p className="mb-0 fw-semibold">{member.portalDeviceLabel}</p>
-          )}
+        </div>
+        <div className="mp-card mp-card--pending mp-device-wait" role="status">
+          <div className="mp-device-wait__icon" aria-hidden="true">
+            <Smartphone size={22} strokeWidth={2.25} />
+          </div>
+          <div className="mp-device-wait__body">
+            <div className="mp-card-title">{t("deviceWait.title")}</div>
+            <p className="mb-0 text-muted mp-text-sm">{t("deviceWait.lead")}</p>
+          </div>
         </div>
         <button type="button" className="mp-btn mp-btn-ghost mt-3" onClick={logout}>
           <LogOut size={16} />
