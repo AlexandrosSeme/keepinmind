@@ -153,6 +153,7 @@ export interface PendingPortalDevice {
   phone: string;
   label: string;
   shortId: string;
+  kind: "first" | "extra";
 }
 
 export async function fetchPendingPortalDevices(): Promise<PendingPortalDevice[]> {
@@ -165,6 +166,7 @@ export async function fetchPendingPortalDevices(): Promise<PendingPortalDevice[]
         phone?: string | null;
         label: string;
         short_id: string;
+        kind?: string;
       }>
     >("/portal-devices/pending");
     return (Array.isArray(rows) ? rows : []).map((row) => ({
@@ -174,6 +176,7 @@ export async function fetchPendingPortalDevices(): Promise<PendingPortalDevice[]
       phone: row.phone ?? "",
       label: row.label,
       shortId: row.short_id,
+      kind: row.kind === "extra" ? "extra" : "first",
     }));
   } catch (error) {
     logger.error("[API] Error loading pending portal devices:", error);

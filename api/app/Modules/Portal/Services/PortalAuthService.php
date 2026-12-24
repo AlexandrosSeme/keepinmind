@@ -349,7 +349,33 @@ final class PortalAuthService
             'browser' => $device->browser,
             'device_uuid' => $device->device_uuid,
             'short_id' => $device->shortId(),
+            'kind' => $this->deviceKind($device),
         ];
+    }
+
+    /**
+     * A phone is "extra" when the member already has another approved phone.
+     * The first phone of a membership is a different case from a later one.
+     */
+    public function deviceKind(PortalDevice $device): string
+    {
+        $hasApprovedOther = PortalDevice::query()
+            ->where('member_id', $device->member_id)
+            ->where('status', PortalDevice::STATUS_APPROVED)
+            ->where('id', '!=', $device->id)
+            ->exists();
+
+        return $hasApprovedOther ? 'extra' : 'first';
+    }
+
+    /** The phone used for a first portal registration is trusted immediately. */
+    public function approveSignupDevice(PortalDevice $device): void
+    {
+        $device->forceFill([
+            'status' => PortalDevice::STATUS_APPROVED,
+            'approved_at' => now(),
+            'approved_by' => null,
+        ])->save();
     }
 
     public function approveDevice(PortalDevice $device, int $staffUserId): void

@@ -5,7 +5,8 @@ import { useMemberSession } from "../session/useMemberSession";
 
 const MemberDeviceWait: React.FC = () => {
   const { t } = useTranslation("memberPortal");
-  const { logout } = useMemberSession();
+  const { member, logout } = useMemberSession();
+  const extra = member?.portalDeviceKind === "extra";
 
   return (
     <div className="mp-shell mp-shell--center">
@@ -21,13 +22,13 @@ const MemberDeviceWait: React.FC = () => {
             </div>
           </div>
         </div>
-        <div className="mp-card mp-card--pending mp-device-wait" role="status">
+        <div className={`mp-card mp-card--pending mp-device-wait${extra ? " is-extra" : " is-first"}`} role="status">
           <div className="mp-device-wait__icon" aria-hidden="true">
             <Smartphone size={22} strokeWidth={2.25} />
           </div>
           <div className="mp-device-wait__body">
-            <div className="mp-card-title">{t("deviceWait.title")}</div>
-            <p className="mb-0 text-muted mp-text-sm">{t("deviceWait.lead")}</p>
+            <div className="mp-card-title">{t(extra ? "deviceWait.extraTitle" : "deviceWait.firstTitle")}</div>
+            <p className="mb-0 text-muted mp-text-sm">{t(extra ? "deviceWait.extraLead" : "deviceWait.firstLead")}</p>
           </div>
         </div>
         <button type="button" className="mp-btn mp-btn-ghost mt-3" onClick={logout}>

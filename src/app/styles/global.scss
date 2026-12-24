@@ -670,6 +670,63 @@ small,
   background-color: rgba(214, 59, 59, 0.14);
 }
 
+.table.km-table-rows > tbody > tr.km-row-signup > * {
+  background-color: var(--km-brand-soft);
+}
+
+.table-hover.km-table-rows > tbody > tr.km-row-signup:hover > * {
+  background-color: rgba(245, 196, 0, 0.28);
+}
+
+.km-signup-chip {
+  flex-shrink: 0;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  background: var(--km-brand);
+  color: var(--km-on-brand);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.km-phone-chip {
+  flex-shrink: 0;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.km-phone-chip.is-extra {
+  background: var(--km-ink);
+  color: #fff;
+}
+
+.km-phone-chip.is-first {
+  background: #fff;
+  color: var(--km-ink);
+  border: 1px solid var(--km-ink);
+}
+
+.table.km-table-rows > tbody > tr.km-row-phone-extra > * {
+  background-color: rgba(20, 20, 20, 0.06);
+}
+
+.table-hover.km-table-rows > tbody > tr.km-row-phone-extra:hover > * {
+  background-color: rgba(20, 20, 20, 0.1);
+}
+
+.table.km-table-rows > tbody > tr.km-row-phone-first > * {
+  background-color: rgba(20, 20, 20, 0.03);
+}
+
+.table-hover.km-table-rows > tbody > tr.km-row-phone-first:hover > * {
+  background-color: rgba(20, 20, 20, 0.07);
+}
+
 .km-sort {
   display: inline-flex;
   align-items: center;

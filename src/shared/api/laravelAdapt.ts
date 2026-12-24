@@ -172,6 +172,7 @@ function mapPortalDevices(value: unknown): Row[] | undefined {
       device.status === "approved" || device.status === "rejected" || device.status === "pending"
         ? device.status
         : "pending",
+    kind: device.kind === "extra" || device.kind === "first" ? device.kind : undefined,
     deviceUuid: typeof device.device_uuid === "string" ? device.device_uuid : undefined,
     shortId:
       typeof device.short_id === "string" && device.short_id

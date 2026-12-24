@@ -980,6 +980,12 @@
   border: 2px solid #111;
 }
 
+.mp-device-wait.is-extra .mp-device-wait__icon {
+  background: var(--km-ink);
+  color: #fff;
+  border-color: var(--km-ink);
+}
+
 .mp-device-wait__body {
   min-width: 0;
   flex: 1;

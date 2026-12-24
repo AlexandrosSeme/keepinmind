@@ -45,7 +45,11 @@ const MemberPortalDevices: React.FC<MemberPortalDevicesProps> = ({ member, onCha
           <div>
             <div className="fw-semibold">{device.label}</div>
             <div className="text-muted small">
-              {t(`details.deviceStatus.${device.status}`)} · {t("details.deviceId", { id: device.shortId })}
+              {device.status === "pending"
+                ? t(device.kind === "extra" ? "details.devicePendingExtra" : "details.devicePendingFirst")
+                : t(`details.deviceStatus.${device.status}`)}
+              {" · "}
+              {t("details.deviceId", { id: device.shortId })}
               {device.lastUsedAt ? ` · ${formatDateTime(device.lastUsedAt)}` : ""}
             </div>
             {device.usedByOthers && device.otherMembers && device.otherMembers.length > 0 && (

@@ -51,6 +51,10 @@ class MemberResource extends JsonResource
                 fn () => new MembershipResource($this->currentMembership),
             ),
             'portal_devices' => $this->whenLoaded('portalDevices', function (): array {
+                $hasApproved = fn ($device): bool => $this->portalDevices->contains(
+                    fn ($other): bool => $other->status === 'approved' && (int) $other->id !== (int) $device->id,
+                );
+
                 return $this->portalDevices
                     ->map(fn ($device): array => [
                         'id' => $device->id,
@@ -59,6 +63,7 @@ class MemberResource extends JsonResource
                         'model' => $device->model,
                         'label' => $device->displayLabel(),
                         'status' => $device->status,
+                        'kind' => $hasApproved($device) ? 'extra' : 'first',
                         'device_uuid' => $device->device_uuid,
                         'short_id' => $device->shortId(),
                         'used_by_others' => $device->isSharedWithOtherMember(),

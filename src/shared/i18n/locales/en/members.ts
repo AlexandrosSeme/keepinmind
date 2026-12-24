@@ -14,7 +14,8 @@ const members: LocaleShape<typeof el> = {
     empty: "No members found",
     import: "Import Excel",
     portalQr: "Reception QR",
-    signupRequests: "Signup requests ({{count}})",
+    signupRequests: "Signup requests",
+    signupShowAll: "All members",
     importing: "Importing...",
     importHint:
       "Columns: first name, last name, phone, registration date, package start, package end. A phone that is already on the list is left as it is.",
@@ -68,6 +69,11 @@ const members: LocaleShape<typeof el> = {
     cancelCard: "Cancel Card",
     cancelCardLost: "Cancel Card (Lost)",
     signupRequest: "Signup request",
+  },
+  status: {
+    notEnabled: "Not enabled yet",
+    extraPhone: "Another phone",
+    firstPhone: "First phone",
   },
   access: {
     needPackage: "Choose a package so the end date can be saved.",
@@ -127,6 +133,10 @@ const members: LocaleShape<typeof el> = {
     portalNeedsPin: "Needs a PIN to sign in",
     portalPendingDevices: "{{count}} phone is waiting for approval",
     portalPendingDevices_other: "{{count}} phones are waiting for approval",
+    portalPendingFirst: "The first phone is waiting for approval",
+    portalPendingExtra: "Tried to sign in from another phone",
+    devicePendingFirst: "First phone · waiting for approval",
+    devicePendingExtra: "Another phone · waiting for approval",
     portalLastUsed: "Last sign-in",
     portalNeverUsed: "Has not signed in yet",
     portalCopy: "Copy link",

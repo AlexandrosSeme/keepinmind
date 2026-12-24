@@ -1,6 +1,7 @@
 export type MemberStatus = "active" | "expiring_soon" | "expired";
 
 export type PortalDeviceStatus = "pending" | "approved" | "rejected";
+export type PortalDeviceKind = "first" | "extra";
 
 export interface PortalDevice {
   id: number;
@@ -9,6 +10,8 @@ export interface PortalDevice {
   model?: string | null;
   label: string;
   status: PortalDeviceStatus;
+  /** first = this membership has no other approved phone; extra = another phone already works. */
+  kind?: PortalDeviceKind;
   deviceUuid?: string;
   shortId: string;
   usedByOthers?: boolean;
@@ -56,6 +59,8 @@ export interface Member {
   portalDevices?: PortalDevice[];
   /** True when this phone is waiting for reception to approve it. */
   awaitingDeviceApproval?: boolean;
+  /** Kind of the phone currently waiting, when this session is blocked. */
+  portalDeviceKind?: PortalDeviceKind;
   portalDeviceLabel?: string;
   /** Total check-ins, when the portal profile includes the count. */
   visitsCount?: number;
@@ -70,6 +75,28 @@ export interface Member {
 /** Portal walk-in who still has no package. Staff assigns dates from the member card. */
 export function isSignupRequest(member: Member): boolean {
   return (member.notes ?? "").includes("Signed up from the portal") && !member.package.trim();
+}
+
+export function pendingPortalDevices(member: Member): PortalDevice[] {
+  return (member.portalDevices ?? []).filter((device) => device.status === "pending");
+}
+
+/** True when a later phone is waiting and another phone is already approved. */
+export function hasPendingExtraPhone(member: Member): boolean {
+  const devices = member.portalDevices ?? [];
+  return (
+    devices.some((device) => device.status === "approved") &&
+    devices.some((device) => device.status === "pending")
+  );
+}
+
+/** True when the membership has no approved phone yet and one is waiting. */
+export function hasPendingFirstPhone(member: Member): boolean {
+  const devices = member.portalDevices ?? [];
+  return (
+    !devices.some((device) => device.status === "approved") &&
+    devices.some((device) => device.status === "pending")
+  );
 }
 
 export type MemberInput = Omit<Member, "id"> & {

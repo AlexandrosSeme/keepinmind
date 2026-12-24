@@ -180,6 +180,8 @@ const dashboard = {
       signupsEmpty: "Καμία εκκρεμής εγγραφή",
       devicesTab: "Κινητά",
       devicesEmpty: "Κανένα κινητό δεν περιμένει έγκριση",
+      deviceFirst: "Πρώτο κινητό",
+      deviceExtra: "Άλλο κινητό",
       approveDevice: "Έγκριση",
       birthdays: "Γενέθλια · 7 ημέρες",
       birthdaysTab: "Γενέθλια",

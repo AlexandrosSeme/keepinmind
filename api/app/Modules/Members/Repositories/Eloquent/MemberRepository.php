@@ -18,7 +18,7 @@ class MemberRepository implements MemberRepositoryContract
     public function paginate(QueryParameters $params): LengthAwarePaginator
     {
         return Member::query()
-            ->with(['user', 'currentMembership.plan'])
+            ->with(['user', 'currentMembership.plan', 'portalDevices'])
             ->leftJoin('users', 'users.id', '=', 'members.user_id')
             ->select('members.*')
             ->when($params->search !== null, fn ($query) => $query->search($params->search))

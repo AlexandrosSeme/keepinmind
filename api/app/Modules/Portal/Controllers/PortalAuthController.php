@@ -93,7 +93,7 @@ class PortalAuthController extends Controller
                         'declaration' => true,
                         'contact' => true,
                         'accepted_at' => now()->toIso8601String(),
-                        'version' => 'colosseum-2026-12-16',
+                        'version' => 'colosseum-2026-12-24',
                     ],
                 ],
                 $address !== '' ? $address : null,
@@ -109,6 +109,9 @@ class PortalAuthController extends Controller
         $this->auth->assignPin($member, $request->string('pin')->toString());
         $result = $this->auth->startSession($member);
         $device = $this->auth->registerDevice($result['member'], $request->input('device_id'), $request, (int) $result['token_model']->id);
+        if ($device !== null) {
+            $this->auth->approveSignupDevice($device);
+        }
 
         return response()->json(['data' => $this->loginPayload($result, $device)], 201);
     }

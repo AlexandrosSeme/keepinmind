@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\Analytics\Services;
 
 use App\Modules\Analytics\Models\AppPageView;
+use App\Modules\Attendance\Models\Visit;
+use App\Modules\Members\Models\Member;
+use App\Modules\Portal\Models\PortalDevice;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 class AnalyticsQueryService
 {
@@ -38,6 +42,7 @@ class AnalyticsQueryService
             'desktop_sessions' => (clone $views)->where('device', 'desktop')->distinct('session_key')->count('session_key'),
             'top_pages' => $this->topPages($from, $to),
             'top_people' => $this->topPeople($from, $to),
+            'pending_devices' => $this->pendingDevices(),
         ];
     }
 
@@ -86,10 +91,14 @@ class AnalyticsQueryService
             ->get()
             ->keyBy('session_key');
 
-        $rows = $latest->map(function (AppPageView $view) use ($stats): array {
-            $stat = $stats->get($view->session_key);
+        $flags = $this->memberDeviceFlags($latest->pluck('member_id')->filter()->unique()->values());
 
-            return $this->sessionRow($view, $stat);
+        $rows = $latest->map(function (AppPageView $view) use ($stats, $flags): array {
+            $stat = $stats->get($view->session_key);
+            $row = $this->sessionRow($view, $stat);
+            $row['device_alert'] = $view->member_id ? ($flags[$view->member_id] ?? null) : null;
+
+            return $row;
         })->values()->all();
 
         return [
@@ -120,12 +129,18 @@ class AnalyticsQueryService
         /** @var AppPageView $latest */
         $latest = $views->last();
 
+        $session = $this->sessionRow($latest, (object) [
+            'views' => $views->count(),
+            'started_at' => $views->first()?->created_at,
+            'last_seen_at' => $latest->created_at,
+        ]);
+        $session['device_alert'] = $latest->member_id
+            ? ($this->memberDeviceFlags(collect([$latest->member_id]))[$latest->member_id] ?? null)
+            : null;
+
         return [
-            'session' => $this->sessionRow($latest, (object) [
-                'views' => $views->count(),
-                'started_at' => $views->first()?->created_at,
-                'last_seen_at' => $latest->created_at,
-            ]),
+            'session' => $session,
+            'member' => $latest->member_id ? $this->memberContext((int) $latest->member_id) : null,
             'pages' => $views->map(fn (AppPageView $view): array => [
                 'id' => $view->id,
                 'path' => $view->path,
@@ -230,9 +245,150 @@ class AnalyticsQueryService
             'user_agent' => $view->user_agent,
             'standalone' => $view->standalone,
             'touch' => $view->touch,
+            'device_alert' => null,
             'views' => (int) ($stat->views ?? 1),
             'started_at' => isset($stat->started_at) ? CarbonImmutable::parse($stat->started_at)->toIso8601String() : $view->created_at?->toIso8601String(),
             'last_seen_at' => isset($stat->last_seen_at) ? CarbonImmutable::parse($stat->last_seen_at)->toIso8601String() : $view->created_at?->toIso8601String(),
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function pendingDevices(): array
+    {
+        return PortalDevice::query()
+            ->with('member.user')
+            ->where('status', PortalDevice::STATUS_PENDING)
+            ->orderByDesc('last_used_at')
+            ->limit(20)
+            ->get()
+            ->map(fn (PortalDevice $device): array => [
+                'id' => $device->id,
+                'member_id' => $device->member_id,
+                'member_name' => trim(($device->member?->first_name ?? '').' '.($device->member?->last_name ?? '')),
+                'member_code' => $device->member?->code,
+                'phone' => $device->member?->phone,
+                'label' => $device->displayLabel(),
+                'platform' => $device->platform,
+                'browser' => $device->browser,
+                'short_id' => $device->shortId(),
+                'kind' => PortalDevice::query()
+                    ->where('member_id', $device->member_id)
+                    ->where('status', PortalDevice::STATUS_APPROVED)
+                    ->where('id', '!=', $device->id)
+                    ->exists() ? 'extra' : 'first',
+                'last_used_at' => $device->last_used_at?->toIso8601String(),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  Collection<int, mixed>  $memberIds
+     * @return array<int, array{pending: int, pending_extra: int, devices: int, shared: bool}>
+     */
+    private function memberDeviceFlags(Collection $memberIds): array
+    {
+        if ($memberIds->isEmpty()) {
+            return [];
+        }
+
+        $devices = PortalDevice::query()
+            ->whereIn('member_id', $memberIds)
+            ->get(['id', 'member_id', 'device_uuid', 'status']);
+
+        $sharedUuids = PortalDevice::query()
+            ->whereIn('device_uuid', $devices->pluck('device_uuid')->unique())
+            ->selectRaw('device_uuid, COUNT(DISTINCT member_id) as members')
+            ->groupBy('device_uuid')
+            ->having('members', '>', 1)
+            ->pluck('device_uuid')
+            ->all();
+
+        $flags = [];
+        foreach ($devices->groupBy('member_id') as $memberId => $rows) {
+            $pending = $rows->where('status', PortalDevice::STATUS_PENDING);
+            $flags[(int) $memberId] = [
+                'pending' => $pending->count(),
+                'pending_extra' => $rows->contains(fn (PortalDevice $device): bool => $device->status === PortalDevice::STATUS_APPROVED)
+                    ? $pending->count()
+                    : 0,
+                'devices' => $rows->count(),
+                'shared' => $rows->contains(fn (PortalDevice $device): bool => in_array($device->device_uuid, $sharedUuids, true)),
+            ];
+        }
+
+        return $flags;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function memberContext(int $memberId): ?array
+    {
+        $member = Member::query()
+            ->with(['user', 'currentMembership.plan', 'portalDevices'])
+            ->find($memberId);
+
+        if ($member === null) {
+            return null;
+        }
+
+        $membership = $member->currentMembership;
+        $lastVisit = Visit::query()
+            ->where('member_id', $member->id)
+            ->orderByDesc('checked_in_at')
+            ->first();
+        $checkIns = Visit::query()
+            ->where('member_id', $member->id)
+            ->where('checked_in_at', '>=', now()->subDays(30))
+            ->count();
+
+        $uuids = $member->portalDevices->pluck('device_uuid');
+        $shared = PortalDevice::query()
+            ->with('member')
+            ->whereIn('device_uuid', $uuids)
+            ->where('member_id', '!=', $member->id)
+            ->get()
+            ->groupBy('device_uuid');
+
+        return [
+            'id' => $member->id,
+            'code' => $member->code,
+            'package_name' => $membership?->plan?->name,
+            'membership_status' => $membership?->status?->value ?? $membership?->status,
+            'membership_starts_at' => $membership?->starts_at?->toDateString(),
+            'membership_ends_at' => $membership?->ends_at?->toDateString(),
+            'last_check_in_at' => $lastVisit?->checked_in_at?->toIso8601String(),
+            'check_ins_30d' => $checkIns,
+            'devices' => $member->portalDevices
+                ->sortByDesc('last_used_at')
+                ->values()
+                ->map(function (PortalDevice $device) use ($shared): array {
+                    $others = $shared->get($device->device_uuid, collect());
+
+                    return [
+                        'id' => $device->id,
+                        'label' => $device->displayLabel(),
+                        'status' => $device->status,
+                        'platform' => $device->platform,
+                        'browser' => $device->browser,
+                        'short_id' => $device->shortId(),
+                        'kind' => $member->portalDevices->contains(
+                            fn (PortalDevice $other): bool => $other->status === PortalDevice::STATUS_APPROVED && $other->id !== $device->id,
+                        ) ? 'extra' : 'first',
+                        'last_used_at' => $device->last_used_at?->toIso8601String(),
+                        'used_by_others' => $others->isNotEmpty(),
+                        'other_members' => $others
+                            ->map(fn (PortalDevice $other): string => trim(($other->member?->first_name ?? '').' '.($other->member?->last_name ?? '')))
+                            ->filter()
+                            ->unique()
+                            ->values()
+                            ->all(),
+                    ];
+                })
+                ->all(),
         ];
     }
 }

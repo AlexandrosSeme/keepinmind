@@ -11,7 +11,8 @@ const members = {
     empty: "Δεν βρέθηκαν μέλη",
     import: "Εισαγωγή Excel",
     portalQr: "QR υποδοχής",
-    signupRequests: "Αιτήσεις εγγραφής ({{count}})",
+    signupRequests: "Αιτήσεις εγγραφής",
+    signupShowAll: "Όλα τα μέλη",
     importing: "Εισαγωγή...",
     importHint:
       "Στήλες: Όνομα, Επώνυμο, Τηλέφωνο, Ημ. εγγραφής, Ημ. έναρξης πακέτου, Ημ. λήξης πακέτου. Όποιο τηλέφωνο υπάρχει ήδη μένει ως έχει.",
@@ -65,6 +66,11 @@ const members = {
     cancelCard: "Ακύρωση Κάρτας",
     cancelCardLost: "Ακύρωση Κάρτας (Χαμένη)",
     signupRequest: "Αίτηση εγγραφής",
+  },
+  status: {
+    notEnabled: "Δεν έχει ενεργοποιηθεί",
+    extraPhone: "Άλλο κινητό",
+    firstPhone: "Πρώτο κινητό",
   },
   access: {
     needPackage: "Διάλεξε πακέτο για να μπει η ημερομηνία λήξης.",
@@ -126,6 +132,10 @@ const members = {
     portalNeedsPin: "Χρειάζεται PIN για να μπει",
     portalPendingDevices: "{{count}} κινητό περιμένει έγκριση",
     portalPendingDevices_other: "{{count}} κινητά περιμένουν έγκριση",
+    portalPendingFirst: "Το πρώτο κινητό περιμένει έγκριση",
+    portalPendingExtra: "Προσπάθεια εισόδου από άλλο κινητό",
+    devicePendingFirst: "Πρώτο κινητό · περιμένει έγκριση",
+    devicePendingExtra: "Άλλο κινητό · περιμένει έγκριση",
     portalLastUsed: "Τελευταία είσοδος",
     portalNeverUsed: "Δεν έχει μπει ακόμη",
     portalCopy: "Αντιγραφή συνδέσμου",

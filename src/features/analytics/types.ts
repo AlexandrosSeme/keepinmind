@@ -13,6 +13,53 @@ export interface AnalyticsOverview {
   desktop_sessions: number;
   top_pages: { path: string; views: number }[];
   top_people: { name: string; role: string | null; kind: string; views: number }[];
+  pending_devices: AnalyticsPendingDevice[];
+}
+
+export interface AnalyticsPendingDevice {
+  id: number;
+  member_id: number;
+  member_name: string;
+  member_code: string | null;
+  phone: string | null;
+  label: string;
+  platform: string | null;
+  browser: string | null;
+  short_id: string;
+  kind?: "first" | "extra" | string;
+  last_used_at: string | null;
+}
+
+export interface AnalyticsDeviceAlert {
+  pending: number;
+  pending_extra: number;
+  devices: number;
+  shared: boolean;
+}
+
+export interface AnalyticsMemberDevice {
+  id: number;
+  label: string;
+  status: "pending" | "approved" | "rejected" | string;
+  platform: string | null;
+  browser: string | null;
+  short_id: string;
+  kind?: "first" | "extra" | string;
+  last_used_at: string | null;
+  used_by_others: boolean;
+  other_members: string[];
+}
+
+export interface AnalyticsMemberContext {
+  id: number;
+  code: string | null;
+  package_name: string | null;
+  membership_status: string | null;
+  membership_starts_at: string | null;
+  membership_ends_at: string | null;
+  last_check_in_at: string | null;
+  check_ins_30d: number;
+  devices: AnalyticsMemberDevice[];
 }
 
 export interface AnalyticsSession {
@@ -43,6 +90,7 @@ export interface AnalyticsSession {
   user_agent: string | null;
   standalone: boolean;
   touch: boolean;
+  device_alert: AnalyticsDeviceAlert | null;
   views: number;
   started_at: string;
   last_seen_at: string;
@@ -60,6 +108,7 @@ export interface AnalyticsPage {
 
 export interface AnalyticsSessionDetail {
   session: AnalyticsSession;
+  member: AnalyticsMemberContext | null;
   pages: AnalyticsPage[];
 }
 

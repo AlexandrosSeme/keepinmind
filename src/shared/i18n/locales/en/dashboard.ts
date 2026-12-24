@@ -183,6 +183,8 @@ const dashboard: LocaleShape<typeof el> = {
       signupsEmpty: "No pending sign-ups",
       devicesTab: "Phones",
       devicesEmpty: "No phones waiting for approval",
+      deviceFirst: "First phone",
+      deviceExtra: "Another phone",
       approveDevice: "Approve",
       birthdays: "Birthdays · 7 days",
       birthdaysTab: "Birthdays",

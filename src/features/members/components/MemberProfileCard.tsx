@@ -1,9 +1,9 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Camera, ImagePlus, Trash2, User, UserPlus } from "lucide-react";
+import { Camera, ImagePlus, Trash2, User } from "lucide-react";
 import { StatusBadge } from "@/shared/ui";
 import { ageInYears, daysUntil } from "@/shared/lib/date";
-import { isSignupRequest, type Member } from "../types";
+import { hasPendingExtraPhone, hasPendingFirstPhone, isSignupRequest, type Member } from "../types";
 
 interface MemberProfileCardProps {
   member: Member;
@@ -138,15 +138,16 @@ const MemberProfileCard: React.FC<MemberProfileCardProps> = ({
         <div className="km-member__identity-copy">
           <h3 className="km-member__name">{displayName}</h3>
           <div className="d-flex align-items-center gap-2 mt-1">
-            <StatusBadge status={member.status} />
-            {isSignupRequest(member) && (
-              <span
-                className="text-warning"
-                title={t("actions.signupRequest")}
-                aria-label={t("actions.signupRequest")}
-              >
-                <UserPlus size={16} />
-              </span>
+            {isSignupRequest(member) ? (
+              <StatusBadge tone="brand" label={t("status.notEnabled")} />
+            ) : (
+              <StatusBadge status={member.status} />
+            )}
+            {hasPendingExtraPhone(member) && (
+              <StatusBadge tone="neutral" label={t("status.extraPhone")} />
+            )}
+            {hasPendingFirstPhone(member) && !isSignupRequest(member) && (
+              <StatusBadge tone="warning" label={t("status.firstPhone")} />
             )}
           </div>
         </div>

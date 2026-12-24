@@ -46,6 +46,7 @@ final class PortalDeviceApprovalTest extends TestCase
         ]))->assertOk();
 
         $login->assertJsonPath('data.device.status', 'pending')
+            ->assertJsonPath('data.device.kind', 'first')
             ->assertJsonPath('data.device.label', 'iPhone 15 Pro · Safari');
 
         $token = $login->json('data.token');
@@ -66,6 +67,7 @@ final class PortalDeviceApprovalTest extends TestCase
             ->getJson('/api/v1/portal-devices/pending')
             ->assertOk()
             ->assertJsonPath('data.0.label', 'iPhone 15 Pro · Safari')
+            ->assertJsonPath('data.0.kind', 'first')
             ->assertJsonPath('data.0.member_id', $this->member->id);
 
         $this->actingAs($this->adminUser(), 'sanctum')
@@ -94,6 +96,7 @@ final class PortalDeviceApprovalTest extends TestCase
         )->postJson('/api/v1/portal/login', $this->portalPhoneLogin(['device_id' => 'second-phone']))
             ->assertOk()
             ->assertJsonPath('data.device.status', 'pending')
+            ->assertJsonPath('data.device.kind', 'extra')
             ->assertJsonPath('data.device.model', 'Google Pixel 8')
             ->json('data.token');
 

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Copy } from "lucide-react";
 import { formatDateTime } from "@/shared/lib/date";
-import type { Member } from "../types";
+import { hasPendingExtraPhone, hasPendingFirstPhone, type Member } from "../types";
 import { resetMemberPortalPin } from "../api";
 import MemberPortalDevices from "./MemberPortalDevices";
 
@@ -66,11 +66,13 @@ const MemberPortalCard: React.FC<MemberPortalCardProps> = ({ member, onChanged }
           <div>
             <dt>{t("details.portalReady")}</dt>
             <dd>
-              {pendingCount > 0
-                ? t("details.portalPendingDevices", { count: pendingCount })
-                : canSignIn
-                  ? t("details.portalCanSignIn")
-                  : t("details.portalNeedsPin")}
+              {hasPendingExtraPhone(member)
+                ? t("details.portalPendingExtra")
+                : hasPendingFirstPhone(member)
+                  ? t("details.portalPendingFirst")
+                  : canSignIn
+                    ? t("details.portalCanSignIn")
+                    : t("details.portalNeedsPin")}
             </dd>
           </div>
           <div>

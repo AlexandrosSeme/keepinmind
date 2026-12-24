@@ -142,6 +142,7 @@ interface PortalMemberPayload {
 
 interface PortalDevicePayload {
   status?: string;
+  kind?: string;
   label?: string;
   model?: string | null;
   platform?: string | null;
@@ -216,6 +217,7 @@ function withDeviceState(member: Member, device: PortalDevicePayload | null | un
   return {
     ...member,
     awaitingDeviceApproval: device?.status === "pending",
+    portalDeviceKind: device?.kind === "extra" || device?.kind === "first" ? device.kind : undefined,
     portalDeviceLabel: device?.label,
   };
 }

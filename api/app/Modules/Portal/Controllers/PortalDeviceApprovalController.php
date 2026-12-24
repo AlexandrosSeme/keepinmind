@@ -21,7 +21,7 @@ class PortalDeviceApprovalController extends Controller
     public function pending(): JsonResponse
     {
         $devices = PortalDevice::query()
-            ->with('member')
+            ->with('member.user')
             ->where('status', PortalDevice::STATUS_PENDING)
             ->orderByDesc('last_used_at')
             ->limit(50)
@@ -37,6 +37,7 @@ class PortalDeviceApprovalController extends Controller
                 'browser' => $device->browser,
                 'device_uuid' => $device->device_uuid,
                 'short_id' => $device->shortId(),
+                'kind' => $this->auth->deviceKind($device),
                 'last_used_at' => $device->last_used_at?->toIso8601String(),
             ])
             ->values();

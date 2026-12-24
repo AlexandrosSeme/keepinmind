@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   Laptop,
@@ -52,7 +53,13 @@ const PROFILE_KEYS = [
   "staff_active",
   "staff_email",
 ] as const;
-const DATE_KEYS = new Set(["birth_date", "joined_at", "hired_at", "last_sign_in_at", "phone_verified_at"]);
+const DATE_KEYS = new Set([
+  "birth_date",
+  "joined_at",
+  "hired_at",
+  "last_sign_in_at",
+  "phone_verified_at",
+]);
 const ROLE_KEYS = [
   "admin",
   "owner",
@@ -81,7 +88,8 @@ function profileValue(
 ): string {
   if (typeof value === "boolean") return value ? yes : no;
   if (DATE_KEYS.has(key) && typeof value === "string") {
-    if (key === "last_sign_in_at" || key === "phone_verified_at") return formatDateTime(value);
+    if (key === "last_sign_in_at" || key === "phone_verified_at")
+      return formatDateTime(value);
     const date = new Date(`${value}T00:00:00`);
     return Number.isNaN(date.getTime()) ? value : formatDate(date);
   }
@@ -92,6 +100,24 @@ function DeviceIcon({ device }: { device: string | null }) {
   if (device === "mobile") return <Smartphone size={14} />;
   if (device === "tablet") return <Tablet size={14} />;
   return <Laptop size={14} />;
+}
+
+function deviceAlertLabel(
+  alert: AnalyticsSession["device_alert"],
+  t: (
+    key:
+      | "alerts.pendingBadge"
+      | "alerts.firstPhoneBadge"
+      | "alerts.extraBadge"
+      | "alerts.sharedBadge",
+  ) => string,
+): string | null {
+  if (!alert) return null;
+  if ((alert.pending_extra ?? 0) > 0) return t("alerts.pendingBadge");
+  if (alert.pending > 0) return t("alerts.firstPhoneBadge");
+  if (alert.shared) return t("alerts.sharedBadge");
+  if (alert.devices > 1) return t("alerts.extraBadge");
+  return null;
 }
 
 const AnalyticsPage: React.FC = () => {
@@ -128,7 +154,9 @@ const AnalyticsPage: React.FC = () => {
           setSelected(null);
           return;
         }
-        const detail = await fetchAnalyticsSession(first.session_key).catch(() => null);
+        const detail = await fetchAnalyticsSession(first.session_key).catch(
+          () => null,
+        );
         if (!cancelled) setSelected(detail?.data ?? null);
       })
       .catch(() => {
@@ -143,22 +171,34 @@ const AnalyticsPage: React.FC = () => {
   }, [period, kind, query, t]);
 
   const openSession = async (session: AnalyticsSession) => {
-    const detail = await fetchAnalyticsSession(session.session_key).catch(() => null);
+    const detail = await fetchAnalyticsSession(session.session_key).catch(
+      () => null,
+    );
     if (detail) setSelected(detail.data);
   };
 
   const maxPageViews = useMemo(
-    () => Math.max(1, ...(overview?.top_pages.map((page) => page.views) ?? [1])),
+    () =>
+      Math.max(1, ...(overview?.top_pages.map((page) => page.views) ?? [1])),
     [overview],
   );
   const maxPeopleViews = useMemo(
-    () => Math.max(1, ...(overview?.top_people.map((person) => person.views) ?? [1])),
+    () =>
+      Math.max(
+        1,
+        ...(overview?.top_people.map((person) => person.views) ?? [1]),
+      ),
     [overview],
   );
 
-  const roleLabel = (role: string | null, sessionKind: AnalyticsSession["kind"]) => {
+  const roleLabel = (
+    role: string | null,
+    sessionKind: AnalyticsSession["kind"],
+  ) => {
     const key = (role || sessionKind) as (typeof ROLE_KEYS)[number];
-    return ROLE_KEYS.includes(key) ? t(`roles.${key}`) : role || t(`kinds.${sessionKind}`);
+    return ROLE_KEYS.includes(key)
+      ? t(`roles.${key}`)
+      : role || t(`kinds.${sessionKind}`);
   };
 
   const deviceLabel = (device: string | null) => {
@@ -246,45 +286,60 @@ const AnalyticsPage: React.FC = () => {
             </div>
           )}
 
-          {overview && (overview.top_pages.length > 0 || overview.top_people.length > 0) && (
-            <div className="km-visits-ranks">
-              <section className="km-visits-card">
-                <h3>{t("lists.pages")}</h3>
-                <ul>
-                  {overview.top_pages.map((page) => (
-                    <li key={page.path}>
-                      <div className="km-visits-rank__row">
-                        <span className="km-visits-path">{page.path}</span>
-                        <strong>{page.views}</strong>
-                      </div>
-                      <div className="km-visits-bar">
-                        <span style={{ width: `${(page.views / maxPageViews) * 100}%` }} />
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-              <section className="km-visits-card">
-                <h3>{t("lists.people")}</h3>
-                <ul>
-                  {overview.top_people.map((person) => (
-                    <li key={`${person.kind}-${person.name}-${person.role}`}>
-                      <div className="km-visits-rank__row">
-                        <span>
-                          {person.name}
-                          <em>{roleLabel(person.role, person.kind as AnalyticsSession["kind"])}</em>
-                        </span>
-                        <strong>{person.views}</strong>
-                      </div>
-                      <div className="km-visits-bar">
-                        <span style={{ width: `${(person.views / maxPeopleViews) * 100}%` }} />
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            </div>
-          )}
+          {overview &&
+            (overview.top_pages.length > 0 ||
+              overview.top_people.length > 0) && (
+              <div className="km-visits-ranks">
+                <section className="km-visits-card">
+                  <h3>{t("lists.pages")}</h3>
+                  <ul>
+                    {overview.top_pages.map((page) => (
+                      <li key={page.path}>
+                        <div className="km-visits-rank__row">
+                          <span className="km-visits-path">{page.path}</span>
+                          <strong>{page.views}</strong>
+                        </div>
+                        <div className="km-visits-bar">
+                          <span
+                            style={{
+                              width: `${(page.views / maxPageViews) * 100}%`,
+                            }}
+                          />
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+                <section className="km-visits-card">
+                  <h3>{t("lists.people")}</h3>
+                  <ul>
+                    {overview.top_people.map((person) => (
+                      <li key={`${person.kind}-${person.name}-${person.role}`}>
+                        <div className="km-visits-rank__row">
+                          <span>
+                            {person.name}
+                            <em>
+                              {roleLabel(
+                                person.role,
+                                person.kind as AnalyticsSession["kind"],
+                              )}
+                            </em>
+                          </span>
+                          <strong>{person.views}</strong>
+                        </div>
+                        <div className="km-visits-bar">
+                          <span
+                            style={{
+                              width: `${(person.views / maxPeopleViews) * 100}%`,
+                            }}
+                          />
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              </div>
+            )}
 
           <div className="km-visits-workspace">
             <section className="km-visits-card km-visits-feed">
@@ -298,7 +353,12 @@ const AnalyticsPage: React.FC = () => {
                 <ul>
                   {sessions.map((session) => {
                     const name = displayName(session, t("detail.guest"));
-                    const active = selected?.session.session_key === session.session_key;
+                    const active =
+                      selected?.session.session_key === session.session_key;
+                    const alertLabel = deviceAlertLabel(
+                      session.device_alert,
+                      t,
+                    );
                     return (
                       <li key={session.session_key}>
                         <button
@@ -306,17 +366,40 @@ const AnalyticsPage: React.FC = () => {
                           className={active ? "is-active" : ""}
                           onClick={() => void openSession(session)}
                         >
-                          <span className={`km-visits-avatar is-${session.kind}`}>{initials(name)}</span>
+                          <span
+                            className={`km-visits-avatar is-${session.kind}`}
+                          >
+                            {initials(name)}
+                          </span>
                           <span className="km-visits-feed__who">
                             <strong>{name}</strong>
-                            {[session.member_code, session.email, session.phone].filter(Boolean).length > 0 && (
+                            {[
+                              session.member_code,
+                              session.email,
+                              session.phone,
+                            ].filter(Boolean).length > 0 && (
                               <small>
-                                {[session.member_code, session.email, session.phone].filter(Boolean).join(" · ")}
+                                {[
+                                  session.member_code,
+                                  session.email,
+                                  session.phone,
+                                ]
+                                  .filter(Boolean)
+                                  .join(" · ")}
                               </small>
                             )}
                           </span>
-                          <span className={`km-visits-badge is-${session.kind}`}>
-                            {roleLabel(session.role, session.kind)}
+                          <span className="km-visits-feed__badges">
+                            <span
+                              className={`km-visits-badge is-${session.kind}`}
+                            >
+                              {roleLabel(session.role, session.kind)}
+                            </span>
+                            {alertLabel && (
+                              <span className="km-visits-badge is-alert">
+                                {alertLabel}
+                              </span>
+                            )}
                           </span>
                           <span className="km-visits-feed__device">
                             <DeviceIcon device={session.device} />
@@ -326,7 +409,9 @@ const AnalyticsPage: React.FC = () => {
                           <span className="km-visits-path">{session.path}</span>
                           <span className="km-visits-feed__meta">
                             <b>{session.views}</b>
-                            <small>{formatDateTime(session.last_seen_at)}</small>
+                            <small>
+                              {formatDateTime(session.last_seen_at)}
+                            </small>
                           </span>
                         </button>
                       </li>
@@ -341,14 +426,25 @@ const AnalyticsPage: React.FC = () => {
                 <>
                   <header>
                     <div className="km-visits-detail__hero">
-                      <span className={`km-visits-avatar is-${selected.session.kind}`}>
-                        {initials(displayName(selected.session, t("detail.guest")))}
+                      <span
+                        className={`km-visits-avatar is-${selected.session.kind}`}
+                      >
+                        {initials(
+                          displayName(selected.session, t("detail.guest")),
+                        )}
                       </span>
                       <div>
-                        <h3>{displayName(selected.session, t("detail.guest"))}</h3>
+                        <h3>
+                          {displayName(selected.session, t("detail.guest"))}
+                        </h3>
                         <p>
-                          {roleLabel(selected.session.role, selected.session.kind)}
-                          {selected.session.member_code ? ` · ${selected.session.member_code}` : ""}
+                          {roleLabel(
+                            selected.session.role,
+                            selected.session.kind,
+                          )}
+                          {selected.session.member_code
+                            ? ` · ${selected.session.member_code}`
+                            : ""}
                         </p>
                       </div>
                     </div>
@@ -368,9 +464,13 @@ const AnalyticsPage: React.FC = () => {
                       {deviceLabel(selected.session.device)}
                     </span>
                     {selected.session.os && <span>{selected.session.os}</span>}
-                    {selected.session.browser && <span>{selected.session.browser}</span>}
+                    {selected.session.browser && (
+                      <span>{selected.session.browser}</span>
+                    )}
                     {selected.session.ip && <span>{selected.session.ip}</span>}
-                    {selected.session.hostname && <span>{selected.session.hostname}</span>}
+                    {selected.session.hostname && (
+                      <span>{selected.session.hostname}</span>
+                    )}
                   </div>
 
                   <dl className="km-visits-facts">
@@ -381,19 +481,25 @@ const AnalyticsPage: React.FC = () => {
                     <div>
                       <dt>{t("detail.contact")}</dt>
                       <dd>
-                        {[selected.session.email, selected.session.phone].filter(Boolean).join(" · ") || "—"}
+                        {[selected.session.email, selected.session.phone]
+                          .filter(Boolean)
+                          .join(" · ") || "—"}
                       </dd>
                     </div>
                     <div>
                       <dt>{t("detail.screen")}</dt>
                       <dd>
-                        {[selected.session.screen, selected.session.viewport].filter(Boolean).join(" · ") || "—"}
+                        {[selected.session.screen, selected.session.viewport]
+                          .filter(Boolean)
+                          .join(" · ") || "—"}
                       </dd>
                     </div>
                     <div>
                       <dt>{t("detail.language")}</dt>
                       <dd>
-                        {[selected.session.language, selected.session.timezone].filter(Boolean).join(" · ") || "—"}
+                        {[selected.session.language, selected.session.timezone]
+                          .filter(Boolean)
+                          .join(" · ") || "—"}
                       </dd>
                     </div>
                     {selected.session.referrer && (
@@ -404,17 +510,126 @@ const AnalyticsPage: React.FC = () => {
                     )}
                   </dl>
 
+                  {selected.member && (
+                    <div className="km-visits-profile">
+                      <h4>{t("member.title")}</h4>
+                      <dl>
+                        <div>
+                          <dt>{t("member.package")}</dt>
+                          <dd>
+                            {selected.member.package_name ||
+                              t("member.noPackage")}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>{t("member.membership")}</dt>
+                          <dd>
+                            {selected.member.membership_status === "pending" ||
+                            selected.member.membership_status === "active" ||
+                            selected.member.membership_status === "frozen" ||
+                            selected.member.membership_status === "expired" ||
+                            selected.member.membership_status === "cancelled"
+                              ? t(
+                                  `membershipStatus.${selected.member.membership_status}`,
+                                )
+                              : selected.member.membership_status || "—"}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>{t("member.ends")}</dt>
+                          <dd>
+                            {selected.member.membership_ends_at
+                              ? formatDate(
+                                  new Date(
+                                    `${selected.member.membership_ends_at}T00:00:00`,
+                                  ),
+                                )
+                              : "—"}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>{t("member.lastCheckIn")}</dt>
+                          <dd>
+                            {selected.member.last_check_in_at
+                              ? formatDateTime(selected.member.last_check_in_at)
+                              : t("member.noCheckIn")}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt>{t("member.checkIns")}</dt>
+                          <dd>{selected.member.check_ins_30d}</dd>
+                        </div>
+                      </dl>
+                      <div className="km-visits-devices">
+                        <h4>{t("member.devices")}</h4>
+                        {selected.member.devices.length === 0 ? (
+                          <p>—</p>
+                        ) : (
+                          <ul>
+                            {selected.member.devices.map((device) => (
+                              <li
+                                key={device.id}
+                                className={
+                                  device.status === "pending"
+                                    ? "is-pending"
+                                    : ""
+                                }
+                              >
+                                <strong>{device.label}</strong>
+                                <span>
+                                  {device.status === "pending"
+                                    ? t(
+                                        device.kind === "extra"
+                                          ? "deviceStatus.pendingExtra"
+                                          : "deviceStatus.pendingFirst",
+                                      )
+                                    : device.status === "approved" ||
+                                        device.status === "rejected"
+                                      ? t(`deviceStatus.${device.status}`)
+                                      : device.status}
+                                  {device.last_used_at
+                                    ? ` · ${formatDateTime(device.last_used_at)}`
+                                    : ""}
+                                </span>
+                                {device.used_by_others &&
+                                  device.other_members.length > 0 && (
+                                    <span>
+                                      {t("member.sharedWith")}{" "}
+                                      {device.other_members.join(", ")}
+                                    </span>
+                                  )}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                      <Link
+                        className="km-visits-member-link"
+                        to={`/members/${selected.member.id}`}
+                      >
+                        {t("alerts.openMember")}
+                      </Link>
+                    </div>
+                  )}
+
                   {selected.session.profile && (
                     <div className="km-visits-profile">
                       <h4>{t("detail.identity")}</h4>
                       <dl>
                         {PROFILE_KEYS.map((key) => {
                           const value = selected.session.profile?.[key];
-                          if (value === null || value === undefined || value === "") return null;
+                          if (
+                            value === null ||
+                            value === undefined ||
+                            value === ""
+                          )
+                            return null;
                           return (
                             <div key={key}>
                               <dt>{t(`profile.${key}`)}</dt>
-                              <dd>{profileValue(key, value, t("yes"), t("no"))}</dd>
+                              <dd>
+                                {profileValue(key, value, t("yes"), t("no"))}
+                              </dd>
                             </div>
                           );
                         })}
@@ -427,7 +642,9 @@ const AnalyticsPage: React.FC = () => {
                     <ol>
                       {selected.pages.map((page) => (
                         <li key={page.id}>
-                          <time>{formatDateTime(page.created_at).slice(-5)}</time>
+                          <time>
+                            {formatDateTime(page.created_at).slice(-5)}
+                          </time>
                           <span className="km-visits-path">
                             {page.path}
                             {page.query ? `?${page.query}` : ""}
@@ -438,7 +655,9 @@ const AnalyticsPage: React.FC = () => {
                   </div>
 
                   {selected.session.user_agent && (
-                    <p className="km-visits-ua">{selected.session.user_agent}</p>
+                    <p className="km-visits-ua">
+                      {selected.session.user_agent}
+                    </p>
                   )}
                 </>
               ) : (

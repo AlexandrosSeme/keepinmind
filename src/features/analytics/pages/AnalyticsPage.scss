@@ -306,6 +306,12 @@
   font-size: 1.05rem;
 }
 
+.km-visits-feed__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
 .km-visits-badge {
   justify-self: start;
   padding: 0.18rem 0.5rem;
@@ -323,6 +329,90 @@
 
 .km-visits-badge.is-staff {
   background: var(--km-brand-soft);
+}
+
+.km-visits-badge.is-alert {
+  background: var(--km-danger-soft);
+  color: var(--km-danger);
+}
+
+.km-visits-alert {
+  padding: 1rem 1.05rem;
+  border-radius: 18px;
+  background: #fff7f4;
+  box-shadow: 0 0 0 1px rgba(214, 59, 59, 0.18);
+}
+
+.km-visits-alert h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--km-danger);
+}
+
+.km-visits-alert p {
+  margin: 0.3rem 0 0;
+  color: var(--km-text-muted);
+  font-size: 0.86rem;
+}
+
+.km-visits-alert ul,
+.km-visits-devices ul {
+  margin: 0.8rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.km-visits-alert li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.65rem 0;
+  border-top: 1px solid rgba(214, 59, 59, 0.12);
+}
+
+.km-visits-alert li div,
+.km-visits-devices li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.km-visits-alert span,
+.km-visits-alert small,
+.km-visits-devices span {
+  color: var(--km-text-muted);
+  font-size: 0.78rem;
+}
+
+.km-visits-alert a,
+.km-visits-member-link {
+  color: var(--km-text);
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.km-visits-devices {
+  padding: 0 1.05rem 0.4rem;
+}
+
+.km-visits-devices li {
+  padding: 0.55rem 0;
+  border-top: 1px solid var(--km-border);
+}
+
+.km-visits-devices li.is-pending strong {
+  color: var(--km-danger);
+}
+
+.km-visits-member-link {
+  display: inline-block;
+  margin: 0 1.05rem 0.95rem;
 }
 
 .km-visits-empty,
@@ -493,9 +583,14 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
   }
 
-  .km-visits-badge,
+  .km-visits-feed__badges,
   .km-visits-feed__device,
   .km-visits-feed .km-visits-path {
     display: none;
+  }
+
+  .km-visits-alert li {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }

@@ -15,7 +15,7 @@ import { nationalPhone, normalizePhone } from "@/shared/lib/phone";
 import { personNameMatches, surnameFirst } from "@/shared/lib/personName";
 import { useDebts } from "@/features/debts";
 import { usePayments, type Payment } from "@/features/payments";
-import { isSignupRequest, type Member } from "../types";
+import { hasPendingExtraPhone, hasPendingFirstPhone, isSignupRequest, type Member } from "../types";
 import type { MemberRowActions } from "./memberActions";
 import MemberAvatar from "./MemberAvatar";
 
@@ -174,8 +174,8 @@ const MembersTable: React.FC<MembersTableProps> = ({
   const rows = useMemo(
     () =>
       members.filter((member) => {
-        if (statusFilter && member.status !== statusFilter) return false;
         if (signupOnly && !isSignupRequest(member)) return false;
+        if (statusFilter && (isSignupRequest(member) || member.status !== statusFilter)) return false;
         return true;
       }),
     [members, statusFilter, signupOnly],
@@ -208,6 +208,15 @@ const MembersTable: React.FC<MembersTableProps> = ({
                   <div className="km-member-name" title={surnameFirst(member.name)}>
                     {surnameFirst(member.name)}
                   </div>
+                  {isSignupRequest(member) && (
+                    <span className="km-signup-chip">{t("status.notEnabled")}</span>
+                  )}
+                  {hasPendingExtraPhone(member) && (
+                    <span className="km-phone-chip is-extra">{t("status.extraPhone")}</span>
+                  )}
+                  {hasPendingFirstPhone(member) && !isSignupRequest(member) && (
+                    <span className="km-phone-chip is-first">{t("status.firstPhone")}</span>
+                  )}
                 </div>
                 <div className="d-md-none km-member-meta">
                   <span
@@ -374,7 +383,15 @@ const MembersTable: React.FC<MembersTableProps> = ({
                     <tr
                       key={row.id}
                       className={
-                        row.original.status === "expired" ? "km-row-expired" : undefined
+                        isSignupRequest(row.original)
+                          ? "km-row-signup"
+                          : hasPendingExtraPhone(row.original)
+                            ? "km-row-phone-extra"
+                            : hasPendingFirstPhone(row.original)
+                              ? "km-row-phone-first"
+                              : row.original.status === "expired"
+                                ? "km-row-expired"
+                                : undefined
                       }
                       onClick={() => actionsRef.current.onView(row.original)}
                     >

@@ -12,7 +12,7 @@ export const STATUS_BADGE_MAP: Record<string, BadgeTone> = {
   active: "success",
   expiring_soon: "warning",
   expired: "danger",
-  pending_review: "warning",
+  pending_review: "brand",
   card_lost: "danger",
 
   // Validation / entrance

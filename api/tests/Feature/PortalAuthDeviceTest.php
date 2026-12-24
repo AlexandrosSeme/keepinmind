@@ -336,7 +336,7 @@ final class PortalAuthDeviceTest extends TestCase
     }
 
     #[Test]
-    public function the_member_index_is_not_burdened_with_device_rows(): void
+    public function the_member_index_includes_portal_devices_for_staff_alerts(): void
     {
         $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin(['device_id' => 'my-device']))->assertOk();
 
@@ -344,6 +344,8 @@ final class PortalAuthDeviceTest extends TestCase
             ->getJson('/api/v1/members')
             ->assertOk();
 
-        $this->assertArrayNotHasKey('portal_devices', $response->json('data.0'));
+        $row = collect($response->json('data'))->firstWhere('id', $this->member->id);
+        $this->assertSame('pending', $row['portal_devices'][0]['status'] ?? null);
+        $this->assertSame('first', $row['portal_devices'][0]['kind'] ?? null);
     }
 }

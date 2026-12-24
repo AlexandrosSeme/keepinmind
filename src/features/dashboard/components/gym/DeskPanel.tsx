@@ -125,6 +125,8 @@ const DeskPanel: React.FC<DeskPanelProps> = ({ members, birthdays }) => {
                 >
                   <span className="km-feed__name text-truncate">{surnameFirst(device.memberName)}</span>
                   <span className="km-desk-meta text-truncate">
+                    {t(device.kind === "extra" ? "trainer.desk.deviceExtra" : "trainer.desk.deviceFirst")}
+                    {" · "}
                     {device.label} · {device.shortId}
                   </span>
                 </button>

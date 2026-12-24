@@ -19,6 +19,7 @@ import { useToggleCardLost } from "../hooks/useToggleCardLost";
 import { memberAccessError } from "../components/MemberAccessFields";
 import MembersTable from "../components/MembersTable";
 import type { MemberRowActions } from "../components/memberActions";
+import "./MembersPage.scss";
 
 const MemberFormModal = lazy(() => import("../components/MemberFormModal"));
 
@@ -150,12 +151,14 @@ const MembersPage: React.FC = () => {
           <div className="d-flex flex-wrap gap-2">
             <button
               type="button"
-              className={`btn ${signupOnly ? "btn-warning" : "btn-outline-warning"}`}
+              className={`km-signup-btn${signupCount > 0 ? " is-pending" : ""}${signupOnly ? " is-on" : ""}`}
               aria-pressed={signupOnly}
+              title={signupOnly ? t("page.signupShowAll") : t("page.signupRequests")}
               onClick={() => setSignupOnly((on) => !on)}
             >
-              <UserPlus size={16} className="me-2" />
-              {t("page.signupRequests", { count: signupCount })}
+              <UserPlus size={16} />
+              {signupOnly ? t("page.signupShowAll") : t("page.signupRequests")}
+              <b>{signupCount}</b>
             </button>
             <button
               type="button"

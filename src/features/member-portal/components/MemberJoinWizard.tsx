@@ -70,7 +70,6 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
   const [otherNote, setOtherNote] = useState("");
   const [rules, setRules] = useState(false);
   const [declaration, setDeclaration] = useState(false);
-  const [contact, setContact] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [checkingPhone, setCheckingPhone] = useState(false);
@@ -142,7 +141,7 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
 
   const submit = async () => {
     setError(null);
-    if (!rules || !declaration || !contact) {
+    if (!rules || !declaration) {
       showError(t("join.missingConsent"));
       return;
     }
@@ -176,7 +175,7 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
         area,
         homePhone: nationalPhone(homePhone),
         health: payload,
-        consents: { rules, declaration, contact },
+        consents: { rules, declaration, contact: declaration },
       });
       if (err) {
         onFail?.();
@@ -531,7 +530,6 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
           <h2 className="mp-rules-title">{t("join.agreements.declarationTitle")}</h2>
           <p className="mp-declaration">{t("join.agreements.declarationBody")}</p>
           <Agreement checked={declaration} onChange={setDeclaration} body={t("join.agreements.declaration")} />
-          <Agreement checked={contact} onChange={setContact} body={t("join.agreements.contact")} />
           {error && <div className="mp-error" role="alert">{error}</div>}
           <div className="mp-join-actions">
             <button type="button" className="mp-btn mp-btn-ghost" onClick={() => setStep(1)} disabled={submitting}>

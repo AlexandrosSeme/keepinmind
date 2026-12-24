@@ -79,7 +79,7 @@ class PortalRegisterRequest extends FormRequest
             'consents' => ['required', 'array'],
             'consents.rules' => ['required', 'accepted'],
             'consents.declaration' => ['required', 'accepted'],
-            'consents.contact' => ['required', 'accepted'],
+            'consents.contact' => ['sometimes', 'accepted'],
         ];
     }
 }

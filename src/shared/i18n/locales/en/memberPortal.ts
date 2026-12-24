@@ -64,8 +64,10 @@ const memberPortal: LocaleShape<typeof el> = {
     pinHelp: "Forgot the PIN? Ask reception to reset it.",
   },
   deviceWait: {
-    title: "Reception must approve this phone",
-    lead: "Wait until the reception checks and approves your registration.",
+    firstTitle: "Reception must approve this phone",
+    firstLead: "This is the first phone on the membership. The portal opens after reception approves it.",
+    extraTitle: "Sign-in from another phone",
+    extraLead: "This membership already has another phone. Wait until reception approves this new one.",
     signOut: "Sign out",
   },
   join: {
@@ -131,10 +133,9 @@ const memberPortal: LocaleShape<typeof el> = {
       rules: "I accept and fully understand the gym rules above.",
       declarationTitle: "I declare and confirm that",
       declarationBody:
-        "I have completed this form truthfully. I do not have an illness, lasting or temporary, that forbids exercise or puts my health or anyone else’s at risk. I can provide a doctor’s written consent to join the exercise programme. If I learn of such an illness, I will tell the gym without delay. I release the management and the trainers from liability and I waive related claims. Memberships are paid in advance and fees are not refunded.",
-      declaration: "I declare and confirm the above.",
-      contact:
-        "I allow the gym to use my phone and email only to contact me and send updates.",
+        "I have completed this form truthfully. I do not have an illness, lasting or temporary, that forbids exercise or puts my health or anyone else’s at risk. I can provide a doctor’s written consent to join the exercise programme. If I learn of such an illness, I will tell the gym without delay. I release the management and the trainers from liability and I waive related claims. Memberships are paid in advance and fees are not refunded. The gym may use the personal details I give, such as my name, phone and email, to manage my membership and to keep me updated.",
+      declaration:
+        "I declare and confirm the above, and I allow the gym to use my personal details.",
     },
     back: "Back",
     next: "Continue",
@@ -145,7 +146,7 @@ const memberPortal: LocaleShape<typeof el> = {
     start: "New registration",
     missingHealth: "Answer every question.",
     missingNote: "Fill in the cause or the medication where you answered yes.",
-    missingConsent: "The three required agreements are needed.",
+    missingConsent: "Both required agreements are needed.",
     doneTitle: "Welcome, {{name}}",
     doneLead: "You are registered. Reception will add your package, and then the door opens.",
     doneInstall: "Install the app on your phone so you can sign in with one tap.",

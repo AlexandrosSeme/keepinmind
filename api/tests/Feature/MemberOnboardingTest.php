@@ -105,7 +105,9 @@ final class MemberOnboardingTest extends TestCase
             'health' => ['medication' => true, 'medication_note' => 'Αντιυπερτασικά'],
         ]))->assertCreated()
             ->assertJsonPath('data.member.first_name', 'Άννα')
-            ->assertJsonPath('data.member.awaiting_approval', true);
+            ->assertJsonPath('data.member.awaiting_approval', true)
+            ->assertJsonPath('data.device.status', 'approved')
+            ->assertJsonPath('data.device.kind', 'first');
 
         $stored = Member::query()->first();
         $this->assertSame('2001-04-12', $stored?->birth_date?->toDateString());
@@ -115,7 +117,10 @@ final class MemberOnboardingTest extends TestCase
 
         $this->assertSame(0, Membership::query()->count());
 
-        $token = $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin(['phone' => '6940007788']))
+        $token = $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin([
+            'phone' => '6940007788',
+            'device_id' => 'signup-device',
+        ]))
             ->assertOk()
             ->assertJsonPath('data.member.awaiting_approval', true)
             ->json('data.token');
@@ -124,9 +129,11 @@ final class MemberOnboardingTest extends TestCase
             ->getJson('/api/v1/portal/me')
             ->assertOk()
             ->assertJsonPath('data.member.awaiting_approval', true)
-            ->assertJsonPath('data.device.status', 'pending');
+            ->assertJsonPath('data.device.status', 'approved')
+            ->assertJsonPath('data.device.kind', 'first');
 
-        $this->withToken($token)->getJson('/api/v1/portal/qr-token')->assertForbidden();
+        $entryAfterSignup = $this->withToken($token)->getJson('/api/v1/portal/qr-token')->assertOk()->json('data.token');
+        $this->assertTrue(app(QrTokenService::class)->isRotatingToken($entryAfterSignup));
 
         $this->approvePortalDevices($stored);
 
