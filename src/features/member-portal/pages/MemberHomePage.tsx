@@ -31,6 +31,7 @@ import { useMemberSession } from "../session/useMemberSession";
 import { PORTAL_CLASSES_ENABLED } from "../features";
 import { MemberCardTitle, MemberMetaLabel } from "../components/MemberHeading";
 import GymContactCard from "../components/GymContactCard";
+import InstallHomeBanner from "../components/InstallHomeBanner";
 import { daysUntilExpiry } from "../lib/membership";
 
 const MemberHome: React.FC = () => {
@@ -105,6 +106,8 @@ const MemberHome: React.FC = () => {
         {t("home.greeting", { name: firstName })}
       </h1>
       <p className="mp-page-sub">{t("home.subtitle")}</p>
+
+      <InstallHomeBanner />
 
       <div className="mp-stat-row mp-stat-row--3">
         <div className="mp-stat">

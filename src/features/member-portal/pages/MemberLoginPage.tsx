@@ -10,6 +10,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { LanguageSwitcher, PhoneField } from "@/shared/ui";
+import InstallAppButton from "../components/InstallAppButton";
 import MemberJoinWizard from "../components/MemberJoinWizard";
 import MemberWait from "../components/MemberWait";
 import { useMemberSession } from "../session/useMemberSession";
@@ -268,18 +269,26 @@ const MemberLogin: React.FC = () => {
             <p className="text-muted text-center mb-0 mp-text-xs mp-login-note">
               {step === "phone" ? t("login.help") : t("login.pinHelp")}
             </p>
+            <div className="mp-login-install">
+              <InstallAppButton />
+            </div>
           </>
         ) : (
-          <MemberJoinWizard
-            initialPhone={phone}
-            unknownPhone={unknownPhone}
-            onSignIn={() => {
-              setError(null);
-              setUnknownPhone(false);
-              setMode("login");
-              setStep("phone");
-            }}
-          />
+          <>
+            <MemberJoinWizard
+              initialPhone={phone}
+              unknownPhone={unknownPhone}
+              onSignIn={() => {
+                setError(null);
+                setUnknownPhone(false);
+                setMode("login");
+                setStep("phone");
+              }}
+            />
+            <div className="mp-login-install">
+              <InstallAppButton />
+            </div>
+          </>
         )}
       </div>
     </div>

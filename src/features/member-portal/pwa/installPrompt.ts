@@ -5,6 +5,9 @@ export interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
+const BANNER_KEY = "melos.install.bannerUntil";
+const BANNER_DAYS = 7;
+
 let deferred: BeforeInstallPromptEvent | null = null;
 let installed = false;
 
@@ -29,7 +32,9 @@ if (typeof window !== "undefined") {
 
 export function subscribeInstall(listener: () => void) {
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 export function getDeferredInstall() {
@@ -79,4 +84,35 @@ export function installDevice(): InstallDevice {
     return "mobile";
   }
   return "desktop";
+}
+
+/** Instagram, Viber, Messenger and similar in-app browsers cannot install a PWA. */
+export function isInAppBrowser() {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent;
+  return (
+    /FBAN|FBAV|Instagram|Line\/|Viber|WhatsApp|Messenger|Twitter|TikTok|Snapchat|MicroMessenger/i.test(
+      ua,
+    ) || /; wv\)/.test(ua)
+  );
+}
+
+export function isInstallBannerDismissed() {
+  if (typeof localStorage === "undefined") return false;
+  return Number(localStorage.getItem(BANNER_KEY) || 0) > Date.now();
+}
+
+export function dismissInstallBanner() {
+  localStorage.setItem(
+    BANNER_KEY,
+    String(Date.now() + BANNER_DAYS * 24 * 60 * 60 * 1000),
+  );
+  notify();
+}
+
+export function canOfferInstall() {
+  if (isStandalone() || wasInstalled()) return false;
+  if (isInAppBrowser()) return true;
+  if (installDevice() !== "desktop") return true;
+  return getDeferredInstall() != null;
 }

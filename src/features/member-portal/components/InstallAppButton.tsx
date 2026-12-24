@@ -1,14 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Download, Share, X } from "lucide-react";
-import {
-  getDeferredInstall,
-  installDevice,
-  isStandalone,
-  promptInstall,
-  subscribeInstall,
-  wasInstalled,
-} from "../pwa/installPrompt";
+import { Download, PlusSquare, Share, X } from "lucide-react";
+import { promptInstall } from "../pwa/installPrompt";
+import { useInstallOffer } from "../pwa/useInstallOffer";
 
 type Variant = "block" | "chip";
 
@@ -16,32 +10,20 @@ const InstallAppButton: React.FC<{ variant?: Variant }> = ({
   variant = "block",
 }) => {
   const { t } = useTranslation("memberPortal");
-  const [tick, setTick] = useState(0);
+  const { visible, device, inApp, canPrompt } = useInstallOffer();
   const [help, setHelp] = useState(false);
 
-  useEffect(() => {
-    const unsubscribe = subscribeInstall(() => setTick((n) => n + 1));
-    return () => {
-      unsubscribe();
-    };
-  }, []);
-
-  const standalone = isStandalone() || wasInstalled();
-  const device = installDevice();
-  const canPrompt = tick >= 0 && getDeferredInstall() != null;
-
-  if (standalone) return null;
-  if (device === "desktop" && !canPrompt) return null;
+  if (!visible) return null;
 
   const openNative = async () => {
-    if (canPrompt) {
+    if (canPrompt && !inApp) {
       await promptInstall();
       return;
     }
     setHelp(true);
   };
 
-  const helpKey = device === "ios" ? "ios" : "manual";
+  const helpKind = inApp ? "inApp" : device === "ios" ? "ios" : "manual";
 
   return (
     <>
@@ -52,9 +34,9 @@ const InstallAppButton: React.FC<{ variant?: Variant }> = ({
             ? "mp-btn mp-install-chip"
             : "mp-btn mp-btn-install"
         }
-        onClick={openNative}
+        onClick={() => void openNative()}
       >
-        {device === "ios" ? <Share size={16} /> : <Download size={16} />}
+        {device === "ios" || inApp ? <Share size={16} /> : <Download size={16} />}
         {t("install.button")}
       </button>
 
@@ -68,7 +50,7 @@ const InstallAppButton: React.FC<{ variant?: Variant }> = ({
           >
             <div className="mp-install-sheet-head">
               <h2 id="mp-install-title" className="mp-card-title mb-0">
-                {t(`install.${helpKey}.title`)}
+                {t(`install.${helpKind}.title`)}
               </h2>
               <button
                 type="button"
@@ -79,11 +61,25 @@ const InstallAppButton: React.FC<{ variant?: Variant }> = ({
                 <X size={18} />
               </button>
             </div>
-            <ol className="mp-install-steps">
-              <li>{t(`install.${helpKey}.step1`)}</li>
-              <li>{t(`install.${helpKey}.step2`)}</li>
-              <li>{t(`install.${helpKey}.step3`)}</li>
-            </ol>
+
+            {helpKind === "inApp" ? (
+              <p className="mp-install-lead mb-0">{t("install.inApp.body")}</p>
+            ) : (
+              <ol className="mp-install-visual">
+                <li>
+                  <span className="mp-install-visual__icon" aria-hidden="true">
+                    {helpKind === "ios" ? <Share size={20} /> : <Download size={20} />}
+                  </span>
+                  <span>{t(`install.${helpKind}.step1`)}</span>
+                </li>
+                <li>
+                  <span className="mp-install-visual__icon" aria-hidden="true">
+                    <PlusSquare size={20} />
+                  </span>
+                  <span>{t(`install.${helpKind}.step2`)}</span>
+                </li>
+              </ol>
+            )}
           </div>
         </div>
       )}

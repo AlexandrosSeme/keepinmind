@@ -370,12 +370,63 @@
   padding: 0.25rem;
 }
 
-.mp-install-steps {
+.mp-install-lead {
+  color: var(--km-text);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.mp-install-visual {
+  list-style: none;
   margin: 0;
-  padding-left: 1.15rem;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 0.75rem;
+}
+
+.mp-install-visual li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.mp-install-visual__icon {
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--km-ink);
+  color: var(--km-brand);
+  flex-shrink: 0;
+}
+
+.mp-install-banner {
+  position: relative;
+  padding-right: 2.2rem;
+}
+
+.mp-install-banner__close {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.45rem;
+}
+
+.mp-install-banner__text {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.mp-install-banner .mp-btn-install {
+  width: 100%;
 }
 
 .mp-login--wait {
@@ -456,6 +507,10 @@
 }
 
 .mp-login-install {
+  width: 100%;
+}
+
+.mp-login-install .mp-btn-install {
   width: 100%;
 }
 

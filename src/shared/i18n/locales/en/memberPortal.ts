@@ -154,17 +154,21 @@ const memberPortal: LocaleShape<typeof el> = {
   install: {
     button: "Install",
     close: "Close",
+    later: "Not now",
+    banner: "Add Melos to your home screen and open it with one tap.",
     ios: {
-      title: "Add to Home Screen",
-      step1: "Tap the Share button (the square with the arrow).",
-      step2: "Choose “Add to Home Screen” and confirm.",
-      step3: "The Melos icon opens the member portal directly.",
+      title: "Add it to your home screen",
+      step1: "Tap Share.",
+      step2: "Tap Add to Home Screen.",
     },
     manual: {
-      title: "Add to Home Screen",
-      step1: "Open the browser menu (the three dots).",
-      step2: "Choose “Install app” or “Add to Home screen”.",
-      step3: "The Melos icon opens the member portal directly.",
+      title: "Add it to your home screen",
+      step1: "Open the browser menu.",
+      step2: "Tap Install app.",
+    },
+    inApp: {
+      title: "Open it in Safari or Chrome",
+      body: "Instagram, Viber and Messenger cannot install the app. Open this link in the phone browser.",
     },
   },
   home: {
