@@ -7,6 +7,7 @@ import { cancelPortalBooking, fetchPortalBookings } from "../api";
 import type { Booking } from "@/features/bookings";
 import { useMemberSession } from "../session/useMemberSession";
 import MemberWait from "../components/MemberWait";
+import MemberLoadError from "../components/MemberLoadError";
 import { MemberCardTitle, MemberPageTitle } from "../components/MemberHeading";
 
 const MemberBookings: React.FC = () => {
@@ -15,18 +16,26 @@ const MemberBookings: React.FC = () => {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [loadError, setLoadError] = useState(false);
 
   const reload = useCallback(async () => {
     if (!member) return;
     setLoading(true);
-    const data = await fetchPortalBookings(member.id);
-    setBookings(
-      data.sort(
-        (a, b) =>
-          new Date(a.startTime).getTime() - new Date(b.startTime).getTime(),
-      ),
-    );
-    setLoading(false);
+    setLoadError(false);
+    try {
+      const data = await fetchPortalBookings(member.id);
+      setBookings(
+        data.sort(
+          (a, b) =>
+            new Date(a.startTime).getTime() - new Date(b.startTime).getTime(),
+        ),
+      );
+    } catch {
+      setBookings([]);
+      setLoadError(true);
+    } finally {
+      setLoading(false);
+    }
   }, [member]);
 
   useEffect(() => {
@@ -57,6 +66,8 @@ const MemberBookings: React.FC = () => {
 
       {loading ? (
         <MemberWait label={t("common:loading")} />
+      ) : loadError ? (
+        <MemberLoadError onRetry={() => void reload()} />
       ) : (
         <>
           <MemberCardTitle icon={Bookmark} className="mb-2">{t("bookings.upcoming")}</MemberCardTitle>

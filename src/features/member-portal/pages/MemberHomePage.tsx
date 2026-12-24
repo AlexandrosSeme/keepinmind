@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { StatusBadge } from "@/shared/ui";
 import MemberWait from "../components/MemberWait";
+import MemberLoadError from "../components/MemberLoadError";
 import { formatClock, formatDate } from "@/shared/lib/date";
 import {
   fetchPortalAnnouncements,
@@ -34,40 +35,52 @@ const MemberHome: React.FC = () => {
   const [upcoming, setUpcoming] = useState<Booking[]>([]);
   const [debts, setDebts] = useState<Debt[]>([]);
   const [ready, setReady] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (!member) return;
     let cancelled = false;
     setReady(false);
+    setLoadError(false);
     (async () => {
-      const [anns, books, d] = await Promise.all([
-        fetchPortalAnnouncements(),
-        PORTAL_CLASSES_ENABLED
-          ? fetchPortalBookings(member.id)
-          : Promise.resolve([] as Booking[]),
-        fetchPortalDebt(),
-      ]);
-      if (cancelled) return;
-      setAnnouncement(anns[0] || null);
-      const now = Date.now();
-      setUpcoming(
-        PORTAL_CLASSES_ENABLED
-          ? books
-              .filter(
-                (b) =>
-                  b.status !== "cancelled" &&
-                  new Date(b.startTime).getTime() >= now,
-              )
-              .slice(0, 3)
-          : [],
-      );
-      setDebts(d);
-      setReady(true);
+      try {
+        const [anns, books, d] = await Promise.all([
+          fetchPortalAnnouncements(),
+          PORTAL_CLASSES_ENABLED
+            ? fetchPortalBookings(member.id)
+            : Promise.resolve([] as Booking[]),
+          fetchPortalDebt(),
+        ]);
+        if (cancelled) return;
+        setAnnouncement(anns[0] || null);
+        const now = Date.now();
+        setUpcoming(
+          PORTAL_CLASSES_ENABLED
+            ? books
+                .filter(
+                  (b) =>
+                    b.status !== "cancelled" &&
+                    new Date(b.startTime).getTime() >= now,
+                )
+                .slice(0, 3)
+            : [],
+        );
+        setDebts(d);
+      } catch {
+        if (cancelled) return;
+        setAnnouncement(null);
+        setUpcoming([]);
+        setDebts([]);
+        setLoadError(true);
+      } finally {
+        if (!cancelled) setReady(true);
+      }
     })();
     return () => {
       cancelled = true;
     };
-  }, [member]);
+  }, [member, reloadKey]);
 
   if (!member || !session || !ready) return <MemberWait />;
 
@@ -95,6 +108,10 @@ const MemberHome: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {loadError && (
+        <MemberLoadError onRetry={() => setReloadKey((value) => value + 1)} />
+      )}
 
       {!pending && member.status === "expired" && (
         <div className="mp-card mp-card--danger mb-3">

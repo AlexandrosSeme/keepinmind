@@ -12,9 +12,8 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Member photos: staff upload/stream/remove from the dashboard, members
- * manage their own photo from the portal. Photos live on the private disk
- * and stream only through authenticated endpoints.
+ * Member photos: staff upload/stream/remove from the dashboard. Photos live
+ * on the private disk and stream only through authenticated staff endpoints.
  */
 final class MemberPhotoTest extends TestCase
 {
@@ -125,7 +124,7 @@ final class MemberPhotoTest extends TestCase
     }
 
     #[Test]
-    public function a_member_can_upload_their_own_photo_from_the_portal(): void
+    public function a_member_cannot_manage_photos_from_the_portal(): void
     {
         $token = $this->portalToken();
 
@@ -133,46 +132,30 @@ final class MemberPhotoTest extends TestCase
             ->post('/api/v1/portal/me/photo', [
                 'photo' => UploadedFile::fake()->image('selfie.jpg', 320, 320),
             ])
-            ->assertOk()
-            ->assertJsonPath('data.has_photo', true);
+            ->assertNotFound();
 
         $this->withToken($token)
             ->get('/api/v1/portal/me/photo')
-            ->assertOk()
-            ->assertHeader('Content-Type', 'image/jpeg');
-    }
-
-    #[Test]
-    public function a_member_can_remove_their_own_photo_from_the_portal(): void
-    {
-        $token = $this->portalToken();
-
-        $this->withToken($token)
-            ->post('/api/v1/portal/me/photo', [
-                'photo' => UploadedFile::fake()->image('selfie.jpg', 320, 320),
-            ])->assertOk();
+            ->assertNotFound();
 
         $this->withToken($token)
             ->delete('/api/v1/portal/me/photo')
-            ->assertOk()
-            ->assertJsonPath('data.has_photo', false);
+            ->assertNotFound();
     }
 
     #[Test]
-    public function the_two_token_populations_stay_isolated_for_photos(): void
+    public function a_member_token_cannot_use_the_staff_photo_endpoints(): void
     {
         $portalToken = $this->portalToken();
 
-        // Member token on the staff surface.
         $this->withToken($portalToken)
             ->post("/api/v1/members/{$this->member->id}/photo", [
                 'photo' => UploadedFile::fake()->image('x.jpg', 50, 50),
             ])
             ->assertStatus(403);
 
-        // Staff token on the portal surface.
-        $this->actingAs($this->adminUser(), 'sanctum')
-            ->get('/api/v1/portal/me/photo')
+        $this->withToken($portalToken)
+            ->get("/api/v1/members/{$this->member->id}/photo")
             ->assertStatus(403);
     }
 

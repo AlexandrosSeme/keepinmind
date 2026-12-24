@@ -8,8 +8,7 @@ use Illuminate\Foundation\Http\FormRequest;
 
 /**
  * Photo upload payload. Authorization is deliberately permissive here and
- * enforced by route middleware instead (staff: members.update permission;
- * portal: the member may only touch their own photo endpoint).
+ * enforced by route middleware instead (staff: members.update permission).
  */
 class StorePhotoRequest extends FormRequest
 {

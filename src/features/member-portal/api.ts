@@ -292,14 +292,10 @@ export async function fetchPortalProfile(): Promise<Member | null> {
   }
 }
 
-async function portalGet<T>(path: string): Promise<T | null> {
+async function portalGet<T>(path: string): Promise<T> {
   const token = loadPortalToken();
-  if (!token) return null;
-  try {
-    return await portalCall<T>(path, { token });
-  } catch {
-    return null;
-  }
+  if (!token) throw new ApiError(401, "Not signed in");
+  return portalCall<T>(path, { token });
 }
 
 export interface PortalGymContact {
@@ -327,12 +323,48 @@ export async function fetchPortalGymContact(): Promise<PortalGymContact | null> 
   }
 }
 
+export type PortalVisitMethod = "qr" | "card" | "manual" | "self_scan";
+
+export interface PortalVisit {
+  id: number;
+  checkedInAt: string;
+  checkedOutAt: string | null;
+  method: PortalVisitMethod;
+}
+
+function visitMethod(value: unknown): PortalVisitMethod {
+  if (value === "card" || value === "manual" || value === "self_scan" || value === "qr") {
+    return value;
+  }
+  return "qr";
+}
+
+/** The signed-in member's check-ins, newest first. */
+export async function fetchPortalVisits(): Promise<PortalVisit[]> {
+  const payload = await portalGet<{
+    data?: Array<{
+      id?: number;
+      checked_in_at?: string;
+      checked_out_at?: string | null;
+      method?: string;
+    }>;
+  }>("/portal/visits");
+  return (payload.data ?? [])
+    .filter((item) => item.id && item.checked_in_at)
+    .map((item) => ({
+      id: Number(item.id),
+      checkedInAt: item.checked_in_at as string,
+      checkedOutAt: item.checked_out_at ?? null,
+      method: visitMethod(item.method),
+    }));
+}
+
 /** Announcements the signed-in member is allowed to see. */
 export async function fetchPortalAnnouncements(): Promise<Announcement[]> {
   const payload = await portalGet<{
     data?: Array<{ id?: number; title?: string; body?: string; published_at?: string }>;
   }>("/portal/announcements");
-  return (payload?.data ?? []).map((item) => ({
+  return (payload.data ?? []).map((item) => ({
     id: Number(item.id),
     title: item.title ?? "",
     body: item.body ?? "",
@@ -377,7 +409,7 @@ function toBooking(raw: PortalBookingPayload, memberId: number): Booking {
 /** The signed-in member's class bookings. */
 export async function fetchPortalBookings(memberId: number): Promise<Booking[]> {
   const payload = await portalGet<{ data?: PortalBookingPayload[] }>("/portal/bookings");
-  return (payload?.data ?? [])
+  return (payload.data ?? [])
     .map((item) => toBooking(item, memberId))
     .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime());
 }
@@ -387,15 +419,15 @@ export async function fetchPortalDebt(): Promise<Debt[]> {
   const payload = await portalGet<{
     data?: { debt_cents?: number; debt_overdue?: boolean };
   }>("/portal/me");
-  const cents = payload?.data?.debt_cents ?? 0;
+  const cents = payload.data?.debt_cents ?? 0;
   if (cents <= 0) return [];
   return [
     {
       id: 1,
       name: "",
       amount: cents / 100,
-      daysOverdue: payload?.data?.debt_overdue ? 1 : 0,
-      status: payload?.data?.debt_overdue ? "overdue" : "warning",
+      daysOverdue: payload.data?.debt_overdue ? 1 : 0,
+      status: payload.data?.debt_overdue ? "overdue" : "warning",
     },
   ];
 }
@@ -416,7 +448,7 @@ export async function fetchPortalSchedule(): Promise<ClassSession[]> {
       color?: string;
     }>;
   }>("/portal/schedule");
-  return (payload?.data ?? []).map((item) => ({
+  return (payload.data ?? []).map((item) => ({
     key: String(item.id),
     title: item.title ?? "",
     description: item.description ?? undefined,

@@ -10,6 +10,7 @@ import {
 import type { Booking, ClassSession } from "@/features/bookings";
 import { useMemberSession } from "../session/useMemberSession";
 import MemberWait from "../components/MemberWait";
+import MemberLoadError from "../components/MemberLoadError";
 import { MemberPageTitle } from "../components/MemberHeading";
 
 function buildDemoSessions(): ClassSession[] {
@@ -59,23 +60,33 @@ const MemberSchedule: React.FC = () => {
     ok: boolean;
   } | null>(null);
   const [usingDemo, setUsingDemo] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   const reload = useCallback(async () => {
     if (!member) return;
     setLoading(true);
-    const [sess, mine] = await Promise.all([
-      fetchPortalSchedule(),
-      fetchPortalBookings(member.id),
-    ]);
-    if (sess.length === 0) {
-      setSessions(buildDemoSessions());
-      setUsingDemo(true);
-    } else {
-      setSessions(sess);
+    setLoadError(false);
+    try {
+      const [sess, mine] = await Promise.all([
+        fetchPortalSchedule(),
+        fetchPortalBookings(member.id),
+      ]);
+      if (sess.length === 0) {
+        setSessions(buildDemoSessions());
+        setUsingDemo(true);
+      } else {
+        setSessions(sess);
+        setUsingDemo(false);
+      }
+      setMyBookings(mine.filter((b) => b.status !== "cancelled"));
+    } catch {
+      setSessions([]);
+      setMyBookings([]);
       setUsingDemo(false);
+      setLoadError(true);
+    } finally {
+      setLoading(false);
     }
-    setMyBookings(mine.filter((b) => b.status !== "cancelled"));
-    setLoading(false);
   }, [member]);
 
   useEffect(() => {
@@ -138,6 +149,8 @@ const MemberSchedule: React.FC = () => {
 
       {loading ? (
         <MemberWait label={t("schedule.loading")} />
+      ) : loadError ? (
+        <MemberLoadError onRetry={() => void reload()} />
       ) : sessions.length === 0 ? (
         <div className="mp-empty">
           <Calendar size={28} className="mb-2 opacity-50" />

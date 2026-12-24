@@ -31,7 +31,6 @@ use App\Modules\Portal\Controllers\PortalDeviceController;
 use App\Modules\Portal\Controllers\PortalEntryController;
 use App\Modules\Portal\Controllers\PortalMeasurementController;
 use App\Modules\Portal\Controllers\PortalNotificationController;
-use App\Modules\Portal\Controllers\PortalPhotoController;
 use App\Modules\Portal\Controllers\PortalPushController;
 use App\Modules\Portal\Controllers\PortalWaitlistController;
 use App\Modules\Portal\Controllers\PortalScheduleController;
@@ -123,11 +122,6 @@ Route::prefix('v1')->name('api.')->group(function (): void {
         Route::get('/devices', [PortalDeviceController::class, 'index'])->name('portal.devices.index');
         Route::delete('/devices/{device}', [PortalDeviceController::class, 'destroy'])
             ->whereNumber('device')->name('portal.devices.destroy');
-
-        // Self-service photo (upload / view / remove own photo only)
-        Route::get('/me/photo', [PortalPhotoController::class, 'show'])->name('portal.photo.show');
-        Route::post('/me/photo', [PortalPhotoController::class, 'store'])->name('portal.photo.store');
-        Route::delete('/me/photo', [PortalPhotoController::class, 'destroy'])->name('portal.photo.destroy');
 
         // Self-service progress tracking (body measurements)
         Route::get('/measurements', [PortalMeasurementController::class, 'index'])->name('portal.measurements.index');

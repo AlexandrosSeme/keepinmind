@@ -7,6 +7,7 @@ import { fetchPortalAnnouncements } from "../api";
 import { AnnouncementBody, type Announcement } from "@/features/announcements";
 import "@/features/announcements/components/RichTextEditor.scss";
 import MemberWait from "../components/MemberWait";
+import MemberLoadError from "../components/MemberLoadError";
 import { parseAnnouncementDate } from "../lib/announcements";
 
 const MemberAnnouncement: React.FC = () => {
@@ -14,15 +15,30 @@ const MemberAnnouncement: React.FC = () => {
   const { announcementId } = useParams();
   const [items, setItems] = useState<Announcement[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    let cancelled = false;
     (async () => {
       setLoading(true);
-      const data = await fetchPortalAnnouncements();
-      setItems(data);
-      setLoading(false);
+      setLoadError(false);
+      try {
+        const data = await fetchPortalAnnouncements();
+        if (cancelled) return;
+        setItems(data);
+      } catch {
+        if (cancelled) return;
+        setItems([]);
+        setLoadError(true);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     })();
-  }, []);
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
 
   useEffect(() => {
     const main = document.querySelector(".mp-main");
@@ -47,7 +63,9 @@ const MemberAnnouncement: React.FC = () => {
         {t("announcements.back")}
       </Link>
 
-      {!current ? (
+      {loadError ? (
+        <MemberLoadError onRetry={() => setReloadKey((value) => value + 1)} />
+      ) : !current ? (
         <div className="mp-empty">
           <Megaphone size={28} className="mb-2 opacity-50" />
           <div>{t("announcements.notFound")}</div>

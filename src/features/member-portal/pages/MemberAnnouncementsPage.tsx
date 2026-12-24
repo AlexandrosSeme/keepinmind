@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { fetchPortalAnnouncements } from "../api";
 import { announcementExcerpt, type Announcement } from "@/features/announcements";
 import MemberWait from "../components/MemberWait";
+import MemberLoadError from "../components/MemberLoadError";
 import { MemberPageTitle } from "../components/MemberHeading";
 import {
   announcementListDate,
@@ -19,15 +20,30 @@ const MemberAnnouncements: React.FC = () => {
   const [items, setItems] = useState<Announcement[]>([]);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    let cancelled = false;
     (async () => {
       setLoading(true);
-      const data = await fetchPortalAnnouncements();
-      setItems(data);
-      setLoading(false);
+      setLoadError(false);
+      try {
+        const data = await fetchPortalAnnouncements();
+        if (cancelled) return;
+        setItems(data);
+      } catch {
+        if (cancelled) return;
+        setItems([]);
+        setLoadError(true);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     })();
-  }, []);
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
 
   useEffect(() => {
     if (loading) return;
@@ -60,6 +76,8 @@ const MemberAnnouncements: React.FC = () => {
 
       {loading ? (
         <MemberWait label={t("common:loading")} />
+      ) : loadError ? (
+        <MemberLoadError onRetry={() => setReloadKey((value) => value + 1)} />
       ) : items.length === 0 ? (
         <div className="mp-empty">
           <Megaphone size={28} className="mb-2 opacity-50" />

@@ -803,22 +803,23 @@
 }
 
 /* Profile */
-.mp-profile-photo {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 3px solid var(--km-brand);
-}
-
 .mp-profile-initial {
   width: 64px;
   height: 64px;
-  font-size: 1.5rem;
+  font-size: 1.25rem;
+  letter-spacing: 0.04em;
 }
 
 .mp-profile-name {
   font-size: 1.15rem;
+}
+
+.mp-visit-method {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--km-text-muted);
 }
 
 .mp-login.is-tall .mp-login-card {
