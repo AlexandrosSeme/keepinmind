@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -16,6 +16,8 @@ import {
   fetchAnalyticsSession,
   fetchAnalyticsSessions,
 } from "../api";
+import PwaInstalls from "../components/PwaInstalls";
+import VisitCharts from "../components/VisitCharts";
 import type {
   AnalyticsKind,
   AnalyticsOverview,
@@ -177,20 +179,6 @@ const AnalyticsPage: React.FC = () => {
     if (detail) setSelected(detail.data);
   };
 
-  const maxPageViews = useMemo(
-    () =>
-      Math.max(1, ...(overview?.top_pages.map((page) => page.views) ?? [1])),
-    [overview],
-  );
-  const maxPeopleViews = useMemo(
-    () =>
-      Math.max(
-        1,
-        ...(overview?.top_people.map((person) => person.views) ?? [1]),
-      ),
-    [overview],
-  );
-
   const roleLabel = (
     role: string | null,
     sessionKind: AnalyticsSession["kind"],
@@ -286,60 +274,8 @@ const AnalyticsPage: React.FC = () => {
             </div>
           )}
 
-          {overview &&
-            (overview.top_pages.length > 0 ||
-              overview.top_people.length > 0) && (
-              <div className="km-visits-ranks">
-                <section className="km-visits-card">
-                  <h3>{t("lists.pages")}</h3>
-                  <ul>
-                    {overview.top_pages.map((page) => (
-                      <li key={page.path}>
-                        <div className="km-visits-rank__row">
-                          <span className="km-visits-path">{page.path}</span>
-                          <strong>{page.views}</strong>
-                        </div>
-                        <div className="km-visits-bar">
-                          <span
-                            style={{
-                              width: `${(page.views / maxPageViews) * 100}%`,
-                            }}
-                          />
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-                <section className="km-visits-card">
-                  <h3>{t("lists.people")}</h3>
-                  <ul>
-                    {overview.top_people.map((person) => (
-                      <li key={`${person.kind}-${person.name}-${person.role}`}>
-                        <div className="km-visits-rank__row">
-                          <span>
-                            {person.name}
-                            <em>
-                              {roleLabel(
-                                person.role,
-                                person.kind as AnalyticsSession["kind"],
-                              )}
-                            </em>
-                          </span>
-                          <strong>{person.views}</strong>
-                        </div>
-                        <div className="km-visits-bar">
-                          <span
-                            style={{
-                              width: `${(person.views / maxPeopleViews) * 100}%`,
-                            }}
-                          />
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              </div>
-            )}
+          {overview && <VisitCharts overview={overview} />}
+          {overview && <PwaInstalls overview={overview} />}
 
           <div className="km-visits-workspace">
             <section className="km-visits-card km-visits-feed">
@@ -400,6 +336,11 @@ const AnalyticsPage: React.FC = () => {
                                 {alertLabel}
                               </span>
                             )}
+                            {session.standalone && (
+                              <span className="km-visits-badge is-pwa">
+                                {t("pwa.badge")}
+                              </span>
+                            )}
                           </span>
                           <span className="km-visits-feed__device">
                             <DeviceIcon device={session.device} />
@@ -458,6 +399,7 @@ const AnalyticsPage: React.FC = () => {
                     </button>
                   </header>
 
+                  <div className="km-visits-detail__body">
                   <div className="km-visits-chips">
                     <span>
                       <DeviceIcon device={selected.session.device} />
@@ -470,6 +412,9 @@ const AnalyticsPage: React.FC = () => {
                     {selected.session.ip && <span>{selected.session.ip}</span>}
                     {selected.session.hostname && (
                       <span>{selected.session.hostname}</span>
+                    )}
+                    {selected.session.standalone && (
+                      <span>{t("pwa.badge")}</span>
                     )}
                   </div>
 
@@ -659,6 +604,7 @@ const AnalyticsPage: React.FC = () => {
                       {selected.session.user_agent}
                     </p>
                   )}
+                  </div>
                 </>
               ) : (
                 <div className="km-visits-placeholder">

@@ -13,7 +13,36 @@ export interface AnalyticsOverview {
   desktop_sessions: number;
   top_pages: { path: string; views: number }[];
   top_people: { name: string; role: string | null; kind: string; views: number }[];
+  timeline: { bucket: string; label: string; sessions: number; views: number }[];
+  pwa: AnalyticsPwaInstalls;
   pending_devices: AnalyticsPendingDevice[];
+}
+
+export interface AnalyticsPwaInstall {
+  user_id: number | null;
+  member_id: number | null;
+  name: string | null;
+  kind: "staff" | "member" | "guest" | string;
+  role: string | null;
+  member_code: string | null;
+  device: string | null;
+  os: string | null;
+  browser: string | null;
+  platform: "ios" | "android" | "desktop" | "other" | string;
+  opens: number;
+  sessions: number;
+  last_seen_at: string | null;
+  opened_in_period: boolean;
+}
+
+export interface AnalyticsPwaInstalls {
+  people: number;
+  members: number;
+  staff: number;
+  guests: number;
+  opened_in_period: number;
+  devices: { key: "ios" | "android" | "desktop" | "other" | string; people: number }[];
+  installs: AnalyticsPwaInstall[];
 }
 
 export interface AnalyticsPendingDevice {

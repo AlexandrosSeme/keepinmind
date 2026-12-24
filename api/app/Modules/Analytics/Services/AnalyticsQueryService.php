@@ -42,6 +42,8 @@ class AnalyticsQueryService
             'desktop_sessions' => (clone $views)->where('device', 'desktop')->distinct('session_key')->count('session_key'),
             'top_pages' => $this->topPages($from, $to),
             'top_people' => $this->topPeople($from, $to),
+            'timeline' => $this->timeline($from, $to, $period),
+            'pwa' => $this->pwaInstalls($from, $to),
             'pending_devices' => $this->pendingDevices(),
         ];
     }
@@ -213,6 +215,157 @@ class AnalyticsQueryService
     }
 
     /**
+     * Hourly buckets for today, daily buckets for longer periods.
+     *
+     * @return list<array{bucket: string, label: string, sessions: int, views: int}>
+     */
+    private function timeline(CarbonImmutable $from, CarbonImmutable $to, string $period): array
+    {
+        $hourly = $period === 'today';
+        $buckets = [];
+        $cursor = $hourly ? $from->startOfDay() : $from->startOfDay();
+        $end = $hourly ? $to->startOfHour() : $to->startOfDay();
+
+        while ($cursor <= $end) {
+            $key = $hourly ? $cursor->format('Y-m-d H:00') : $cursor->toDateString();
+            $buckets[$key] = [
+                'bucket' => $key,
+                'label' => $hourly ? $cursor->format('H:00') : $cursor->format('d/m'),
+                'sessions' => [],
+                'views' => 0,
+            ];
+            $cursor = $hourly ? $cursor->addHour() : $cursor->addDay();
+        }
+
+        $rows = $this->inRange($from, $to)->get(['session_key', 'created_at']);
+        foreach ($rows as $row) {
+            $at = CarbonImmutable::parse($row->created_at);
+            $key = $hourly ? $at->format('Y-m-d H:00') : $at->toDateString();
+            if (! isset($buckets[$key])) {
+                continue;
+            }
+            $buckets[$key]['views']++;
+            $buckets[$key]['sessions'][$row->session_key] = true;
+        }
+
+        return array_values(array_map(
+            static fn (array $bucket): array => [
+                'bucket' => $bucket['bucket'],
+                'label' => $bucket['label'],
+                'sessions' => count($bucket['sessions']),
+                'views' => $bucket['views'],
+            ],
+            $buckets,
+        ));
+    }
+
+    /**
+     * People who opened Melos as an installed home-screen app.
+     * The roster is all-time: an install stays visible after the selected period.
+     *
+     * @return array<string, mixed>
+     */
+    private function pwaInstalls(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $rows = AppPageView::query()
+            ->where('standalone', true)
+            ->orderByDesc('created_at')
+            ->get([
+                'user_id',
+                'member_id',
+                'actor_name',
+                'actor_kind',
+                'actor_role',
+                'member_code',
+                'device',
+                'os',
+                'browser',
+                'session_key',
+                'created_at',
+            ]);
+
+        $people = [];
+        foreach ($rows as $row) {
+            $key = $row->user_id
+                ? 'user:'.$row->user_id
+                : 'guest:'.($row->device ?: 'unknown').'|'.($row->os ?: 'unknown').'|'.($row->browser ?: 'unknown');
+
+            if (! isset($people[$key])) {
+                $people[$key] = [
+                    'user_id' => $row->user_id,
+                    'member_id' => $row->member_id,
+                    'name' => $row->actor_name,
+                    'kind' => $row->actor_kind ?: 'guest',
+                    'role' => $row->actor_role,
+                    'member_code' => $row->member_code,
+                    'device' => $row->device,
+                    'os' => $row->os,
+                    'browser' => $row->browser,
+                    'platform' => $this->pwaPlatform($row->os, $row->device),
+                    'opens' => 0,
+                    'sessions' => [],
+                    'last_seen_at' => $row->created_at?->toIso8601String(),
+                    'opened_in_period' => false,
+                ];
+            }
+
+            $people[$key]['opens']++;
+            $people[$key]['sessions'][$row->session_key] = true;
+            if ($row->created_at !== null && $row->created_at->betweenIncluded($from, $to)) {
+                $people[$key]['opened_in_period'] = true;
+            }
+        }
+
+        $installs = array_values(array_map(
+            static function (array $person): array {
+                $person['sessions'] = count($person['sessions']);
+
+                return $person;
+            },
+            $people,
+        ));
+
+        $devices = ['ios' => 0, 'android' => 0, 'desktop' => 0, 'other' => 0];
+        $audience = ['staff' => 0, 'member' => 0, 'guest' => 0];
+        foreach ($installs as $person) {
+            $devices[$person['platform']] = ($devices[$person['platform']] ?? 0) + 1;
+            $kind = in_array($person['kind'], ['staff', 'member', 'guest'], true) ? $person['kind'] : 'guest';
+            $audience[$kind]++;
+        }
+
+        return [
+            'people' => count($installs),
+            'members' => $audience['member'],
+            'staff' => $audience['staff'],
+            'guests' => $audience['guest'],
+            'opened_in_period' => count(array_filter($installs, static fn (array $person): bool => $person['opened_in_period'])),
+            'devices' => [
+                ['key' => 'ios', 'people' => $devices['ios']],
+                ['key' => 'android', 'people' => $devices['android']],
+                ['key' => 'desktop', 'people' => $devices['desktop']],
+                ['key' => 'other', 'people' => $devices['other']],
+            ],
+            'installs' => $installs,
+        ];
+    }
+
+    private function pwaPlatform(?string $os, ?string $device): string
+    {
+        $os = strtolower((string) $os);
+        if (str_contains($os, 'ios') || str_contains($os, 'iphone') || str_contains($os, 'ipad')) {
+            return 'ios';
+        }
+        if (str_contains($os, 'android')) {
+            return 'android';
+        }
+        if ($device === 'desktop' || str_contains($os, 'mac') || str_contains($os, 'windows') || str_contains($os, 'linux')) {
+            return 'desktop';
+        }
+
+        return 'other';
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function sessionRow(AppPageView $view, mixed $stat): array
@@ -365,7 +518,7 @@ class AnalyticsQueryService
             'devices' => $member->portalDevices
                 ->sortByDesc('last_used_at')
                 ->values()
-                ->map(function (PortalDevice $device) use ($shared): array {
+                ->map(function (PortalDevice $device) use ($member, $shared): array {
                     $others = $shared->get($device->device_uuid, collect());
 
                     return [
