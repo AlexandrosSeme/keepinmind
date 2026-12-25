@@ -14,8 +14,6 @@ final class CorsTest extends TestCase
     {
         config(['cors.allowed_origins' => [
             'https://colosseum.melos.gr',
-            'https://melos.gr',
-            'https://www.melos.gr',
         ]]);
 
         $this->withHeaders([
@@ -30,8 +28,6 @@ final class CorsTest extends TestCase
     {
         config(['cors.allowed_origins' => [
             'https://colosseum.melos.gr',
-            'https://melos.gr',
-            'https://www.melos.gr',
         ]]);
 
         $response = $this->withHeaders([

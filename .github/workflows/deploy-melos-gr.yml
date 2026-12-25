@@ -35,14 +35,14 @@ jobs:
           strip_components: 1
           overwrite: true
 
-      - name: Upload site to melos.gr
+      - name: Upload under-construction page to melos.gr
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USERNAME }}
           password: ${{ secrets.SSH_PASSWORD }}
           port: 22
-          source: "dist/*"
+          source: "marketing/index.html,marketing/sw.js,marketing/.htaccess"
           target: "/data/sites/web/pharmadiginetgr/subsites/melos.gr"
           strip_components: 1
           overwrite: true
