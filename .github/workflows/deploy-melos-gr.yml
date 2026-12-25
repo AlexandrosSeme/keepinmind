@@ -23,6 +23,9 @@ jobs:
           VITE_LARAVEL_API_URL: ${{ vars.VITE_LARAVEL_API_URL }}
         run: npm run build
 
+      - name: Build marketing site
+        run: npm run marketing:build
+
       - name: Upload site to colosseum.melos.gr
         uses: appleboy/scp-action@v0.1.7
         with:
@@ -35,16 +38,16 @@ jobs:
           strip_components: 1
           overwrite: true
 
-      - name: Upload under-construction page to melos.gr
+      - name: Upload marketing site to melos.gr
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USERNAME }}
           password: ${{ secrets.SSH_PASSWORD }}
           port: 22
-          source: "marketing/index.html,marketing/sw.js,marketing/.htaccess"
+          source: "marketing/dist/*,marketing/dist/.htaccess"
           target: "/data/sites/web/pharmadiginetgr/subsites/melos.gr"
-          strip_components: 1
+          strip_components: 2
           overwrite: true
 
       - name: Upload API

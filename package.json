@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "marketing:dev": "vite --config marketing/vite.config.ts",
+    "marketing:build": "tsc -p marketing/tsconfig.json --noEmit && vite build --config marketing/vite.config.ts"
   },
   "dependencies": {
     "@fullcalendar/core": "^6.1.19",
