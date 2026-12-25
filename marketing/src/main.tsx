@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import { LocaleProvider } from "./LocaleProvider";
 import "./styles.css";
 
 if ("serviceWorker" in navigator) {
@@ -21,6 +22,8 @@ if ("caches" in window) {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <LocaleProvider>
+      <App />
+    </LocaleProvider>
   </StrictMode>,
 );
