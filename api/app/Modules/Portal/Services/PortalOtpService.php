@@ -57,8 +57,8 @@ final class PortalOtpService
     }
 
     /**
-     * Phone-only sign-in requires an SMS code unless the gym explicitly turns
-     * the requirement off or no SMS transport is available.
+     * Phone sign-in asks for an SMS code only when the gym turns it on and
+     * an SMS provider is actually configured. PIN login stays the default.
      */
     public function otpRequired(): bool
     {

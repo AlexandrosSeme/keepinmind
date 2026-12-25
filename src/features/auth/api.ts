@@ -1,7 +1,6 @@
 import {
   api,
   ApiError,
-  getOrNull,
   LARAVEL_API_URL,
   LARAVEL_TOKEN_KEY,
   laravelRequest,
@@ -20,12 +19,6 @@ import {
   type StaffUser,
   type StaffUserUpdate,
 } from "./types";
-
-/**
- * Staff accounts in the `staff` collection of the local JSON API (db/db.json).
- * json-server has no auth, so passwords are stored in plain text and the role
- * rules below are enforced only here in the client. Fine for local use only.
- */
 
 interface StaffRecord extends StaffUser {
   password: string;
@@ -114,69 +107,46 @@ function assertCanManage(actor: StaffUser, role: StaffUser["role"]) {
 // ==================== SESSION ====================
 
 export async function getSessionUser(): Promise<StaffUser | null> {
-  if (LARAVEL_API_URL) {
-    if (!localStorage.getItem(LARAVEL_TOKEN_KEY)) return null;
-    try {
-      const body = await laravelRequest<{ data: LaravelUser }>("GET", "/auth/me");
-      const user = toStaffUser(body.data);
-      if (!user) localStorage.removeItem(LARAVEL_TOKEN_KEY);
-      return user;
-    } catch {
-      localStorage.removeItem(LARAVEL_TOKEN_KEY);
-      return null;
-    }
-  }
-
-  const id = Number(localStorage.getItem(SESSION_KEY));
-  if (!id) return null;
-  const record = await getOrNull<StaffRecord>(`/staff/${id}`).catch(() => null);
-  if (!record || !isStaffRole(record.role)) {
-    localStorage.removeItem(SESSION_KEY);
+  if (!LARAVEL_API_URL || !localStorage.getItem(LARAVEL_TOKEN_KEY)) return null;
+  try {
+    const body = await laravelRequest<{ data: LaravelUser }>("GET", "/auth/me");
+    const user = toStaffUser(body.data);
+    if (!user) localStorage.removeItem(LARAVEL_TOKEN_KEY);
+    return user;
+  } catch {
+    localStorage.removeItem(LARAVEL_TOKEN_KEY);
     return null;
   }
-  return toUser(record);
 }
 
 export const signIn = (email: string, password: string) =>
   call(async () => {
-    if (LARAVEL_API_URL) {
-      try {
-        const body = await laravelRequest<{
-          data: { token: string; user: LaravelUser };
-        }>("POST", "/auth/login", {
-          email: normalizeEmail(email),
-          password,
-          device_name: "keepinmind",
-        });
-        localStorage.setItem(LARAVEL_TOKEN_KEY, body.data.token);
-        let user = toStaffUser(body.data.user);
-        if (!user) {
-          const me = await laravelRequest<{ data: LaravelUser }>("GET", "/auth/me");
-          user = toStaffUser(me.data);
-        }
-        if (!user) {
-          localStorage.removeItem(LARAVEL_TOKEN_KEY);
-          throw new StaffAuthError("forbidden");
-        }
-        return user;
-      } catch (error) {
-        if (error instanceof StaffAuthError) throw error;
-        if (error instanceof ApiError && (error.status === 401 || error.status === 422)) {
-          throw new StaffAuthError("invalid_credentials");
-        }
-        throw error;
+    try {
+      const body = await laravelRequest<{
+        data: { token: string; user: LaravelUser };
+      }>("POST", "/auth/login", {
+        email: normalizeEmail(email),
+        password,
+        device_name: "keepinmind",
+      });
+      localStorage.setItem(LARAVEL_TOKEN_KEY, body.data.token);
+      let user = toStaffUser(body.data.user);
+      if (!user) {
+        const me = await laravelRequest<{ data: LaravelUser }>("GET", "/auth/me");
+        user = toStaffUser(me.data);
       }
+      if (!user) {
+        localStorage.removeItem(LARAVEL_TOKEN_KEY);
+        throw new StaffAuthError("forbidden");
+      }
+      return user;
+    } catch (error) {
+      if (error instanceof StaffAuthError) throw error;
+      if (error instanceof ApiError && (error.status === 401 || error.status === 422)) {
+        throw new StaffAuthError("invalid_credentials");
+      }
+      throw error;
     }
-
-    const [record] = await findByEmail(email);
-    if (!record || record.password !== password || !isStaffRole(record.role)) {
-      throw new StaffAuthError("invalid_credentials");
-    }
-    const updated = await api.patch<StaffRecord>(`/staff/${record.id}`, {
-      lastSignInAt: new Date().toISOString(),
-    });
-    localStorage.setItem(SESSION_KEY, String(record.id));
-    return toUser(updated);
   });
 
 export function signOut() {
@@ -195,17 +165,24 @@ export function signOut() {
 }
 
 export const changeOwnPassword = (
-  actor: StaffUser,
+  _actor: StaffUser,
   currentPassword: string,
   newPassword: string,
 ) =>
   call(async () => {
-    const record = await api.get<StaffRecord>(`/staff/${actor.id}`);
-    if (record.password !== currentPassword) {
-      throw new StaffAuthError("wrong_password");
-    }
     checkPassword(newPassword);
-    await api.patch(`/staff/${actor.id}`, { password: newPassword });
+    try {
+      await laravelRequest("PUT", "/auth/password", {
+        current_password: currentPassword,
+        password: newPassword,
+        password_confirmation: newPassword,
+      });
+    } catch (error) {
+      if (error instanceof ApiError && (error.status === 401 || error.status === 422)) {
+        throw new StaffAuthError("wrong_password");
+      }
+      throw error;
+    }
   });
 
 // ==================== USER MANAGEMENT ====================

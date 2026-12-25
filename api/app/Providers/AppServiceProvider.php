@@ -21,11 +21,11 @@ class AppServiceProvider extends ServiceProvider
     {
         Model::preventLazyLoading(! app()->isProduction());
 
-        // Auth endpoints: 10 attempts per minute per IP + email pair.
+        // Auth endpoints: 10 attempts per minute per IP + identity pair.
         RateLimiter::for('auth', function (Request $request) {
-            $email = (string) $request->input('email', '');
+            $identity = (string) ($request->input('email') ?: $request->input('phone') ?: '');
 
-            return Limit::perMinute(10)->by($request->ip().'|'.$email);
+            return Limit::perMinute(10)->by($request->ip().'|'.$identity);
         });
 
         // General API budget for authenticated traffic.

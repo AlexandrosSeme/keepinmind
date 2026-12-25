@@ -4,6 +4,7 @@ use App\Core\Domain\Exceptions\DomainRuleViolationException;
 use App\Core\Infrastructure\Http\Middleware\EnsurePermission;
 use App\Core\Infrastructure\Http\Middleware\EnsureStaff;
 use App\Core\Infrastructure\Http\Middleware\ForceJsonResponse;
+use App\Core\Infrastructure\Http\Middleware\SecurityHeaders;
 use App\Modules\Identity\Exceptions\InvalidCredentialsException;
 use App\Modules\Portal\Exceptions\PortalLoginException;
 use App\Modules\Portal\Exceptions\PortalOtpException;
@@ -33,6 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->api(prepend: [
             ForceJsonResponse::class,
+            SecurityHeaders::class,
         ]);
 
         $middleware->alias([

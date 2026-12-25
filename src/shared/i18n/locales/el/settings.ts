@@ -46,7 +46,7 @@ const settings = {
     authEmail: "Σύνδεση με email",
     authEmailHint: "Το μέλος μπαίνει με email και κωδικό.",
     phoneOtp: "Κωδικός SMS στην είσοδο με κινητό",
-    phoneOtpHint: "Ισχύει μόνο αν έχει ρυθμιστεί αποστολή SMS.",
+    phoneOtpHint: "Κλειστό. Αν ανοίξει, στέλνει SMS και έχει χρέωση.",
   },
   classes: {
     title: "Μαθήματα",

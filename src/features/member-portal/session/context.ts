@@ -13,6 +13,7 @@ export interface MemberSessionContextValue {
   member: Member | null;
   loading: boolean;
   login: (phone: string, pin: string) => Promise<MemberLoginOutcome>;
+  loginWithOtp: (phone: string, code: string) => Promise<MemberLoginOutcome>;
   setupPin: (phone: string, pin: string, pinConfirmation: string) => Promise<MemberLoginOutcome>;
   join: (input: WalkInInput) => Promise<string | null>;
   logout: () => void;

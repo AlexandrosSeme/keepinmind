@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -14,26 +14,42 @@ import InstallAppButton from "../components/InstallAppButton";
 import MemberJoinWizard from "../components/MemberJoinWizard";
 import MemberWait from "../components/MemberWait";
 import { useMemberSession } from "../session/useMemberSession";
-import { checkPortalPhoneRegistered, isPortalPin, loadMemberSession } from "../api";
+import {
+  checkPortalPhoneRegistered,
+  fetchPortalAuthConfig,
+  isPortalPin,
+  loadMemberSession,
+  requestMemberOtp,
+} from "../api";
 import "../styles/memberPortal.scss";
 
-type LoginStep = "phone" | "pin" | "setup";
+type LoginStep = "phone" | "pin" | "setup" | "otp";
 
 function pinDigits(value: string): string {
   return value.replace(/\D/g, "").slice(0, 4);
 }
 
+function otpDigits(value: string): string {
+  return value.replace(/\D/g, "").slice(0, 6);
+}
+
 const MemberLogin: React.FC = () => {
   const { t } = useTranslation("memberPortal");
-  const { session, login, setupPin, loading } = useMemberSession();
+  const { session, login, loginWithOtp, setupPin, loading } = useMemberSession();
   const [mode, setMode] = useState<"join" | "login">("login");
   const [step, setStep] = useState<LoginStep>("phone");
   const [phone, setPhone] = useState("");
   const [pin, setPin] = useState("");
   const [pinConfirmation, setPinConfirmation] = useState("");
+  const [otp, setOtp] = useState("");
+  const [phoneOtp, setPhoneOtp] = useState(false);
   const [unknownPhone, setUnknownPhone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    void fetchPortalAuthConfig().then((config) => setPhoneOtp(config.phoneOtp));
+  }, []);
 
   if (loading) {
     return <MemberWait screen />;
@@ -54,22 +70,60 @@ const MemberLogin: React.FC = () => {
     setPinConfirmation("");
   };
 
+  const sendOtp = async () => {
+    const result = await requestMemberOtp(phone);
+    if (result.error) {
+      setError(result.error);
+      return false;
+    }
+    setOtp("");
+    setStep("otp");
+    return true;
+  };
+
   const handlePhoneSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
     setSubmitting(true);
     const check = await checkPortalPhoneRegistered(phone);
-    setSubmitting(false);
     if (check.error) {
+      setSubmitting(false);
       setError(check.error);
       return;
     }
     if (!check.registered) {
+      setSubmitting(false);
       openRegister(true);
       return;
     }
+    if (phoneOtp) {
+      await sendOtp();
+      setSubmitting(false);
+      return;
+    }
+    setSubmitting(false);
     resetPinFields();
     setStep(check.hasPin ? "pin" : "setup");
+  };
+
+  const handleOtpSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    if (!/^\d{6}$/.test(otp)) {
+      setError(t("errors.otpInvalid"));
+      return;
+    }
+    setSubmitting(true);
+    const result = await loginWithOtp(phone, otp);
+    if (result.notFound) {
+      setSubmitting(false);
+      openRegister(true);
+      return;
+    }
+    if (result.error) {
+      setSubmitting(false);
+      setError(result.error);
+    }
   };
 
   const handlePinSubmit = async (event: React.FormEvent) => {
@@ -118,6 +172,14 @@ const MemberLogin: React.FC = () => {
   };
 
   const tall = mode === "join";
+  const subtitle =
+    step === "phone"
+      ? t("login.subtitle")
+      : step === "setup"
+        ? t("login.setupSubtitle")
+        : step === "otp"
+          ? t("login.otpSubtitle")
+          : t("login.pinSubtitle");
 
   return (
     <div className={tall ? "mp-login is-join is-tall" : "mp-login"}>
@@ -138,13 +200,7 @@ const MemberLogin: React.FC = () => {
         {mode === "login" ? (
           <>
             <div className="mp-login-hero">
-              <p className="mp-page-sub mb-0">
-                {step === "phone"
-                  ? t("login.subtitle")
-                  : step === "setup"
-                    ? t("login.setupSubtitle")
-                    : t("login.pinSubtitle")}
-              </p>
+              <p className="mp-page-sub mb-0">{subtitle}</p>
             </div>
             {step === "phone" ? (
               <form onSubmit={handlePhoneSubmit}>
@@ -185,6 +241,69 @@ const MemberLogin: React.FC = () => {
                   >
                     <UserPlus size={16} />
                     {t("login.register")}
+                  </button>
+                </div>
+              </form>
+            ) : step === "otp" ? (
+              <form onSubmit={handleOtpSubmit}>
+                {error && <div className="mp-error">{error}</div>}
+                <div className="mp-field">
+                  <label htmlFor="member-otp" className="mp-icon-label">
+                    <KeyRound size={13} aria-hidden="true" />
+                    {t("login.otp")} *
+                  </label>
+                  <input
+                    id="member-otp"
+                    className="mp-pin-input"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    pattern="\d{6}"
+                    placeholder="••••••"
+                    value={otp}
+                    onChange={(event) => setOtp(otpDigits(event.target.value))}
+                    required
+                  />
+                </div>
+                <div className="mp-login-actions">
+                  <button type="submit" className="mp-btn mp-btn-primary" disabled={submitting}>
+                    {submitting ? (
+                      <>
+                        <span className="spinner-border spinner-border-sm" aria-hidden="true" />
+                        {t("login.submitting")}
+                      </>
+                    ) : (
+                      <>
+                        <LogIn size={16} />
+                        {t("login.submit")}
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    className="mp-btn mp-btn-ghost"
+                    disabled={submitting}
+                    onClick={() => {
+                      setError(null);
+                      setSubmitting(true);
+                      void sendOtp().finally(() => setSubmitting(false));
+                    }}
+                  >
+                    {t("login.resendOtp")}
+                  </button>
+                  <button
+                    type="button"
+                    className="mp-btn mp-btn-ghost"
+                    disabled={submitting}
+                    onClick={() => {
+                      setError(null);
+                      setOtp("");
+                      setStep("phone");
+                    }}
+                  >
+                    <ArrowLeft size={16} />
+                    {t("login.backToPhone")}
                   </button>
                 </div>
               </form>
@@ -267,7 +386,11 @@ const MemberLogin: React.FC = () => {
               </form>
             )}
             <p className="text-muted text-center mb-0 mp-text-xs mp-login-note">
-              {step === "phone" ? t("login.help") : t("login.pinHelp")}
+              {step === "phone"
+                ? t("login.help")
+                : step === "otp"
+                  ? t("login.otpHelp")
+                  : t("login.pinHelp")}
             </p>
             <div className="mp-login-install">
               <InstallAppButton />

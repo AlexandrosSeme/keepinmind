@@ -49,7 +49,7 @@ const settings: LocaleShape<typeof el> = {
     authEmail: "Sign in with email",
     authEmailHint: "The member enters with email and password.",
     phoneOtp: "SMS code for phone sign-in",
-    phoneOtpHint: "Applies only when SMS sending is configured.",
+    phoneOtpHint: "Off. Turning it on sends SMS and costs money.",
   },
   classes: {
     title: "Classes",

@@ -100,7 +100,7 @@ php artisan test             # 64 tests, 200+ assertions
 
 ## Authentication & authorization
 
-- **Sanctum bearer tokens** (`POST /api/v1/auth/login` → `{ token, expires_at }`). Token lifetime: `SANCTUM_TOKEN_EXPIRATION` (default 30 days). Logout revokes only the current token; password change revokes all others.
+- **Sanctum bearer tokens** (`POST /api/v1/auth/login` → `{ token, expires_at }`). Token lifetime: `SANCTUM_TOKEN_EXPIRATION` (default 7 days). Logout revokes only the current token; password change revokes all others.
 - **RBAC**: roles (`admin`, `manager`, `receptionist`, `trainer` — editable via `PUT /roles/{id}/permissions`) carry permission slugs (`members.create`, `payments.refund`, …). The `admin` role bypasses the catalog.
 - Route middleware `permission:<slug>` authorizes endpoints; `FormRequest::authorize()` re-checks on writes.
 - Rate limiting: `throttle:auth` (10/min per IP+email) on auth endpoints, 240/min for authenticated traffic.

@@ -319,6 +319,102 @@ export interface PortalGymContact {
   email: string;
 }
 
+export interface PortalAuthConfig {
+  phoneOtp: boolean;
+  smsAvailable: boolean;
+}
+
+export async function fetchPortalAuthConfig(): Promise<PortalAuthConfig> {
+  try {
+    const payload = await portalCall<{
+      data?: { phone_otp?: boolean; sms_available?: boolean };
+    }>("/portal/config");
+    return {
+      phoneOtp: Boolean(payload.data?.phone_otp),
+      smsAvailable: Boolean(payload.data?.sms_available),
+    };
+  } catch {
+    return { phoneOtp: false, smsAvailable: false };
+  }
+}
+
+export async function requestMemberOtp(
+  phoneInput: string,
+): Promise<{ error: string | null; retryAfter: number | null }> {
+  const phone = nationalPhone(phoneInput);
+  if (phone.length !== NATIONAL_LENGTH) {
+    return { error: i18n.t("memberPortal:errors.invalidPhone"), retryAfter: null };
+  }
+
+  try {
+    await portalCall("/portal/otp/request", {
+      method: "POST",
+      body: { phone: phoneInput.trim() },
+    });
+    return { error: null, retryAfter: null };
+  } catch (error) {
+    if (error instanceof ApiError) {
+      if (error.code === "portal_otp_throttled") {
+        return {
+          error: i18n.t("memberPortal:errors.otpThrottled"),
+          retryAfter: null,
+        };
+      }
+      if (error.code === "portal_sms_unavailable") {
+        return { error: i18n.t("memberPortal:errors.smsUnavailable"), retryAfter: null };
+      }
+      if (error.code === "portal_phone_unknown") {
+        return { error: i18n.t("memberPortal:errors.notFound"), retryAfter: null };
+      }
+      return { error: error.message || i18n.t("memberPortal:errors.loginFailed"), retryAfter: null };
+    }
+    return { error: i18n.t("memberPortal:errors.loginError"), retryAfter: null };
+  }
+}
+
+export async function loginMemberByOtp(
+  phoneInput: string,
+  code: string,
+): Promise<MemberLoginResult> {
+  const phone = nationalPhone(phoneInput);
+  if (phone.length !== NATIONAL_LENGTH) {
+    return {
+      member: null,
+      error: i18n.t("memberPortal:errors.invalidPhone"),
+      notFound: false,
+      needsPinSetup: false,
+    };
+  }
+  if (!/^\d{6}$/.test(code)) {
+    return {
+      member: null,
+      error: i18n.t("memberPortal:errors.otpInvalid"),
+      notFound: false,
+      needsPinSetup: false,
+    };
+  }
+
+  try {
+    const payload = await portalCall<{
+      data?: { token?: string; member?: PortalMemberPayload };
+    }>("/portal/otp/verify", {
+      method: "POST",
+      body: { phone: phoneInput.trim(), code, ...(await portalDeviceHints()) },
+    });
+    return persistPortalLogin(payload, phone);
+  } catch (error) {
+    if (error instanceof ApiError && error.code === "portal_otp_invalid") {
+      return {
+        member: null,
+        error: i18n.t("memberPortal:errors.otpInvalid"),
+        notFound: false,
+        needsPinSetup: false,
+      };
+    }
+    return portalLoginError(error);
+  }
+}
+
 export async function fetchPortalGymContact(): Promise<PortalGymContact | null> {
   try {
     const payload = await portalCall<{

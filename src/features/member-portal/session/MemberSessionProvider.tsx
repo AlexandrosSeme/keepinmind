@@ -8,6 +8,7 @@ import {
   fetchPortalProfile,
   loadCachedMember,
   loadMemberSession,
+  loginMemberByOtp,
   loginMemberByPhone,
   memberFromSession,
   registerWalkIn,
@@ -122,11 +123,16 @@ export default function MemberSessionProvider({
 
   const login = async (phone: string, pin: string) => applyLogin(await loginMemberByPhone(phone, pin));
 
+  const loginWithOtp = async (phone: string, code: string) =>
+    applyLogin(await loginMemberByOtp(phone, code));
+
   const setupPin = async (phone: string, pin: string, pinConfirmation: string) =>
     applyLogin(await setupMemberPin(phone, pin, pinConfirmation));
 
   const join = async (input: WalkInInput) => {
-    let { member: m, error, status } = await registerWalkIn(input);
+    const registered = await registerWalkIn(input);
+    let { member: m, error } = registered;
+    const { status } = registered;
     if ((!m || error) && status !== undefined && status >= 500) {
       const recovered = await loginMemberByPhone(input.phone, input.pin);
       if (recovered.member) {
@@ -163,7 +169,7 @@ export default function MemberSessionProvider({
 
   return (
     <MemberSessionContext.Provider
-      value={{ session, member, loading, login, setupPin, join, logout, refreshMember }}
+      value={{ session, member, loading, login, loginWithOtp, setupPin, join, logout, refreshMember }}
     >
       {children}
     </MemberSessionContext.Provider>

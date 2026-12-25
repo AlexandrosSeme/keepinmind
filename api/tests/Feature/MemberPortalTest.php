@@ -122,6 +122,21 @@ final class MemberPortalTest extends TestCase
     }
 
     #[Test]
+    public function production_keeps_pin_login_when_sms_otp_is_off(): void
+    {
+        $this->app['env'] = 'production';
+        $this->assignPortalPin($this->member);
+
+        $this->getJson('/api/v1/portal/config')
+            ->assertOk()
+            ->assertJsonPath('data.phone_otp', false);
+
+        $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin())
+            ->assertOk()
+            ->assertJsonStructure(['data' => ['token']]);
+    }
+
+    #[Test]
     public function otp_request_accepts_formatted_and_international_phone_variants(): void
     {
         foreach (['+30 697 123 4567', '697 123 4567', '306971234567'] as $variant) {

@@ -2,7 +2,7 @@ type UmamiClient = {
   identify: (id: string, data?: Record<string, string>) => void;
 };
 
-const LIVE_HOSTS = new Set(["melos.gr", "www.melos.gr"]);
+const LIVE_HOSTS = new Set(["colosseum.melos.gr", "melos.gr", "www.melos.gr"]);
 
 function umami(): UmamiClient | undefined {
   return (window as Window & { umami?: UmamiClient }).umami;

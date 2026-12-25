@@ -8,9 +8,8 @@
 
 ### 1. Βάση Δεδομένων
 
-- **Αρχείο**: `supabase/supabase-card-lost-migration.sql`
-- Προστέθηκε πεδίο `card_lost` (boolean, default: false) στον πίνακα `members`
-- **Οδηγίες**: Τρέξε το SQL script στο Supabase SQL Editor
+- Το πεδίο `card_status` στο Laravel (`lost` / ενεργή κάρτα) καλύπτει την ακύρωση.
+- Τα παλιά Supabase SQL scripts έχουν αφαιρεθεί.
 
 ### 2. TypeScript Types
 
@@ -57,21 +56,6 @@
 - Αν κάποιος προσπαθήσει να χρησιμοποιήσει μια ακυρωμένη κάρτα, θα δει μήνυμα:
   - "Κάρτα Ακυρωμένη"
   - "Η κάρτα έχει σημειωθεί ως χαμένη/ακυρωμένη. Παρακαλώ επικοινωνήστε με τον διαχειριστή."
-
-## SQL Migration
-
-Τρέξε το παρακάτω SQL στο Supabase:
-
-```sql
--- Προσθήκη πεδίου card_lost
-ALTER TABLE public.members
-ADD COLUMN IF NOT EXISTS card_lost BOOLEAN DEFAULT FALSE;
-
--- Ενημέρωση υπάρχοντα records
-UPDATE public.members
-SET card_lost = FALSE
-WHERE card_lost IS NULL;
-```
 
 ## Σημειώσεις
 
