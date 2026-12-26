@@ -10,7 +10,7 @@ const dictionaries: Record<Language, Copy> = { el, en };
 function detectLanguage(): Language {
   const stored = localStorage.getItem(STORAGE_KEY);
   if (stored === "el" || stored === "en") return stored;
-  return navigator.language.toLowerCase().startsWith("el") ? "el" : "en";
+  return "el";
 }
 
 export function LocaleProvider({ children }: { children: ReactNode }) {

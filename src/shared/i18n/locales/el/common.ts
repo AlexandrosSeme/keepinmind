@@ -52,7 +52,7 @@ const common = {
     group: "Ομαδικό",
     program: "Πρόγραμμα",
     appointment: "Ραντεβού",
-    class: "Τάξη",
+    class: "Ομαδικό μάθημα",
     personal: "Personal",
     subscription: "Συνδρομή",
     hourly: "Ωριαία",

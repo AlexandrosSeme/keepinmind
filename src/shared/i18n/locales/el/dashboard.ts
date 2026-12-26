@@ -1,13 +1,13 @@
 const dashboard = {
-  title: "Dashboard",
+  title: "Αρχική",
   all: "Όλα",
   quickActions: {
     member: "Μέλος",
     payment: "Πληρωμή",
-    qr: "Σάρωση QR",
+    qr: "Έλεγχος εισόδου",
     manual: "Χειροκίνητη είσοδος",
     debt: "Οφειλή",
-    calendar: "Ημερολόγιο",
+    calendar: "Πρόγραμμα & κρατήσεις",
   },
   greeting: {
     morning: "Καλημέρα",
@@ -25,7 +25,7 @@ const dashboard = {
     gym: "Γυμναστήριο",
   },
   finance: {
-    title: "More",
+    title: "Περισσότερα",
     kpi: {
       recurring: "Μηνιαία επαναλ. έσοδα",
       recurringHint: "{{count}} ενεργές συνδρομές",

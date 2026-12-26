@@ -3,7 +3,7 @@ const auth = {
     admin: "Διαχειριστής (Dev)",
     owner: "Ιδιοκτήτης",
     trainer: "Γυμναστής",
-    accountant: "More",
+    accountant: "Περισσότερα",
   },
   logout: "Αποσύνδεση",
   fields: {
@@ -20,7 +20,7 @@ const auth = {
     forgotHint:
       "Ξεχάσατε τον κωδικό; Ζητήστε από τον διαχειριστή ή τον ιδιοκτήτη να τον αλλάξει.",
     memberHint: "Είστε μέλος;",
-    memberLink: "Μεταβείτε στην πύλη μέλους",
+    memberLink: "Σύνδεση μέλους",
   },
   changePassword: {
     title: "Αλλαγή κωδικού",
@@ -47,7 +47,7 @@ const auth = {
   forbidden: {
     title: "Δεν έχετε πρόσβαση",
     text: "Ο ρόλος σας δεν επιτρέπει την προβολή αυτής της σελίδας.",
-    back: "Επιστροφή στο Dashboard",
+    back: "Επιστροφή στην αρχική",
   },
 } as const;
 

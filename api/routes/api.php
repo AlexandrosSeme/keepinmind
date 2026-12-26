@@ -40,6 +40,8 @@ use App\Modules\Portal\Middleware\EnsureMember;
 use App\Modules\Reports\Controllers\ReportController;
 use App\Modules\Settings\Controllers\SettingController;
 use App\Modules\Staff\Controllers\StaffController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -53,6 +55,24 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::prefix('v1')->name('api.')->group(function (): void {
+    Route::post('/demo-request', function (Request $request) {
+        $data = $request->validate([
+            'name' => 'required|string|max:150',
+            'gym' => 'required|string|max:150',
+            'email' => 'required|email|max:150',
+            'phone' => 'nullable|string|max:40',
+        ]);
+
+        abort_if(in_array(config('mail.default'), ['log', 'array'], true), 503);
+
+        $body = collect($data)->map(fn ($value, $key) => "$key: $value")->implode("\n");
+        $sent = Mail::raw($body, fn ($message) => $message
+            ->to('info@melos.gr')
+            ->subject('Melos – Αίτημα παρουσίασης'));
+
+        return response()->json(['sent' => (bool) $sent], $sent ? 200 : 503);
+    })->middleware('throttle:5,1');
+
     Route::get('/ping', fn () => response()->json([
         'data' => ['app' => 'MELOS Gym Manager API', 'version' => 'v1', 'time' => now()->toIso8601String()],
     ]))->name('ping');

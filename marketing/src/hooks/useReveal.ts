@@ -29,14 +29,27 @@ export function useReveal<T extends HTMLElement>() {
       ([entry]) => {
         if (entry?.isIntersecting) {
           show();
-          observer.disconnect();
+          cleanup();
         }
       },
       { threshold: 0.08 },
     );
 
+    const onScroll = () => {
+      if (inView(node)) {
+        show();
+        cleanup();
+      }
+    };
+
+    const cleanup = () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", onScroll);
+    };
+
     observer.observe(node);
-    return () => observer.disconnect();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return cleanup;
   }, []);
 
   return ref;

@@ -1,6 +1,6 @@
 const attendance = {
   page: {
-    title: "Προσέλευση",
+    title: "Ιστορικό εισόδων",
     subtitle: "Καταγραφή εισόδων μελών",
     searchPlaceholder: "Αναζήτηση μέλους (όνομα, τηλέφωνο)...",
     day: "Ημέρα",
@@ -14,18 +14,18 @@ const attendance = {
     dayEmpty: "Δεν υπάρχουν είσοδοι αυτή την ημέρα",
   },
   tabs: {
-    programs: "Προγράμματα & Ραντεβού",
-    entranceLogs: "Logs Εισόδων",
+    programs: "Προγράμματα & ραντεβού",
+    entranceLogs: "Καταγραφές εισόδου",
   },
   filters: {
     allCategories: "Όλες οι κατηγορίες",
     group: "Ομαδικά",
     program: "Προγράμματα",
     appointment: "Ραντεβού",
-    class: "Τάξεις",
+    class: "Μαθήματα",
     allStatuses: "Όλες οι καταστάσεις",
     allMethods: "Όλοι οι τρόποι",
-    qr: "QR Code",
+    qr: "Κωδικός QR",
     manual: "Χειροκίνητα",
   },
   fields: {
@@ -44,7 +44,7 @@ const attendance = {
     recordedAt: "Ημερομηνία Καταγραφής",
     notes: "Σημειώσεις",
     subscriptionStatus: "Κατάσταση Συνδρομής",
-    validation: "Επικύρωση",
+    validation: "Έλεγχος",
     type: "Τύπος",
     message: "Μήνυμα",
     week: "Εβδομάδα",
@@ -58,7 +58,7 @@ const attendance = {
     record: "Καταγραφή",
   },
   records: {
-    title: "Καταγραφές Προσέλευσης",
+    title: "Καταγραφές εισόδου",
     empty: "Δεν βρέθηκαν καταγραφές",
   },
   entrance: {
@@ -67,13 +67,13 @@ const attendance = {
     invalid: "{{total}} Μη Έγκυρες",
     expiringSoon: "{{total}} Λήγουν Σύντομα",
     empty: "Δεν υπάρχουν logs εισόδων",
-    emptyHint: "Οι είσοδοι από QR scanner θα εμφανίζονται εδώ",
+    emptyHint: "Οι είσοδοι με QR θα εμφανίζονται εδώ",
     weekHint: "{{count}} αυτή την εβδομάδα",
     monthHint: "{{count}} αυτόν τον μήνα",
     yearHint: "{{count}} φέτος",
   },
   modal: {
-    title: "Καταγραφή Προσέλευσης - {{title}}",
+    title: "Καταγραφή παρουσιών - {{title}}",
     members: "Μέλη",
     noMembers: "Δεν υπάρχουν μέλη",
   },

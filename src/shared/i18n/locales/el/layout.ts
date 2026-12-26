@@ -1,16 +1,16 @@
 const layout = {
   nav: {
-    dashboard: "Dashboard",
-    financeSection: "More",
+    dashboard: "Αρχική",
+    financeSection: "Περισσότερα",
     finance: "Επισκόπηση",
     members: "Μέλη",
     subscriptions: "Συνδρομές",
     payments: "Πληρωμές",
     debts: "Οφειλές",
-    calendar: "Ημερολόγιο",
-    attendance: "Προσέλευση",
-    "qr-scanner": "Σάρωση QR Code",
-    "view-qr": "Προβολή QR Code",
+    calendar: "Πρόγραμμα & κρατήσεις",
+    attendance: "Ιστορικό εισόδων",
+    "qr-scanner": "Έλεγχος εισόδου",
+    "view-qr": "Προβολή κωδικού QR",
     "print-qr-codes": "Κάρτες",
     "portal-qr": "QR υποδοχής",
     notifications: "Ειδοποιήσεις",
@@ -18,7 +18,7 @@ const layout = {
     settings: "Ρυθμίσεις",
     staff: "Χρήστες",
     analytics: "Επισκεψιμότητα",
-    "member-portal": "Πύλη μέλους",
+    "member-portal": "Χώρος μέλους",
   },
   topbar: {
     welcome: "Καλώς ήρθατε στο σύστημα διαχείρισης",
@@ -29,7 +29,7 @@ const layout = {
   },
   notFound: {
     title: "Η σελίδα δεν βρέθηκε",
-    back: "Επιστροφή στο Dashboard",
+    back: "Επιστροφή στην αρχική",
   },
 } as const;
 

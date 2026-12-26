@@ -1,85 +1,33 @@
-import { CalendarDays, Clock3 } from "lucide-react";
-import { useMemo, useState } from "react";
-import { useReveal } from "../hooks/useReveal";
+import { useState } from "react";
+import { CalendarCheck, Check, Smartphone } from "lucide-react";
 import { useLocale } from "../locale";
-import { Icon } from "./Icon";
 
-export function Bookings() {
-  const { copy } = useLocale();
-  const ref = useReveal<HTMLElement>();
-  const [day, setDay] = useState(0);
-  const [taken, setTaken] = useState<Record<string, boolean>>({});
-
-  const classes = useMemo(
-    () => copy.bookings.classes.filter((item) => item.day === day),
-    [copy.bookings.classes, day],
-  );
-
-  return (
-    <section id="bookings" className="reveal" ref={ref}>
-      <div className="wrap bookings-layout">
-        <div>
-          <p className="eyebrow">{copy.bookings.eyebrow}</p>
-          <h2>{copy.bookings.title}</h2>
-          <p className="section-lead">{copy.bookings.text}</p>
-          <div className="day-row">
-            {copy.bookings.days.map((label, index) => (
-              <button
-                key={label}
-                type="button"
-                className={day === index ? "is-active" : undefined}
-                onClick={() => setDay(index)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className="class-list">
-            {classes.map((item) => {
-              const key = `${item.day}-${item.time}-${item.title}`;
-              const spots = item.spots + (taken[key] ? 1 : 0);
-              const full = spots >= item.max;
-              return (
-                <article className="class-card" key={key}>
-                  <div className="class-title">
-                    <span className="icon-badge">
-                      <Icon icon={Clock3} size={16} />
-                    </span>
-                    <div>
-                      <strong>
-                        {item.time} · {item.title}
-                      </strong>
-                      <small>
-                        {copy.bookings.coach} {item.coach}
-                      </small>
-                    </div>
-                  </div>
-                  <div className="class-meta">
-                    <span>
-                      {spots}/{item.max} {copy.bookings.spots}
-                    </span>
-                    <button
-                      type="button"
-                      className="btn"
-                      disabled={full || taken[key]}
-                      onClick={() => setTaken((current) => ({ ...current, [key]: true }))}
-                    >
-                      {taken[key] ? copy.bookings.booked : full ? copy.bookings.full : copy.bookings.book}
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+export function Bookings(){
+  const {language,copy:{bookings:b,portal}}=useLocale(),gr=language==="el";
+  const [day,change]=useState(0);
+  const [taken,set]=useState<number[]>([]);
+  const latest=b.classes[taken[0]];
+  return <section id="bookings"><div className="wrap">
+    <div className="split">
+      <div><div className="kicker">{b.eyebrow}</div><h2>{b.title}</h2><p>{gr?"Δοκίμασε μια κράτηση και δες πώς εμφανίζεται στο κινητό του μέλους.":"Try a booking and see the member’s phone update."}</p>
+      <div className="choices">{b.days.map((d,i)=><button key={d} onClick={()=>change(i)} aria-pressed={day===i}>{d}</button>)}</div>
+      {b.classes.map((c,i)=>{
+        if(c.day!==day)return null;
+        const mine=taken.includes(i),left=c.max-c.spots-Number(mine);
+        return <div key={i} className="lesson">
+          <div className="between"><div><strong>{c.time} · {c.title}</strong><small>{c.coach} · {left?(gr?left===1?"Τελευταία θέση":left+" διαθέσιμες θέσεις":left+" left"):b.full}</small></div>
+          <button className="btn" disabled={!mine&&!left} onClick={()=>set(mine?taken.filter(k=>k!==i):[i,...taken])}>{mine?(gr?"Ακύρωση":"Cancel"):left?b.book:b.full}</button></div>
+          <progress value={c.max-left} max={c.max}/>
         </div>
-        <figure className="photo-card">
-          <img src="/gym/studio.jpg" alt={copy.photos.studio} />
-          <figcaption>
-            <Icon icon={CalendarDays} />
-            {copy.nav.bookings}
-          </figcaption>
-        </figure>
-      </div>
-    </section>
-  );
+      })}</div>
+      <div className="deviceArea"><div className="device" aria-live="polite">
+        <b>Melos</b><CalendarCheck size={42}/>
+        <strong>{latest?b.booked:portal.nextClass}</strong>
+        <div>{latest?<>{b.days[latest.day]} · {latest.time}<h3>{latest.title}</h3>{latest.coach}</>:portal.className}</div>
+        <small>{taken.length? (gr?"Οι κρατήσεις μου":"My bookings")+" · "+taken.length:portal.member}</small>
+      </div></div>
+    </div>
+    <div id="portal" className="split"><div><div className="kicker"><Smartphone size={17}/>{portal.eyebrow}</div><h2>{portal.title}</h2></div>
+    <div>{portal.points.map(t=><div key={t} className="point"><Check size={19}/>{t}</div>)}</div></div>
+  </div></section>
 }
