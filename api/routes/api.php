@@ -77,6 +77,7 @@ Route::prefix('v1')->name('api.')->group(function (): void {
         'data' => ['app' => 'MELOS Gym Manager API', 'version' => 'v1', 'time' => now()->toIso8601String()],
     ]))->name('ping');
 
+    Route::post('/analytics/pulse', [PageViewController::class, 'pulse'])->middleware('throttle:analytics')->name('analytics.pulse');
     Route::middleware('throttle:analytics')
         ->post('/analytics/page-views', [PageViewController::class, 'store'])
         ->name('analytics.page-views.store');
@@ -165,6 +166,12 @@ Route::prefix('v1')->name('api.')->group(function (): void {
         Route::middleware('permission:dashboard.view')
             ->get('/dashboard', [DashboardController::class, 'show'])->name('dashboard.show');
 
+        Route::get('/analytics/activity', [AnalyticsController::class,'activity'])->name('analytics.activity');
+        Route::get('/analytics/traffic', [AnalyticsController::class, 'traffic'])->middleware('throttle:45,1')->name('analytics.traffic');
+        Route::get('/analytics/insights', [AnalyticsController::class, 'insights'])->name('analytics.insights');
+        Route::get('/analytics/members', [AnalyticsController::class, 'members'])->name('analytics.members');
+        Route::get('/analytics/security', [AnalyticsController::class, 'security'])->name('analytics.security');
+        Route::delete('/analytics/access/{id}', [AnalyticsController::class, 'revoke'])->whereNumber('id')->name('analytics.revoke');
         Route::get('/analytics/overview', [AnalyticsController::class, 'overview'])->name('analytics.overview');
         Route::get('/analytics/sessions', [AnalyticsController::class, 'sessions'])->name('analytics.sessions');
         Route::get('/analytics/sessions/{sessionKey}', [AnalyticsController::class, 'show'])

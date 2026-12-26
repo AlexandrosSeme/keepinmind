@@ -1,11 +1,12 @@
+import { pageName } from "../labels";
 import React, { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Bar, Line } from "react-chartjs-2";
+import { Line } from "react-chartjs-2";
 import type { ChartData } from "chart.js";
 import "@/shared/lib/chartjs";
 import { BRAND } from "@/shared/lib/brand";
-import DoughnutChart from "@/features/dashboard/components/DoughnutChart";
-import { cartesianOptions, verticalGradient } from "@/features/dashboard/lib/chartOptions";
+import { DoughnutChart } from "@/features/dashboard";
+import { cartesianOptions, verticalGradient } from "@/features/dashboard";
 import type { AnalyticsOverview } from "../types";
 
 interface VisitChartsProps {
@@ -13,11 +14,13 @@ interface VisitChartsProps {
 }
 
 const VisitCharts: React.FC<VisitChartsProps> = ({ overview }) => {
-  const { t } = useTranslation("analytics");
-  const timeline = overview.timeline ?? [];
-  const pages = overview.top_pages ?? [];
+  const { t, i18n } = useTranslation("analytics");
+  const timeline = overview.timeline;
+  const pages = overview.top_pages;
   const audienceTotal =
-    overview.staff_sessions + overview.member_sessions + overview.guest_sessions;
+    overview.staff_sessions +
+    overview.member_sessions +
+    overview.guest_sessions;
 
   const activityData: ChartData<"line"> = useMemo(
     () => ({
@@ -31,7 +34,7 @@ const VisitCharts: React.FC<VisitChartsProps> = ({ overview }) => {
           fill: true,
           tension: 0.35,
           borderWidth: 2.5,
-          pointRadius: 0,
+          pointRadius: timeline.length < 3 ? 3 : 0,
           pointHoverRadius: 4,
         },
         {
@@ -42,7 +45,7 @@ const VisitCharts: React.FC<VisitChartsProps> = ({ overview }) => {
           fill: true,
           tension: 0.35,
           borderWidth: 2,
-          pointRadius: 0,
+          pointRadius: timeline.length < 3 ? 3 : 0,
           pointHoverRadius: 4,
         },
       ],
@@ -50,34 +53,33 @@ const VisitCharts: React.FC<VisitChartsProps> = ({ overview }) => {
     [t, timeline],
   );
 
-  const pagesData: ChartData<"bar"> = useMemo(
-    () => ({
-      labels: pages.map((page) => page.path),
-      datasets: [
-        {
-          label: t("charts.views"),
-          data: pages.map((page) => page.views),
-          backgroundColor: pages.map((_, index) =>
-            index === 0 ? BRAND.yellow : BRAND.ink,
-          ),
-          borderRadius: 6,
-          barPercentage: 0.72,
-        },
-      ],
-    }),
-    [pages, t],
+  const peak = timeline.reduce<(typeof timeline)[number] | null>(
+    (best, p) => (p.views > (best?.views ?? 0) ? p : best),
+    null,
   );
-
+  const gr = i18n.language.startsWith("el");
   return (
     <div className="km-visits-charts">
       <section className="km-visits-card km-visits-chart">
         <header>
           <h3>{t("charts.activity")}</h3>
-          <p>{t("charts.activityHint")}</p>
+          <p>
+            {peak ? (
+              <>
+                {gr ? "Περισσότερες προβολές" : "Peak views"} ·{" "}
+                <b>{peak.label}</b> · {peak.views} {gr ? "προβολές" : "views"}
+              </>
+            ) : (
+              t("charts.activityHint")
+            )}
+          </p>
         </header>
         {timeline.some((point) => point.views > 0) ? (
           <div className="km-visits-chart__canvas">
-            <Line data={activityData} options={cartesianOptions<"line">({ legend: true })} />
+            <Line
+              data={activityData}
+              options={cartesianOptions<"line">({ legend: true })}
+            />
           </div>
         ) : (
           <p className="km-visits-empty">{t("charts.empty")}</p>
@@ -115,12 +117,23 @@ const VisitCharts: React.FC<VisitChartsProps> = ({ overview }) => {
           <p>{t("charts.pagesHint")}</p>
         </header>
         {pages.length > 0 ? (
-          <div className="km-visits-chart__canvas">
-            <Bar
-              data={pagesData}
-              options={cartesianOptions<"bar">({ horizontal: true })}
-            />
-          </div>
+          <ol className="page-ranking">
+            {pages.map((p) => (
+              <li key={p.path}>
+                <div>
+                  {pageName(p.path, gr)}
+                  <small>{p.path}</small>
+                </div>
+                <b>{p.views}</b>
+                <small>
+                  {(p.views / Math.max(1, overview.views)).toLocaleString(
+                    i18n.language,
+                    { style: "percent", maximumFractionDigits: 1 },
+                  )}
+                </small>
+              </li>
+            ))}
+          </ol>
         ) : (
           <p className="km-visits-empty">{t("charts.empty")}</p>
         )}

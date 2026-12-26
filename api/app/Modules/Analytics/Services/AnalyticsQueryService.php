@@ -11,9 +11,12 @@ use App\Modules\Portal\Models\PortalDevice;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class AnalyticsQueryService
 {
+    public function __construct(private readonly IpArea $areas) {}
+
     /**
      * @return array<string, mixed>
      */
@@ -22,7 +25,9 @@ class AnalyticsQueryService
         [$from, $to] = $this->range($period);
         $views = $this->inRange($from, $to);
 
-        $sessions = (clone $views)->distinct('session_key')->count('session_key');
+        $last = (clone $views)->selectRaw('MAX(id)')->groupBy('session_key');
+        $audience = AppPageView::whereIn('id', $last)->selectRaw('actor_kind, count(*) as amount')->groupBy('actor_kind')->pluck('amount', 'actor_kind');
+        $sessions = $audience->sum();
         $people = (clone $views)
             ->whereNotNull('user_id')
             ->distinct('user_id')
@@ -35,11 +40,12 @@ class AnalyticsQueryService
             'views' => (clone $views)->count(),
             'sessions' => $sessions,
             'people' => $people,
-            'staff_sessions' => (clone $views)->where('actor_kind', 'staff')->distinct('session_key')->count('session_key'),
-            'member_sessions' => (clone $views)->where('actor_kind', 'member')->distinct('session_key')->count('session_key'),
-            'guest_sessions' => (clone $views)->where('actor_kind', 'guest')->distinct('session_key')->count('session_key'),
+            'staff_sessions' => (int) $audience->get('staff', 0),
+            'member_sessions' => (int) $audience->get('member', 0),
+            'guest_sessions' => (int) $audience->get('guest', 0),
             'mobile_sessions' => (clone $views)->where('device', 'mobile')->distinct('session_key')->count('session_key'),
             'desktop_sessions' => (clone $views)->where('device', 'desktop')->distinct('session_key')->count('session_key'),
+            'tablet_sessions' => (clone $views)->where('device', 'tablet')->distinct('session_key')->count('session_key'),
             'top_pages' => $this->topPages($from, $to),
             'top_people' => $this->topPeople($from, $to),
             'timeline' => $this->timeline($from, $to, $period),
@@ -51,53 +57,39 @@ class AnalyticsQueryService
     /**
      * @return array{data: list<array<string, mixed>>, meta: array<string, int>}
      */
-    public function sessions(string $period, ?string $kind, ?string $search, int $page, int $perPage): array
+    public function sessions(string $period, ?string $kind, ?string $search, int $page, int $perPage, string $sort = 'time', string $dir = 'desc'): array
     {
         [$from, $to] = $this->range($period);
-        $matchingKeys = AppPageView::query()
-            ->whereBetween('created_at', [$from, $to])
-            ->when($search, function (Builder $query) use ($search): void {
-                $like = '%'.$search.'%';
-                $query->where(function (Builder $inner) use ($like): void {
-                    $inner->where('actor_name', 'like', $like)
-                        ->orWhere('actor_email', 'like', $like)
-                        ->orWhere('actor_phone', 'like', $like)
-                        ->orWhere('member_code', 'like', $like)
-                        ->orWhere('path', 'like', $like);
-                });
-            })
-            ->distinct()
-            ->pluck('session_key');
-
-        $latestIds = AppPageView::query()
-            ->selectRaw('MAX(id) as id')
-            ->whereBetween('created_at', [$from, $to])
-            ->whereIn('session_key', $matchingKeys)
-            ->groupBy('session_key')
-            ->pluck('id');
-
-        $latestAll = AppPageView::query()
-            ->whereIn('id', $latestIds)
-            ->when($kind, fn (Builder $query) => $query->where('actor_kind', $kind))
-            ->orderByDesc('created_at')
-            ->get();
-
-        $total = $latestAll->count();
-        $latest = $latestAll->slice(($page - 1) * $perPage, $perPage)->values()->keyBy('session_key');
-
-        $stats = AppPageView::query()
-            ->selectRaw('session_key, COUNT(*) as views, MIN(created_at) as started_at, MAX(created_at) as last_seen_at')
-            ->whereIn('session_key', $latest->keys())
-            ->whereBetween('created_at', [$from, $to])
-            ->groupBy('session_key')
-            ->get()
-            ->keyBy('session_key');
+        $base = AppPageView::query()->where(function ($q) use ($period, $from, $to) {
+            $q->whereBetween('created_at', [$from, $to]);
+            if ($period === 'live') {
+                $q->orWhereBetween('seen_at', [$from, $to]);
+            }
+        });
+        $ids = (clone $base)->selectRaw('MAX(id)')->groupBy('session_key');
+        $rows = AppPageView::query()->whereIn('id', $ids);
+        if ($search) {
+            $matching = (clone $base)->select('session_key')->where(function ($q) use ($search) {
+                foreach (['actor_name', 'actor_email', 'actor_phone', 'member_code', 'path', 'device', 'ip', 'hostname', 'os', 'browser'] as $field) {
+                    $q->orWhere($field, 'like', '%'.$search.'%');
+                }
+            });
+            $rows->whereIn('session_key', $matching);
+        }
+        $audience = (clone $rows)->selectRaw('actor_kind, count(*) as amount')->groupBy('actor_kind')->pluck('amount', 'actor_kind');
+        $rows->when($kind, fn ($q) => $q->where('actor_kind', $kind));
+        $total = $kind ? (int) $audience->get($kind, 0) : $audience->sum();
+        $stats = $base->selectRaw('session_key as visit_key, COUNT(*) as views, MIN(created_at) as started_at, MAX(COALESCE(seen_at,created_at)) as last_seen_at')->groupBy('session_key');
+        $column = match ($sort) {
+            'name' => 'actor_name','role' => 'actor_role','device' => 'device','os' => 'os','browser' => 'browser','ip' => 'ip','path' => 'path','views' => 'views',default => 'last_seen_at',
+        };
+        $latest = $rows->joinSub($stats, 'totals', 'session_key', '=', 'totals.visit_key')
+            ->orderBy($column, $dir)->orderByDesc('id')->forPage($page, $perPage)->get()->keyBy('session_key');
 
         $flags = $this->memberDeviceFlags($latest->pluck('member_id')->filter()->unique()->values());
 
-        $rows = $latest->map(function (AppPageView $view) use ($stats, $flags): array {
-            $stat = $stats->get($view->session_key);
-            $row = $this->sessionRow($view, $stat);
+        $rows = $latest->map(function (AppPageView $view) use ($flags): array {
+            $row = $this->sessionRow($view, $view);
             $row['device_alert'] = $view->member_id ? ($flags[$view->member_id] ?? null) : null;
 
             return $row;
@@ -106,6 +98,7 @@ class AnalyticsQueryService
         return [
             'data' => $rows,
             'meta' => [
+                'audience' => $audience,
                 'page' => $page,
                 'per_page' => $perPage,
                 'total' => $total,
@@ -121,7 +114,7 @@ class AnalyticsQueryService
     {
         $views = AppPageView::query()
             ->where('session_key', $sessionKey)
-            ->orderBy('created_at')
+            ->orderBy('created_at')->orderBy('id')
             ->get();
 
         if ($views->isEmpty()) {
@@ -134,21 +127,42 @@ class AnalyticsQueryService
         $session = $this->sessionRow($latest, (object) [
             'views' => $views->count(),
             'started_at' => $views->first()?->created_at,
-            'last_seen_at' => $latest->created_at,
+            'last_seen_at' => $latest->seen_at ?? $latest->created_at,
         ]);
         $session['device_alert'] = $latest->member_id
             ? ($this->memberDeviceFlags(collect([$latest->member_id]))[$latest->member_id] ?? null)
             : null;
 
+        $related = $latest->user_id ? DB::table('app_page_views')->where('user_id', $latest->user_id)
+            ->where('session_key', '!=', $sessionKey)->groupBy('session_key')
+            ->selectRaw('session_key, MIN(created_at) as started, COUNT(*) as hits')
+            ->orderByDesc('started')->limit(12)->get()
+            ->map(fn ($r) => ['key' => $r->session_key, 'start' => CarbonImmutable::parse($r->started)->toIso8601String(), 'views' => $r->hits]) : [];
+
+        $history = $latest->user_id ? AppPageView::where('user_id', $latest->user_id)
+            ->selectRaw('MIN(created_at) as first_at, COUNT(DISTINCT session_key) as sessions')->first() : null;
+        if ($history) {
+            $history->first_at = CarbonImmutable::parse($history->first_at)->toIso8601String();
+        }
+
         return [
+            'related' => $related,
             'session' => $session,
+            'active_seconds' => $views->sum('active_seconds'),
+            'history' => $history,
+            'events' => DB::table('analytics_events')->where('session_key', $sessionKey)
+                ->where(fn ($query) => $query->whereIn('user_id', $views->pluck('user_id')->filter())->orWhereNull('user_id'))
+                ->whereNotNull('action')->orderBy('id')->get(['action', 'created_at', 'status'])
+                ->map(fn ($row) => ['action' => $row->action, 'status' => $row->status, 'created_at' => CarbonImmutable::parse($row->created_at)->toIso8601String()]),
             'member' => $latest->member_id ? $this->memberContext((int) $latest->member_id) : null,
             'pages' => $views->map(fn (AppPageView $view): array => [
                 'id' => $view->id,
+                'active_seconds' => (int) $view->active_seconds,
+                'seen_at' => $view->seen_at ? CarbonImmutable::parse($view->seen_at)->toIso8601String() : null,
                 'path' => $view->path,
-                'query' => $view->query,
+                'query' => null,
                 'title' => $view->title,
-                'referrer' => $view->referrer,
+                'referrer' => $view->referrer ? (parse_url($view->referrer, PHP_URL_HOST) ?: (parse_url($view->referrer, PHP_URL_PATH) ?: null)) : null,
                 'hostname' => $view->hostname,
                 'created_at' => $view->created_at?->toIso8601String(),
             ])->all(),
@@ -158,16 +172,28 @@ class AnalyticsQueryService
     /**
      * @return array{0: CarbonImmutable, 1: CarbonImmutable}
      */
-    private function range(string $period): array
+    public function range(string $period): array
     {
-        $to = CarbonImmutable::now();
-        $from = match ($period) {
-            '7d' => $to->subDays(7),
-            '30d' => $to->subDays(30),
-            default => $to->startOfDay(),
-        };
+        $to = CarbonImmutable::now(config('analytics.timezone'));
+        if (str_contains($period, ':')) {
+            [$first, $last] = explode(':', $period);
+            $from = CarbonImmutable::parse($first, $to->timezone)->startOfDay();
+            $to = $to->min(CarbonImmutable::parse($last, $to->timezone)->endOfDay());
+        } elseif ($period === 'live') {
+            $from = $to->subMinutes(5);
+        } elseif ($period === 'yesterday') {
+            $to = $to->subDay()->endOfDay();
+            $from = $to->startOfDay();
+        } else {
+            $from = match ($period) {
+                '7d' => $to->subDays(6)->startOfDay(),
+                '30d' => $to->subDays(29)->startOfDay(),
+                '12m' => $to->subMonthsNoOverflow(11)->startOfMonth(),
+                default => $to->startOfDay(),
+            };
+        }
 
-        return [$from, $to];
+        return [$from->utc(), $to->utc()];
     }
 
     private function inRange(CarbonImmutable $from, CarbonImmutable $to): Builder
@@ -221,26 +247,31 @@ class AnalyticsQueryService
      */
     private function timeline(CarbonImmutable $from, CarbonImmutable $to, string $period): array
     {
-        $hourly = $period === 'today';
+        $tz = config('analytics.timezone');
+        $local = $from->setTimezone($tz);
+        $until = $to->setTimezone($tz);
+        $hourly = $local->isSameDay($until);
+        $monthly = $from->diffInDays($to) > 90;
+        $format = $hourly ? 'Y-m-d H:00' : ($monthly ? 'Y-m' : 'Y-m-d');
         $buckets = [];
-        $cursor = $hourly ? $from->startOfDay() : $from->startOfDay();
-        $end = $hourly ? $to->startOfHour() : $to->startOfDay();
+        $cursor = $monthly ? $local->startOfMonth() : $local->startOfDay();
+        $end = $until;
 
         while ($cursor <= $end) {
-            $key = $hourly ? $cursor->format('Y-m-d H:00') : $cursor->toDateString();
+            $key = $cursor->format($format);
             $buckets[$key] = [
                 'bucket' => $key,
-                'label' => $hourly ? $cursor->format('H:00') : $cursor->format('d/m'),
+                'label' => $hourly ? $cursor->format('H:00') : $cursor->format($monthly ? 'm/Y' : 'd/m'),
                 'sessions' => [],
                 'views' => 0,
             ];
-            $cursor = $hourly ? $cursor->addHour() : $cursor->addDay();
+            $cursor = $hourly ? $cursor->addHour() : ($monthly ? $cursor->addMonth() : $cursor->addDay());
         }
 
-        $rows = $this->inRange($from, $to)->get(['session_key', 'created_at']);
+        $rows = $this->inRange($from, $to)->select(['session_key', 'created_at'])->cursor();
         foreach ($rows as $row) {
             $at = CarbonImmutable::parse($row->created_at);
-            $key = $hourly ? $at->format('Y-m-d H:00') : $at->toDateString();
+            $key = $at->setTimezone($tz)->format($format);
             if (! isset($buckets[$key])) {
                 continue;
             }
@@ -270,7 +301,7 @@ class AnalyticsQueryService
         $rows = AppPageView::query()
             ->where('standalone', true)
             ->orderByDesc('created_at')
-            ->get([
+            ->select([
                 'user_id',
                 'member_id',
                 'actor_name',
@@ -282,7 +313,7 @@ class AnalyticsQueryService
                 'browser',
                 'session_key',
                 'created_at',
-            ]);
+            ])->cursor();
 
         $people = [];
         foreach ($rows as $row) {
@@ -309,6 +340,7 @@ class AnalyticsQueryService
                 ];
             }
 
+            $people[$key]['first_seen_at'] = $row->created_at?->toIso8601String();
             $people[$key]['opens']++;
             $people[$key]['sessions'][$row->session_key] = true;
             if ($row->created_at !== null && $row->created_at->betweenIncluded($from, $to)) {
@@ -382,9 +414,9 @@ class AnalyticsQueryService
             'member_code' => $view->member_code,
             'profile' => $view->actor_profile,
             'path' => $view->path,
-            'query' => $view->query,
+            'query' => null,
             'title' => $view->title,
-            'referrer' => $view->referrer,
+            'referrer' => $view->referrer ? (parse_url($view->referrer, PHP_URL_HOST) ?: (parse_url($view->referrer, PHP_URL_PATH) ?: null)) : null,
             'device' => $view->device,
             'os' => $view->os,
             'browser' => $view->browser,
@@ -395,6 +427,7 @@ class AnalyticsQueryService
             'pixel_ratio' => $view->pixel_ratio,
             'hostname' => $view->hostname,
             'ip' => $view->ip,
+            'area' => $this->areas->lookup($view->ip),
             'user_agent' => $view->user_agent,
             'standalone' => $view->standalone,
             'touch' => $view->touch,
@@ -489,6 +522,7 @@ class AnalyticsQueryService
         }
 
         $membership = $member->currentMembership;
+        $booking = $member->bookings()->with('session.classType')->latest('booked_at')->first();
         $lastVisit = Visit::query()
             ->where('member_id', $member->id)
             ->orderByDesc('checked_in_at')
@@ -513,6 +547,7 @@ class AnalyticsQueryService
             'membership_status' => $membership?->status?->value ?? $membership?->status,
             'membership_starts_at' => $membership?->starts_at?->toDateString(),
             'membership_ends_at' => $membership?->ends_at?->toDateString(),
+            'last_booking' => $booking ? ['title' => $booking->session?->displayTitle(), 'at' => $booking->booked_at?->toIso8601String()] : null,
             'last_check_in_at' => $lastVisit?->checked_in_at?->toIso8601String(),
             'check_ins_30d' => $checkIns,
             'devices' => $member->portalDevices

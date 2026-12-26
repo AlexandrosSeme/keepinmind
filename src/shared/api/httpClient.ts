@@ -1,3 +1,4 @@
+import { visitHeaders } from "@/shared/analytics/session";
 /**
  * Talks only to the Laravel API configured by VITE_LARAVEL_API_URL.
  */
@@ -73,7 +74,7 @@ async function laravelCall(
   }
 
   const token = localStorage.getItem(LARAVEL_TOKEN_KEY);
-  const headers: Record<string, string> = { Accept: "application/json" };
+  const headers: Record<string, string> = { Accept: "application/json", ...visitHeaders() };
   if (outgoing !== undefined) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
 
@@ -221,7 +222,7 @@ export async function laravelRequest<T>(
     throw new ApiError(0, "VITE_LARAVEL_API_URL is not set in .env");
   }
   const token = localStorage.getItem(LARAVEL_TOKEN_KEY);
-  const headers: Record<string, string> = { Accept: "application/json" };
+  const headers: Record<string, string> = { Accept: "application/json", ...visitHeaders() };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
 

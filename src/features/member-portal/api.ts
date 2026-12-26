@@ -1,3 +1,4 @@
+import { visitHeaders } from "@/shared/analytics/session";
 import { ApiError, LARAVEL_API_URL } from "@/shared/api/httpClient";
 import i18n from "@/shared/i18n";
 import { NATIONAL_LENGTH, nationalPhone } from "@/shared/lib/phone";
@@ -229,7 +230,7 @@ async function portalCall<T>(
   if (!LARAVEL_API_URL) {
     throw new ApiError(0, "VITE_LARAVEL_API_URL is not set in .env");
   }
-  const headers: Record<string, string> = { Accept: "application/json" };
+  const headers: Record<string, string> = { Accept: "application/json", ...visitHeaders() };
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
   if (options.token) headers.Authorization = `Bearer ${options.token}`;
 

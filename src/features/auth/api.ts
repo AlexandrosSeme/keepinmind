@@ -1,3 +1,4 @@
+import { visitHeaders } from "@/shared/analytics/session";
 import {
   api,
   ApiError,
@@ -158,6 +159,7 @@ export function signOut() {
       method: "POST",
       headers: {
         Accept: "application/json",
+        ...visitHeaders(),
         Authorization: `Bearer ${token}`,
       },
     }).catch(() => undefined);

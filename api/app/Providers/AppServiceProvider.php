@@ -19,6 +19,11 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        \Illuminate\Support\Facades\Event::listen(
+            \Illuminate\Foundation\Http\Events\RequestHandled::class,
+            \App\Modules\Analytics\Services\RecordActivity::class,
+        );
+
         Model::preventLazyLoading(! app()->isProduction());
 
         // Auth endpoints: 10 attempts per minute per IP + identity pair.

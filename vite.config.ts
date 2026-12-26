@@ -12,8 +12,26 @@ const laravelProxy = {
 };
 
 export default defineConfig({
+  // Separate dependency graphs, including simultaneous dev servers.
+  cacheDir: fileURLToPath(
+    new URL(
+      "./node_modules/.vite-crm-" +
+        (process.argv.join(" ").match(/--port[ =](\d+)/)?.[1] ?? "default") +
+        (process.argv.includes("127.0.0.1") ? "-ipv4" : ""),
+      import.meta.url,
+    ),
+  ),
+  optimizeDeps: {
+    include: [
+      "react",
+      "react-dom/client",
+      "@tanstack/react-table",
+      "@tanstack/react-table/legacy",
+    ],
+  },
   plugins: [react()],
   resolve: {
+    dedupe: ["react", "react-dom"],
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
     },

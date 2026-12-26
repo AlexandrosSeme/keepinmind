@@ -48,10 +48,10 @@ final class UserAgentParser
     private static function browser(string $ua): string
     {
         return match (true) {
-            preg_match('/Edg\//i', $ua) === 1 => 'Edge',
+            preg_match('/Edg(?:A|iOS)?\//i', $ua) === 1 => 'Edge',
             preg_match('/OPR\/|Opera/i', $ua) === 1 => 'Opera',
-            preg_match('/Chrome\//i', $ua) === 1 && preg_match('/Chromium/i', $ua) !== 1 => 'Chrome',
-            preg_match('/Firefox\//i', $ua) === 1 => 'Firefox',
+            preg_match('/(?:Chrome|CriOS)\//i', $ua) === 1 && preg_match('/Chromium/i', $ua) !== 1 => 'Chrome',
+            preg_match('/(?:Firefox|FxiOS)\//i', $ua) === 1 => 'Firefox',
             preg_match('/Safari\//i', $ua) === 1 => 'Safari',
             default => 'Unknown',
         };

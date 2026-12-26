@@ -7,6 +7,8 @@ const analytics: LocaleShape<typeof el> = {
     subtitle: "Who signed in, from where, and which pages they opened",
   },
   periods: {
+    yesterday: "Yesterday",
+    "12m": "12 months",
     today: "Today",
     "7d": "7 days",
     "30d": "30 days",
@@ -57,9 +59,9 @@ const analytics: LocaleShape<typeof el> = {
     empty: "No chart data for this period.",
   },
   pwa: {
-    title: "App installs",
+    title: "Standalone app usage",
     lead: "We count people who opened Melos from the home screen, not only from the browser.",
-    people: "Have installed",
+    people: "Usage profiles",
     members: "Members",
     staff: "Staff",
     guests: "Not signed in",
@@ -68,7 +70,7 @@ const analytics: LocaleShape<typeof el> = {
     devicesHint: "iPhone, Android or computer",
     audience: "Who has it",
     audienceHint: "Members, staff and guests",
-    list: "Who opened the installed app",
+    list: "First use · Sessions · Last use",
     empty: "Nobody has opened the installed app yet.",
     lastOpen: "Last opened",
     opens: "opens",
@@ -115,7 +117,7 @@ const analytics: LocaleShape<typeof el> = {
     expired: "Expired",
     cancelled: "Cancelled",
   },
-  search: "Name, email, phone or page",
+  search: "Name, IP, device, browser or page",
   table: {
     name: "Visits",
     views: "pages",

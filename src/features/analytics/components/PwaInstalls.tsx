@@ -1,3 +1,5 @@
+import { useSorting } from "./useSorting";
+import { Platform } from "./Platform";
 import React, { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -5,8 +7,8 @@ import { Bar } from "react-chartjs-2";
 import type { ChartData } from "chart.js";
 import "@/shared/lib/chartjs";
 import { BRAND } from "@/shared/lib/brand";
-import DoughnutChart from "@/features/dashboard/components/DoughnutChart";
-import { cartesianOptions } from "@/features/dashboard/lib/chartOptions";
+import { DoughnutChart } from "@/features/dashboard";
+import { cartesianOptions } from "@/features/dashboard";
 import { formatDateTime } from "@/shared/lib/date";
 import type { AnalyticsOverview, AnalyticsPwaInstall } from "../types";
 
@@ -16,7 +18,13 @@ interface PwaInstallsProps {
 
 function platformLabel(
   platform: string,
-  t: (key: "pwa.platforms.ios" | "pwa.platforms.android" | "pwa.platforms.desktop" | "pwa.platforms.other") => string,
+  t: (
+    key:
+      | "pwa.platforms.ios"
+      | "pwa.platforms.android"
+      | "pwa.platforms.desktop"
+      | "pwa.platforms.other",
+  ) => string,
 ): string {
   if (platform === "ios" || platform === "android" || platform === "desktop") {
     return t(`pwa.platforms.${platform}`);
@@ -25,7 +33,9 @@ function platformLabel(
 }
 
 const PwaInstalls: React.FC<PwaInstallsProps> = ({ overview }) => {
-  const { t } = useTranslation("analytics");
+  const { t, i18n } = useTranslation("analytics");
+  const sort = useSorting(),
+    gr = i18n.language.startsWith("el");
   const pwa = overview.pwa;
   const devices = (pwa?.devices ?? []).filter((item) => item.people > 0);
   const installs = pwa?.installs ?? [];
@@ -121,55 +131,95 @@ const PwaInstalls: React.FC<PwaInstallsProps> = ({ overview }) => {
               <h3>{t("pwa.list")}</h3>
               <span>{installs.length}</span>
             </header>
+            <div className="sort-strip">
+              {sort.controls(
+                gr
+                  ? [
+                      "Όνομα",
+                      "Πρώτη χρήση",
+                      "Λειτουργικό",
+                      "Browser",
+                      "Ρόλος",
+                      "Επισκέψεις",
+                      "Τελευταία χρήση",
+                    ]
+                  : [
+                      "Name",
+                      "First use",
+                      "OS",
+                      "Browser",
+                      "Role",
+                      "Visits",
+                      "Last use",
+                    ],
+                false,
+              )}
+            </div>
             <ul>
-              {installs.map((person) => {
-                const name = displayName(person);
-                const body = (
-                  <>
-                    <span className={`km-visits-avatar is-${person.kind}`}>
-                      {name.slice(0, 2).toUpperCase()}
-                    </span>
-                    <span className="km-visits-feed__who">
-                      <strong>{name}</strong>
-                      <small>
-                        {[
-                          person.member_code,
-                          platformLabel(person.platform, t),
-                          person.os,
-                          person.browser,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </small>
-                    </span>
-                    <span className={`km-visits-badge is-${person.kind}`}>
-                      {person.kind === "staff" ||
-                      person.kind === "member" ||
-                      person.kind === "guest"
-                        ? t(`kinds.${person.kind}`)
-                        : person.kind}
-                    </span>
-                    <span className="km-visits-feed__meta">
-                      <b>{person.opens}</b>
-                      <small>
-                        {person.last_seen_at
-                          ? formatDateTime(person.last_seen_at)
-                          : t("pwa.lastOpen")}
-                      </small>
-                    </span>
-                  </>
-                );
+              {sort
+                .ordered(
+                  installs,
+                  (p, i) =>
+                    [
+                      displayName(p),
+                      Date.parse(p.first_seen_at),
+                      p.os,
+                      p.browser,
+                      p.kind,
+                      p.sessions,
+                      p.last_seen_at ? Date.parse(p.last_seen_at) : null,
+                    ][i],
+                )
+                .map((person) => {
+                  const name = displayName(person);
+                  const body = (
+                    <>
+                      <span className={`km-visits-avatar is-${person.kind}`}>
+                        {name.slice(0, 2).toUpperCase()}
+                      </span>
+                      <span className="km-visits-feed__who">
+                        <strong>{name}</strong>
+                        <small>
+                          {[
+                            person.member_code,
+                            formatDateTime(person.first_seen_at),
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}{" "}
+                          <Platform value={person.os} />{" "}
+                          <Platform value={person.browser} />
+                        </small>
+                      </span>
+                      <span className={`km-visits-badge is-${person.kind}`}>
+                        {person.kind === "staff" ||
+                        person.kind === "member" ||
+                        person.kind === "guest"
+                          ? t(`kinds.${person.kind}`)
+                          : person.kind}
+                      </span>
+                      <span className="km-visits-feed__meta">
+                        <b>{person.sessions}</b>
+                        <small>
+                          {person.last_seen_at
+                            ? formatDateTime(person.last_seen_at)
+                            : t("pwa.lastOpen")}
+                        </small>
+                      </span>
+                    </>
+                  );
 
-                return (
-                  <li key={`${person.user_id ?? "guest"}-${person.platform}-${person.os}-${person.browser}`}>
-                    {person.member_id ? (
-                      <Link to={`/members/${person.member_id}`}>{body}</Link>
-                    ) : (
-                      <div>{body}</div>
-                    )}
-                  </li>
-                );
-              })}
+                  return (
+                    <li
+                      key={`${person.user_id ?? "guest"}-${person.platform}-${person.os}-${person.browser}`}
+                    >
+                      {person.member_id ? (
+                        <Link to={`/members/${person.member_id}`}>{body}</Link>
+                      ) : (
+                        <div>{body}</div>
+                      )}
+                    </li>
+                  );
+                })}
             </ul>
           </section>
         </>
