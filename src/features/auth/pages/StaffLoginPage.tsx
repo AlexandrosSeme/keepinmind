@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Navigate, useLocation, type Location } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { LanguageSwitcher, PageLoader } from "@/shared/ui";
+import { LanguageSwitcher, MelosMark, PageLoader } from "@/shared/ui";
 import { useStaffAuth } from "../session/useStaffAuth";
 
 const StaffLoginPage: React.FC = () => {
@@ -36,7 +36,10 @@ const StaffLoginPage: React.FC = () => {
         <div className="card-body p-4">
           <div className="d-flex justify-content-between align-items-start mb-4">
             <div>
-              <h1 className="h4 mb-1">Melos Gym Manager</h1>
+              <div className="d-flex align-items-center gap-2 mb-1">
+                <MelosMark className="staff-login-mark" title="Melos" />
+                <h1 className="h4 mb-0">Melos Gym Manager</h1>
+              </div>
               <p className="text-muted mb-0">{t("login.subtitle")}</p>
             </div>
             <LanguageSwitcher />

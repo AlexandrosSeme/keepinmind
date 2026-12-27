@@ -3,6 +3,7 @@ export type { StatusBadgeProps } from "./StatusBadge";
 export { STATUS_BADGE_MAP } from "./statusBadgeMap";
 export type { BadgeTone } from "./statusBadgeMap";
 export { default as PageLoader } from "./PageLoader";
+export { MelosMark } from "./MelosMark";
 export { default as PageHeader } from "./PageHeader";
 export type { PageHeaderProps } from "./PageHeader";
 export { default as Modal } from "./Modal";

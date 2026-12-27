@@ -10,7 +10,7 @@ import {
   BarChart3,
   User,
 } from "lucide-react";
-import { LanguageSwitcher } from "@/shared/ui";
+import { LanguageSwitcher, MelosMark } from "@/shared/ui";
 import InstallAppButton from "./InstallAppButton";
 import MemberDeviceWait from "./MemberDeviceWait";
 import MemberPendingNotice from "./MemberPendingNotice";
@@ -94,7 +94,7 @@ const MemberLayout: React.FC = () => {
       <header className="mp-top">
         <div className="mp-brand">
           <div className="mp-brand-mark">
-            <span>M</span>
+            <MelosMark />
           </div>
           <div>
             <div className="mp-brand-name">Melos</div>

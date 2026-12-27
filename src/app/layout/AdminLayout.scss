@@ -271,34 +271,35 @@
 }
 
 .logo {
-  background-color: var(--km-brand);
-  color: var(--km-on-brand);
-  border-radius: 10%;
-  width: 56px;
-  height: 56px;
+  background: none;
+  color: var(--km-brand);
+  width: auto;
+  height: auto;
   padding: 0;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  justify-content: center;
-  gap: 1px;
+  justify-content: flex-start;
+  gap: 0.4rem;
   font-family: var(--font-display);
-  text-transform: uppercase;
-  border: 4px double #111;
+  text-transform: none;
+  border: 0;
   line-height: 1;
   flex-shrink: 0;
 }
 
 .logo-mark {
-  font-size: 1.8rem;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: 0.02em;
+  width: 34px;
+  height: 26px;
+  display: block;
+  flex: none;
 }
 
 .logo-name {
-  font-size: 0.55rem;
-  font-weight: 700;
+  color: #fff;
+  font-size: 1.28rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
 }
 
 @media (max-width: 991.98px) {

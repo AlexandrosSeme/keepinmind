@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { hasAnyPermission, useStaffAuth } from "@/features/auth";
 import { staffPages, type StaffPage } from "@/app/router/staffPages";
+import { MelosMark } from "@/shared/ui";
 
 interface SidebarProps {
   open: boolean;
@@ -71,7 +72,7 @@ const Sidebar: React.FC<SidebarProps> = ({ open, onClose }) => {
       <aside className={`km-sidebar text-white ${open ? "is-open" : ""}`}>
         <div className="p-3 py-4 d-flex align-items-center justify-content-between km-sidebar-brand flex-shrink-0">
           <div className="logo" aria-label="Melos">
-            <span className="logo-mark">M</span>
+            <MelosMark className="logo-mark" />
             <span className="logo-name">Melos</span>
           </div>
           <div className="pt-1">

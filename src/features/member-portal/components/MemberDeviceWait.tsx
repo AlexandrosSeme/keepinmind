@@ -1,6 +1,7 @@
 import React from "react";
 import { LogOut, Smartphone } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { MelosMark } from "@/shared/ui";
 import { useMemberSession } from "../session/useMemberSession";
 
 const MemberDeviceWait: React.FC = () => {
@@ -14,7 +15,7 @@ const MemberDeviceWait: React.FC = () => {
         <div className="mp-login-head">
           <div className="mp-join-brand">
             <div className="mp-brand-mark" aria-hidden="true">
-              <span>M</span>
+              <MelosMark />
             </div>
             <div className="mp-join-brand__text">
               <div className="mp-join-brand__name">Melos</div>

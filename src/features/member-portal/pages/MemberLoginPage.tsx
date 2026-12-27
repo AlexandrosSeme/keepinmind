@@ -9,7 +9,7 @@ import {
   Phone,
   UserPlus,
 } from "lucide-react";
-import { LanguageSwitcher, PhoneField } from "@/shared/ui";
+import { LanguageSwitcher, MelosMark, PhoneField } from "@/shared/ui";
 import InstallAppButton from "../components/InstallAppButton";
 import MemberJoinWizard from "../components/MemberJoinWizard";
 import MemberWait from "../components/MemberWait";
@@ -188,7 +188,7 @@ const MemberLogin: React.FC = () => {
           <LanguageSwitcher className="mp-lang mp-login-lang" />
           <div className="mp-join-brand">
             <div className="mp-brand-mark" aria-hidden="true">
-              <span>M</span>
+              <MelosMark />
             </div>
             <div className="mp-join-brand__text">
               <div className="mp-join-brand__name">Melos</div>
