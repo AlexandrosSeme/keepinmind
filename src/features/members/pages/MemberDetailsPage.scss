@@ -640,13 +640,14 @@
 
 @media (min-width: 768px) {
   .km-member__medical-block:first-child .km-member__answers {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
   }
 }
 
 .km-member__answer {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.45rem;
   min-width: 0;
   min-height: 2.05rem;
@@ -654,6 +655,19 @@
   border-radius: 8px;
   background: var(--km-surface);
   border: 1px solid var(--km-border);
+}
+
+.km-member__answer.has-note {
+  align-items: flex-start;
+}
+
+.km-member__answer em {
+  flex: 1 0 100%;
+  color: var(--km-text);
+  font-size: 0.78rem;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 1.35;
 }
 
 .km-member__answer span {
@@ -1086,7 +1100,7 @@
   }
 
   .km-member__medical-block:first-child .km-member__answers {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: 1fr;
   }
 
   .km-member__answer {

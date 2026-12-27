@@ -57,15 +57,32 @@ class PortalRegisterRequest extends FormRequest
             'health.chest' => ['required', 'boolean'],
             'health.breathing' => ['required', 'boolean'],
             'health.dizzy' => ['required', 'boolean'],
-            'health.cause' => [
+            'health.chest_note' => [
                 'nullable',
                 'string',
                 'max:500',
-                Rule::requiredIf(fn (): bool => $this->boolean('health.chest')
-                    || $this->boolean('health.breathing')
-                    || $this->boolean('health.dizzy')),
+                Rule::requiredIf(fn (): bool => $this->boolean('health.chest') && ! $this->filled('health.cause')),
             ],
+            'health.breathing_note' => [
+                'nullable',
+                'string',
+                'max:500',
+                Rule::requiredIf(fn (): bool => $this->boolean('health.breathing') && ! $this->filled('health.cause')),
+            ],
+            'health.dizzy_note' => [
+                'nullable',
+                'string',
+                'max:500',
+                Rule::requiredIf(fn (): bool => $this->boolean('health.dizzy') && ! $this->filled('health.cause')),
+            ],
+            'health.cause' => ['nullable', 'string', 'max:500'],
             'health.musculoskeletal' => ['required', 'boolean'],
+            'health.musculoskeletal_note' => [
+                'nullable',
+                'string',
+                'max:500',
+                Rule::requiredIf(fn (): bool => $this->boolean('health.musculoskeletal')),
+            ],
             'health.medication' => ['required', 'boolean'],
             'health.medication_note' => [
                 'nullable',
@@ -75,6 +92,12 @@ class PortalRegisterRequest extends FormRequest
             ],
             'health.hospital' => ['nullable', 'string', 'max:1000'],
             'health.exercise_allowed' => ['required', 'boolean'],
+            'health.exercise_note' => [
+                'nullable',
+                'string',
+                'max:500',
+                Rule::requiredIf(fn (): bool => $this->exists('health.exercise_allowed') && ! $this->boolean('health.exercise_allowed')),
+            ],
             'health.other_note' => ['nullable', 'string', 'max:1000'],
             'consents' => ['required', 'array'],
             'consents.rules' => ['required', 'accepted'],

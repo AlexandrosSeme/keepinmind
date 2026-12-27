@@ -917,12 +917,17 @@ export interface WalkInHealth {
   chest: boolean;
   breathing: boolean;
   dizzy: boolean;
+  chestNote: string;
+  breathingNote: string;
+  dizzyNote: string;
   cause: string;
   musculoskeletal: boolean;
+  musculoskeletalNote: string;
   medication: boolean;
   medicationNote: string;
   hospital: string;
   exerciseAllowed: boolean;
+  exerciseNote: string;
   otherNote: string;
 }
 
@@ -999,14 +1004,21 @@ export async function registerWalkIn(
           chest: input.health.chest,
           breathing: input.health.breathing,
           dizzy: input.health.dizzy,
+          chest_note: input.health.chest ? input.health.chestNote.trim() : "",
+          breathing_note: input.health.breathing ? input.health.breathingNote.trim() : "",
+          dizzy_note: input.health.dizzy ? input.health.dizzyNote.trim() : "",
           cause: input.health.chest || input.health.breathing || input.health.dizzy
             ? input.health.cause.trim()
             : "",
           musculoskeletal: input.health.musculoskeletal,
+          musculoskeletal_note: input.health.musculoskeletal
+            ? input.health.musculoskeletalNote.trim()
+            : "",
           medication: input.health.medication,
           medication_note: input.health.medication ? input.health.medicationNote.trim() : "",
           hospital: input.health.hospital.trim(),
           exercise_allowed: input.health.exerciseAllowed,
+          exercise_note: input.health.exerciseAllowed ? "" : input.health.exerciseNote.trim(),
           other_note: input.health.otherNote.trim(),
         },
         consents: input.consents,

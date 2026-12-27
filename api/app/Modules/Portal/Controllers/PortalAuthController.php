@@ -55,7 +55,13 @@ class PortalAuthController extends Controller
         try {
             /** @var array<string, mixed> $health */
             $health = $request->validated('health');
-            $symptom = (bool) $health['chest'] || (bool) $health['breathing'] || (bool) $health['dizzy'];
+            $chestNote = (bool) $health['chest'] ? trim((string) ($health['chest_note'] ?? '')) : '';
+            $breathingNote = (bool) $health['breathing'] ? trim((string) ($health['breathing_note'] ?? '')) : '';
+            $dizzyNote = (bool) $health['dizzy'] ? trim((string) ($health['dizzy_note'] ?? '')) : '';
+            $cause = trim((string) ($health['cause'] ?? ''));
+            if ($cause === '') {
+                $cause = implode(' · ', array_values(array_filter([$chestNote, $breathingNote, $dizzyNote])));
+            }
             $address = trim(implode(', ', array_filter([
                 $request->filled('address') ? $request->string('address')->toString() : null,
                 $request->filled('area') ? $request->string('area')->toString() : null,
@@ -77,14 +83,23 @@ class PortalAuthController extends Controller
                         'chest' => (bool) $health['chest'],
                         'breathing' => (bool) $health['breathing'],
                         'dizzy' => (bool) $health['dizzy'],
-                        'cause' => $symptom ? trim((string) ($health['cause'] ?? '')) : '',
+                        'chest_note' => $chestNote,
+                        'breathing_note' => $breathingNote,
+                        'dizzy_note' => $dizzyNote,
+                        'cause' => $cause,
                         'musculoskeletal' => (bool) $health['musculoskeletal'],
+                        'musculoskeletal_note' => (bool) $health['musculoskeletal']
+                            ? trim((string) ($health['musculoskeletal_note'] ?? ''))
+                            : '',
                         'medication' => (bool) $health['medication'],
                         'medication_note' => (bool) $health['medication']
                             ? trim((string) ($health['medication_note'] ?? ''))
                             : '',
                         'hospital' => trim((string) ($health['hospital'] ?? '')),
                         'exercise_allowed' => (bool) $health['exercise_allowed'],
+                        'exercise_note' => (bool) $health['exercise_allowed']
+                            ? ''
+                            : trim((string) ($health['exercise_note'] ?? '')),
                         'other_note' => trim((string) ($health['other_note'] ?? '')),
                         'answered_at' => now()->toIso8601String(),
                     ],

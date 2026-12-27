@@ -18,6 +18,26 @@ import { checkPortalPhoneRegistered, isPortalPin, loadMemberSession, type WalkIn
 
 const SYMPTOMS = ["chest", "breathing", "dizzy"] as const;
 const YES_NO = ["chest", "breathing", "dizzy", "musculoskeletal", "medication", "exercise"] as const;
+const NOTE_FOR = {
+  chest: "chestNote",
+  breathing: "breathingNote",
+  dizzy: "dizzyNote",
+  musculoskeletal: "musculoskeletalNote",
+  medication: "medicationNote",
+  exercise: "exerciseNote",
+} as const;
+
+const EMPTY_NOTES = {
+  chestNote: "",
+  breathingNote: "",
+  dizzyNote: "",
+  musculoskeletalNote: "",
+  medicationNote: "",
+  exerciseNote: "",
+};
+
+const needsNote = (key: (typeof YES_NO)[number], value: boolean | null) =>
+  key === "exercise" ? value === false : value === true;
 
 const EMPTY_HEALTH: Record<(typeof YES_NO)[number], boolean | null> = {
   chest: null,
@@ -64,8 +84,7 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
   const [pinConfirmation, setPinConfirmation] = useState("");
   const [health, setHealth] = useState(EMPTY_HEALTH);
   const [conditions, setConditions] = useState("");
-  const [cause, setCause] = useState("");
-  const [medicationNote, setMedicationNote] = useState("");
+  const [notes, setNotes] = useState(EMPTY_NOTES);
   const [hospital, setHospital] = useState("");
   const [otherNote, setOtherNote] = useState("");
   const [rules, setRules] = useState(false);
@@ -80,6 +99,9 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
 
   const setAnswer = (key: (typeof YES_NO)[number], value: boolean) => {
     setHealth((current) => ({ ...current, [key]: value }));
+    if (!needsNote(key, value)) {
+      setNotes((current) => ({ ...current, [NOTE_FOR[key]]: "" }));
+    }
     setError(null);
   };
 
@@ -130,8 +152,7 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
         showError(t("join.missingHealth"));
         return;
       }
-      const symptomYes = SYMPTOMS.some((key) => health[key] === true);
-      if ((symptomYes && cause.trim() === "") || (health.medication && medicationNote.trim() === "")) {
+      if (YES_NO.some((key) => needsNote(key, health[key]) && notes[NOTE_FOR[key]].trim() === "")) {
         showError(t("join.missingNote"));
         return;
       }
@@ -151,12 +172,17 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
       chest: answers.chest,
       breathing: answers.breathing,
       dizzy: answers.dizzy,
-      cause,
+      chestNote: notes.chestNote,
+      breathingNote: notes.breathingNote,
+      dizzyNote: notes.dizzyNote,
+      cause: SYMPTOMS.map((key) => notes[NOTE_FOR[key]].trim()).filter(Boolean).join(" · "),
       musculoskeletal: answers.musculoskeletal,
+      musculoskeletalNote: notes.musculoskeletalNote,
       medication: answers.medication,
-      medicationNote,
+      medicationNote: notes.medicationNote,
       hospital,
       exerciseAllowed: answers.exercise,
+      exerciseNote: notes.exerciseNote,
       otherNote,
     };
     onWillFinish?.();
@@ -423,20 +449,19 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
               yes={t("join.yes")}
               no={t("join.no")}
               onChange={(value) => setAnswer(key, value)}
+              note={
+                needsNote(key, health[key])
+                  ? {
+                      label: t("join.note"),
+                      placeholder: t("join.notePlaceholder"),
+                      value: notes[NOTE_FOR[key]],
+                      onChange: (value) =>
+                        setNotes((current) => ({ ...current, [NOTE_FOR[key]]: value })),
+                    }
+                  : undefined
+              }
             />
           ))}
-          {SYMPTOMS.some((key) => health[key] === true) && (
-            <div className="mp-field">
-              <label htmlFor="join-cause">{t("join.cause")}</label>
-              <input
-                id="join-cause"
-                value={cause}
-                maxLength={500}
-                placeholder={t("join.causePlaceholder")}
-                onChange={(event) => setCause(event.target.value)}
-              />
-            </div>
-          )}
           <YesNo
             id="musculoskeletal"
             label={t("join.questions.musculoskeletal")}
@@ -444,6 +469,17 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
             yes={t("join.yes")}
             no={t("join.no")}
             onChange={(value) => setAnswer("musculoskeletal", value)}
+            note={
+              needsNote("musculoskeletal", health.musculoskeletal)
+                ? {
+                    label: t("join.note"),
+                    placeholder: t("join.notePlaceholder"),
+                    value: notes.musculoskeletalNote,
+                    onChange: (value) =>
+                      setNotes((current) => ({ ...current, musculoskeletalNote: value })),
+                  }
+                : undefined
+            }
           />
           <YesNo
             id="medication"
@@ -452,18 +488,18 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
             yes={t("join.yes")}
             no={t("join.no")}
             onChange={(value) => setAnswer("medication", value)}
+            note={
+              needsNote("medication", health.medication)
+                ? {
+                    label: t("join.medicationNote"),
+                    placeholder: t("join.medicationPlaceholder"),
+                    value: notes.medicationNote,
+                    onChange: (value) =>
+                      setNotes((current) => ({ ...current, medicationNote: value })),
+                  }
+                : undefined
+            }
           />
-          {health.medication === true && (
-            <div className="mp-field">
-              <label htmlFor="join-meds">{t("join.medicationNote")}</label>
-              <input
-                id="join-meds"
-                value={medicationNote}
-                maxLength={500}
-                onChange={(event) => setMedicationNote(event.target.value)}
-              />
-            </div>
-          )}
           <div className="mp-field">
             <label htmlFor="join-hospital">{t("join.hospital")}</label>
             <textarea
@@ -483,6 +519,17 @@ const MemberJoinWizard: React.FC<MemberJoinWizardProps> = ({
             yes={t("join.yes")}
             no={t("join.no")}
             onChange={(value) => setAnswer("exercise", value)}
+            note={
+              needsNote("exercise", health.exercise)
+                ? {
+                    label: t("join.exerciseNote"),
+                    placeholder: t("join.notePlaceholder"),
+                    value: notes.exerciseNote,
+                    onChange: (value) =>
+                      setNotes((current) => ({ ...current, exerciseNote: value })),
+                  }
+                : undefined
+            }
           />
           <div className="mp-field">
             <label htmlFor="join-other">{t("join.otherNote")}</label>
@@ -568,7 +615,13 @@ const YesNo: React.FC<{
   yes: string;
   no: string;
   onChange: (value: boolean) => void;
-}> = ({ id, label, value, yes, no, onChange }) => (
+  note?: {
+    label: string;
+    placeholder: string;
+    value: string;
+    onChange: (value: string) => void;
+  };
+}> = ({ id, label, value, yes, no, onChange, note }) => (
   <div className="mp-ask">
     <p id={`ask-${id}`}>{label}</p>
     <div className="mp-choice" role="group" aria-labelledby={`ask-${id}`}>
@@ -579,6 +632,20 @@ const YesNo: React.FC<{
         {no}
       </button>
     </div>
+    {note && (
+      <div className="mp-field mp-ask-note">
+        <label htmlFor={`join-note-${id}`}>{note.label}</label>
+        <textarea
+          id={`join-note-${id}`}
+          className="mp-area"
+          rows={3}
+          maxLength={500}
+          placeholder={note.placeholder}
+          value={note.value}
+          onChange={(event) => note.onChange(event.target.value)}
+        />
+      </div>
+    )}
   </div>
 );
 

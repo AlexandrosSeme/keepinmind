@@ -10,7 +10,15 @@ import {
 } from "../medicalDocumentApi";
 
 const HEALTH = ["chest", "breathing", "dizzy", "musculoskeletal", "medication", "exercise_allowed"] as const;
-const NOTES = ["conditions", "cause", "medication_note", "hospital", "other_note"] as const;
+const ANSWER_NOTES: Record<(typeof HEALTH)[number], string> = {
+  chest: "chest_note",
+  breathing: "breathing_note",
+  dizzy: "dizzy_note",
+  musculoskeletal: "musculoskeletal_note",
+  medication: "medication_note",
+  exercise_allowed: "exercise_note",
+};
+const NOTES = ["conditions", "cause", "hospital", "other_note"] as const;
 const CONSENTS = ["rules", "declaration", "contact"] as const;
 
 const flag = (value: unknown): boolean | null => (typeof value === "boolean" ? value : null);
@@ -94,12 +102,14 @@ const MemberOnboardingCard: React.FC<{
     key: (typeof HEALTH)[number] | (typeof CONSENTS)[number],
     value: boolean,
     yesMeans: "ok" | "alert",
+    note?: string,
   ) => {
     const tone = yesMeans === "ok" ? (value ? "ok" : "alert") : value ? "alert" : "calm";
     return (
-      <div className={`km-member__answer is-${tone}`} key={key}>
+      <div className={`km-member__answer is-${tone}${note ? " has-note" : ""}`} key={key}>
         <span>{t(`onboarding.${key}`)}</span>
         <strong>{value ? t("onboarding.yes") : t("onboarding.no")}</strong>
+        {note ? <em>{note}</em> : null}
       </div>
     );
   };
@@ -113,12 +123,23 @@ const MemberOnboardingCard: React.FC<{
             <div className="km-member__answers">
               {HEALTH.map((key) => {
                 const value = flag(health[key]);
-                return value === null ? null : answer(key, value, key === "exercise_allowed" ? "ok" : "alert");
+                if (value === null) return null;
+                const noteKey = ANSWER_NOTES[key];
+                const note = typeof health[noteKey] === "string" ? health[noteKey].trim() : "";
+                return answer(key, value, key === "exercise_allowed" ? "ok" : "alert", note || undefined);
               })}
             </div>
             {NOTES.map((key) => {
               const value = health[key];
               if (typeof value !== "string" || value.trim() === "") return null;
+              if (
+                key === "cause" &&
+                ["chest_note", "breathing_note", "dizzy_note"].some(
+                  (noteKey) => typeof health[noteKey] === "string" && health[noteKey].trim() !== "",
+                )
+              ) {
+                return null;
+              }
               return (
                 <p className="km-member__medical-note" key={key} title={value}>
                   <span>{t(`onboarding.${key}`)}</span>

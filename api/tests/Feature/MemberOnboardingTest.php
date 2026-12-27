@@ -155,6 +155,22 @@ final class MemberOnboardingTest extends TestCase
     }
 
     #[Test]
+    public function a_yes_health_answer_needs_a_description(): void
+    {
+        $this->postJson('/api/v1/portal/register', $this->portalSignup('6940007799', [
+            'health' => ['chest' => true],
+        ]))->assertStatus(422);
+
+        $this->postJson('/api/v1/portal/register', $this->portalSignup('6940007799', [
+            'health' => ['chest' => true, 'chest_note' => 'Πίεση όταν ανεβαίνω σκάλες'],
+        ]))->assertCreated();
+
+        $stored = Member::query()->whereHas('user', fn ($query) => $query->where('phone', '6940007799'))->first();
+        $this->assertSame('Πίεση όταν ανεβαίνω σκάλες', $stored?->onboarding['health']['chest_note'] ?? null);
+        $this->assertSame('Πίεση όταν ανεβαίνω σκάλες', $stored?->onboarding['health']['cause'] ?? null);
+    }
+
+    #[Test]
     public function registration_can_see_from_the_first_step_that_a_phone_is_already_used(): void
     {
         $this->postJson('/api/v1/portal/phone-check', ['phone' => '6900001111'])
