@@ -140,7 +140,13 @@ function Glyph({ value }: { value: string }) {
   );
 }
 
-export function Platform({ value }: { value?: string | null }) {
+export function Platform({
+  value,
+  compact = false,
+}: {
+  value?: string | null;
+  compact?: boolean;
+}) {
   const { t } = useTranslation("analytics");
   if (!value) return <>—</>;
   const title =
@@ -148,9 +154,12 @@ export function Platform({ value }: { value?: string | null }) {
       ? t(`devices.${value}`)
       : value;
   return (
-    <span className="mel-platform">
+    <span
+      className={"mel-platform" + (compact ? " is-compact" : "")}
+      title={title}
+    >
       <Glyph value={value} />
-      {title}
+      {!compact && title}
     </span>
   );
 }

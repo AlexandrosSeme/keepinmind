@@ -48,6 +48,12 @@ const labels: Record<string, [string, string]> = {
   announcements: ["Ανακοινώσεις", "Announcements"],
   bookings: ["Κρατήσεις", "Bookings"],
   qr: ["Ψηφιακή κάρτα", "QR pass"],
+  app: ["Εφαρμογή", "App"],
+  staff: ["Χρήστες", "Staff"],
+  users: ["Χρήστες", "Users"],
+  "portal-qr": ["QR υποδοχής", "Reception QR"],
+  "user-qr": ["QR χρήστη", "User QR"],
+  finance: ["Οικονομικά", "Finance"],
 };
 export const label = (key: string, gr: boolean) =>
   labels[key]?.[gr ? 0 : 1] ?? key;

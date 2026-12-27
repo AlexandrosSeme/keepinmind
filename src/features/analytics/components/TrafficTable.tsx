@@ -124,6 +124,7 @@ export function TrafficTable({ rows, local, type, name, total }: Props) {
                 <th
                   key={key}
                   scope="col"
+                  className={key === "text" ? "is-label" : "is-metric"}
                   aria-sort={
                     sort !== key ? "none" : desc ? "descending" : "ascending"
                   }
@@ -150,16 +151,20 @@ export function TrafficTable({ rows, local, type, name, total }: Props) {
           <tbody>
             {visible.map((r, i) => (
               <tr key={i}>
-                <th scope="row">
-                  {platform ? <Platform value={r.text} /> : title(r)}
-                  {pages && <small>{r.text}</small>}
+                <th scope="row" className="is-label">
+                  {platform ? (
+                    <Platform value={r.text} />
+                  ) : (
+                    title(r)
+                  )}
+                  {pages && title(r) !== r.text && <small>{r.text}</small>}
                   {type === "ip" && (
                     <small>
                       {gr ? "Εκτίμηση" : "Estimate"} · {areaName(r.area, gr)}
                     </small>
                   )}
                 </th>
-                <td>
+                <td className="is-metric">
                   <div className="traffic-volume">
                     <span aria-hidden="true">
                       <i style={{ width: (100 * r.count) / peak + "%" }} />
@@ -170,18 +175,20 @@ export function TrafficTable({ rows, local, type, name, total }: Props) {
                 </td>
                 {rich && (
                   <>
-                    {!endpoints && <td>{r.visits}</td>}
-                    <td>{r.accounts}</td>
-                    <td>
+                    {!endpoints && <td className="is-metric">{r.visits}</td>}
+                    <td className="is-metric">{r.accounts}</td>
+                    <td className="is-metric">
                       {elapsed(r.active)}
-                      {r.measured ? (
+                      {r.measured && r.measured !== r.count ? (
                         <small>
                           {r.measured} / {r.count}{" "}
                           {gr ? "μετρήσεις" : "measured"}
                         </small>
                       ) : null}
                     </td>
-                    <td>{r.latest && formatDateTime(r.latest)}</td>
+                    <td className="is-metric">
+                      {r.latest && formatDateTime(r.latest)}
+                    </td>
                   </>
                 )}
               </tr>

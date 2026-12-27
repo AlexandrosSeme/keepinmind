@@ -13,7 +13,13 @@ import {
   Globe,
   History,
   ListFilter,
+  Laptop,
+  Smartphone,
+  Tablet,
+  CalendarDays,
+  ChevronDown,
 } from "lucide-react";
+import { CardTitle, MetricGrid } from "../components/marks";
 import { PageLoader } from "@/shared/ui";
 import { formatDate, formatDateTime } from "@/shared/lib/date";
 import {
@@ -86,6 +92,18 @@ function displayName(session: AnalyticsSession, guestLabel: string): string {
   return session.name?.trim() || session.email || guestLabel;
 }
 
+function visitPersonKey(session: AnalyticsSession): string {
+  if (session.user_id) return `user:${session.user_id}`;
+  if (session.member_id) return `member:${session.member_id}`;
+  return [
+    "guest",
+    session.ip ?? "",
+    session.device ?? "",
+    session.os ?? "",
+    session.browser ?? "",
+  ].join(":");
+}
+
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   return `${parts[0]?.[0] ?? ""}${parts[1]?.[0] ?? ""}`.toUpperCase() || "?";
@@ -155,7 +173,7 @@ const AnalyticsPage: React.FC = () => {
     controls: orderVisits,
     index: orderIndex,
     dir: orderDir,
-  } = useSorting(8, true, () => setPage(1));
+  } = useSorting(5, true, () => setPage(1));
   const [meta, setMeta] = useState({
     total: 0,
     last_page: 1,
@@ -174,6 +192,7 @@ const AnalyticsPage: React.FC = () => {
   const [overview, setOverview] = useState<AnalyticsOverview | null>(null);
   const [sessions, setSessions] = useState<AnalyticsSession[]>([]);
   const [selected, setSelected] = useState<AnalyticsSessionDetail | null>(null);
+  const [openVisit, setOpenVisit] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -201,17 +220,7 @@ const AnalyticsPage: React.FC = () => {
             kind,
             query,
             page,
-            [
-              "name",
-              "role",
-              "device",
-              "os",
-              "browser",
-              "ip",
-              "path",
-              "views",
-              "time",
-            ][orderIndex],
+            ["name", "role", "device", "path", "views", "time"][orderIndex],
             orderDir,
           );
           if (cancelled) return;
@@ -278,6 +287,7 @@ const AnalyticsPage: React.FC = () => {
     setQuery("");
     setKind("");
     setSelected(null);
+    setOpenVisit(null);
   };
   return (
     <div className="km-visits">
@@ -371,6 +381,7 @@ const AnalyticsPage: React.FC = () => {
                   aria-pressed={custom}
                   onClick={() => showDates(!custom)}
                 >
+                  <CalendarDays size={14} aria-hidden="true" />
                   {gr ? "Ημερομηνίες" : "Dates"}
                 </button>
                 {custom && (
@@ -460,19 +471,34 @@ const AnalyticsPage: React.FC = () => {
           )}
           {overview && tab === 3 && (
             <>
-              <div className="km-visits-metrics">
-                {[
-                  [t("devices.mobile"), overview.mobile_sessions],
-                  [t("devices.desktop"), overview.desktop_sessions],
-                  [t("devices.tablet"), overview.tablet_sessions],
-                  [t("stats.sessions"), overview.sessions],
-                ].map(([name, value]) => (
-                  <article key={name}>
-                    <span>{name}</span>
-                    <strong>{value}</strong>
-                  </article>
-                ))}
-              </div>
+              <MetricGrid
+                items={[
+                  {
+                    key: "mobile",
+                    value: overview.mobile_sessions,
+                    label: t("devices.mobile"),
+                    icon: Smartphone,
+                  },
+                  {
+                    key: "desktop",
+                    value: overview.desktop_sessions,
+                    label: t("devices.desktop"),
+                    icon: Laptop,
+                  },
+                  {
+                    key: "tablet",
+                    value: overview.tablet_sessions,
+                    label: t("devices.tablet"),
+                    icon: Tablet,
+                  },
+                  {
+                    key: "sessions",
+                    value: overview.sessions,
+                    label: t("stats.sessions"),
+                    icon: History,
+                  },
+                ]}
+              />
               <PwaInstalls overview={overview} />
             </>
           )}
@@ -489,122 +515,242 @@ const AnalyticsPage: React.FC = () => {
                     : "Active in the last 5 minutes · updates every 15s"}
                 </div>
               )}
-              <div className="sort-strip">
-                {orderVisits(
-                  gr
-                    ? [
-                        "Όνομα",
-                        "Ρόλος",
-                        "Συσκευή",
-                        "Λειτουργικό",
-                        "Browser",
-                        "IP",
-                        "Σελίδα",
-                        "Προβολές",
-                        "Τελευταία επίσκεψη",
-                      ]
-                    : [
-                        "Name",
-                        "Role",
-                        "Device",
-                        "OS",
-                        "Browser",
-                        "IP",
-                        "Page",
-                        "Views",
-                        "Last visit",
-                      ],
-                  false,
-                )}
-              </div>
-              <section className="km-visits-card km-visits-feed">
+              <section className="km-visits-card km-visits-feed visits-board">
                 <header>
-                  <h3>{t("table.name")}</h3>
+                  <CardTitle icon={History}>{t("table.name")}</CardTitle>
                   <span>{meta.total}</span>
                 </header>
                 {sessions.length === 0 ? (
                   <p className="km-visits-empty">{t("table.empty")}</p>
                 ) : (
-                  <ul>
-                    {sessions.map((session) => {
-                      const name = displayName(session, t("detail.guest"));
-                      const active =
-                        selected?.session.session_key === session.session_key;
-                      const alertLabel = deviceAlertLabel(
-                        session.device_alert,
-                        t,
-                      );
-                      return (
-                        <li key={session.session_key}>
-                          <button
-                            type="button"
-                            className={active ? "is-active" : ""}
-                            onClick={() => void openSession(session)}
-                          >
-                            <span
-                              className={`km-visits-avatar is-${session.kind}`}
+                  <div className="visits-scroll">
+                    <table className="analysis-table visits-table">
+                      <thead>
+                        <tr>
+                          {orderVisits(
+                            gr
+                              ? [
+                                  "Όνομα",
+                                  "Ρόλος",
+                                  "Συσκευή",
+                                  "Σελίδα",
+                                  "Προβολές",
+                                  "Τελευταία επίσκεψη",
+                                ]
+                              : [
+                                  "Name",
+                                  "Role",
+                                  "Device",
+                                  "Page",
+                                  "Views",
+                                  "Last visit",
+                                ],
+                          )}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {[
+                          ...sessions
+                            .reduce((map, session) => {
+                              const key = visitPersonKey(session);
+                              const list = map.get(key) ?? [];
+                              list.push(session);
+                              map.set(key, list);
+                              return map;
+                            }, new Map<string, AnalyticsSession[]>())
+                            .entries(),
+                        ].flatMap(([key, items]) => {
+                          const ordered = [...items].sort(
+                            (a, b) =>
+                              Date.parse(b.last_seen_at) -
+                              Date.parse(a.last_seen_at),
+                          );
+                          const session = ordered[0];
+                          const name = displayName(session, t("detail.guest"));
+                          const many = ordered.length > 1;
+                          const expanded = openVisit === key;
+                          const views = ordered.reduce(
+                            (sum, item) => sum + item.views,
+                            0,
+                          );
+                          const active = ordered.some(
+                            (item) =>
+                              selected?.session.session_key ===
+                              item.session_key,
+                          );
+                          const alertLabel = deviceAlertLabel(
+                            session.device_alert,
+                            t,
+                          );
+                          const metaLine = [
+                            session.member_code,
+                            session.email && session.email !== name
+                              ? session.email
+                              : null,
+                            session.phone,
+                            session.area
+                              ? "≈ " + areaName(session.area, gr)
+                              : null,
+                            many
+                              ? `${ordered.length} ${t("visitCount")}`
+                              : null,
+                          ].filter(Boolean);
+                          const rows = [
+                            <tr
+                              key={key}
+                              className={
+                                (active ? "is-active" : "") +
+                                (expanded ? " is-open" : "")
+                              }
+                              tabIndex={0}
+                              onClick={() => {
+                                if (many) setOpenVisit(expanded ? null : key);
+                                else void openSession(session);
+                              }}
+                              onKeyDown={(event) => {
+                                if (
+                                  event.key === "Enter" ||
+                                  event.key === " "
+                                ) {
+                                  event.preventDefault();
+                                  if (many)
+                                    setOpenVisit(expanded ? null : key);
+                                  else void openSession(session);
+                                }
+                              }}
                             >
-                              {initials(name)}
-                            </span>
-                            <span className="km-visits-feed__who">
-                              <strong>{name}</strong>
-                              {session.area && (
-                                <small>≈ {areaName(session.area, gr)}</small>
-                              )}
-                              {[
-                                session.member_code,
-                                session.email,
-                                session.phone,
-                              ].filter(Boolean).length > 0 && (
-                                <small>
-                                  {[
-                                    session.member_code,
-                                    session.email,
-                                    session.phone,
-                                  ]
-                                    .filter(Boolean)
-                                    .join(" · ")}
-                                </small>
-                              )}
-                            </span>
-                            <span className="km-visits-feed__badges">
-                              <span
-                                className={`km-visits-badge is-${session.kind}`}
-                              >
-                                {roleLabel(session.role, session.kind)}
-                              </span>
-                              {alertLabel && (
-                                <span className="km-visits-badge is-alert">
-                                  {alertLabel}
+                              <th scope="row" className="is-label">
+                                <span className="visits-person">
+                                  <span
+                                    className={`km-visits-avatar is-${session.kind}`}
+                                  >
+                                    {initials(name)}
+                                  </span>
+                                  <span className="km-visits-feed__who">
+                                    <strong>{name}</strong>
+                                    {metaLine.length ? (
+                                      <small>{metaLine.join(" · ")}</small>
+                                    ) : null}
+                                  </span>
+                                  {many && (
+                                    <ChevronDown
+                                      size={15}
+                                      aria-hidden="true"
+                                      className="visit-expand"
+                                    />
+                                  )}
                                 </span>
-                              )}
-                              {session.standalone && (
-                                <span className="km-visits-badge is-pwa">
-                                  {t("pwa.badge")}
+                              </th>
+                              <td>
+                                <span className="km-visits-feed__badges">
+                                  <span
+                                    className={`km-visits-badge is-${session.kind}`}
+                                  >
+                                    {roleLabel(session.role, session.kind)}
+                                  </span>
+                                  {alertLabel && (
+                                    <span className="km-visits-badge is-alert">
+                                      {alertLabel}
+                                    </span>
+                                  )}
+                                  {session.standalone && (
+                                    <span className="km-visits-badge is-pwa">
+                                      {t("pwa.badge")}
+                                    </span>
+                                  )}
                                 </span>
-                              )}
-                            </span>
-                            <span className="km-visits-feed__device">
-                              <Platform value={session.device} />{" "}
-                              <Platform value={session.os} />{" "}
-                              <Platform value={session.browser} /> {session.ip}
-                            </span>
-                            <span className="km-visits-path">
-                              {pageName(session.path, gr)}
-                            </span>
-                            <span className="km-visits-feed__meta">
-                              <b>
-                                {session.views} {gr ? "προβολές" : "views"}
-                              </b>
-                              <small>
+                              </td>
+                              <td>
+                                <span className="km-visits-feed__device">
+                                  <Platform compact value={session.device} />
+                                  <Platform compact value={session.os} />
+                                  <Platform compact value={session.browser} />
+                                  {session.ip}
+                                </span>
+                              </td>
+                              <td>
+                                <span className="km-visits-path">
+                                  {pageName(session.path, gr)}
+                                </span>
+                              </td>
+                              <td className="is-metric">
+                                <b>{views}</b>
+                              </td>
+                              <td className="is-metric">
                                 {formatDateTime(session.last_seen_at)}
-                              </small>
-                            </span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                              </td>
+                            </tr>,
+                          ];
+                          if (many && expanded) {
+                            for (const visit of ordered) {
+                              rows.push(
+                                <tr
+                                  key={visit.session_key}
+                                  className={
+                                    "visit-child" +
+                                    (selected?.session.session_key ===
+                                    visit.session_key
+                                      ? " is-active"
+                                      : "")
+                                  }
+                                  tabIndex={0}
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    void openSession(visit);
+                                  }}
+                                  onKeyDown={(event) => {
+                                    if (
+                                      event.key === "Enter" ||
+                                      event.key === " "
+                                    ) {
+                                      event.preventDefault();
+                                      void openSession(visit);
+                                    }
+                                  }}
+                                >
+                                  <th scope="row" className="is-label">
+                                    <span className="visit-child__label">
+                                      {formatDateTime(visit.started_at)}
+                                    </span>
+                                  </th>
+                                  <td>
+                                    {visit.standalone && (
+                                      <span className="km-visits-badge is-pwa">
+                                        {t("pwa.badge")}
+                                      </span>
+                                    )}
+                                  </td>
+                                  <td>
+                                    <span className="km-visits-feed__device">
+                                      <Platform compact value={visit.device} />
+                                      <Platform compact value={visit.os} />
+                                      <Platform
+                                        compact
+                                        value={visit.browser}
+                                      />
+                                      {visit.ip}
+                                    </span>
+                                  </td>
+                                  <td>
+                                    <span className="km-visits-path">
+                                      {pageName(visit.path, gr)}
+                                    </span>
+                                  </td>
+                                  <td className="is-metric">
+                                    <b>{visit.views}</b>
+                                  </td>
+                                  <td className="is-metric">
+                                    {formatDateTime(visit.last_seen_at)}
+                                  </td>
+                                </tr>,
+                              );
+                            }
+                          }
+                          return rows;
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
               </section>
 

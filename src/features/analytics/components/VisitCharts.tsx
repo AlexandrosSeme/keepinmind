@@ -1,13 +1,15 @@
 import { pageName } from "../labels";
 import React, { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Line } from "react-chartjs-2";
+import { Bar, Line } from "react-chartjs-2";
 import type { ChartData } from "chart.js";
 import "@/shared/lib/chartjs";
 import { BRAND } from "@/shared/lib/brand";
 import { DoughnutChart } from "@/features/dashboard";
 import { cartesianOptions, verticalGradient } from "@/features/dashboard";
 import type { AnalyticsOverview } from "../types";
+import { CardTitle } from "./marks";
+import { ChartNoAxesCombined, PieChart, PanelsTopLeft } from "lucide-react";
 
 interface VisitChartsProps {
   overview: AnalyticsOverview;
@@ -53,6 +55,26 @@ const VisitCharts: React.FC<VisitChartsProps> = ({ overview }) => {
     [t, timeline],
   );
 
+  const pagesData: ChartData<"bar"> = useMemo(
+    () => ({
+      labels: pages.map((page) =>
+        pageName(page.path, i18n.language.startsWith("el")),
+      ),
+      datasets: [
+        {
+          label: t("charts.views"),
+          data: pages.map((page) => page.views),
+          backgroundColor: pages.map((_, index) =>
+            index === 0 ? BRAND.yellow : BRAND.ink,
+          ),
+          borderRadius: 6,
+          barPercentage: 0.72,
+        },
+      ],
+    }),
+    [i18n.language, pages, t],
+  );
+
   const peak = timeline.reduce<(typeof timeline)[number] | null>(
     (best, p) => (p.views > (best?.views ?? 0) ? p : best),
     null,
@@ -62,7 +84,9 @@ const VisitCharts: React.FC<VisitChartsProps> = ({ overview }) => {
     <div className="km-visits-charts">
       <section className="km-visits-card km-visits-chart">
         <header>
-          <h3>{t("charts.activity")}</h3>
+          <CardTitle icon={ChartNoAxesCombined}>
+            {t("charts.activity")}
+          </CardTitle>
           <p>
             {peak ? (
               <>
@@ -88,7 +112,7 @@ const VisitCharts: React.FC<VisitChartsProps> = ({ overview }) => {
 
       <section className="km-visits-card km-visits-chart">
         <header>
-          <h3>{t("charts.audience")}</h3>
+          <CardTitle icon={PieChart}>{t("charts.audience")}</CardTitle>
           <p>{t("charts.audienceHint")}</p>
         </header>
         {audienceTotal > 0 ? (
@@ -113,27 +137,16 @@ const VisitCharts: React.FC<VisitChartsProps> = ({ overview }) => {
 
       <section className="km-visits-card km-visits-chart">
         <header>
-          <h3>{t("charts.pages")}</h3>
+          <CardTitle icon={PanelsTopLeft}>{t("charts.pages")}</CardTitle>
           <p>{t("charts.pagesHint")}</p>
         </header>
         {pages.length > 0 ? (
-          <ol className="page-ranking">
-            {pages.map((p) => (
-              <li key={p.path}>
-                <div>
-                  {pageName(p.path, gr)}
-                  <small>{p.path}</small>
-                </div>
-                <b>{p.views}</b>
-                <small>
-                  {(p.views / Math.max(1, overview.views)).toLocaleString(
-                    i18n.language,
-                    { style: "percent", maximumFractionDigits: 1 },
-                  )}
-                </small>
-              </li>
-            ))}
-          </ol>
+          <div className="km-visits-chart__canvas">
+            <Bar
+              data={pagesData}
+              options={cartesianOptions<"bar">({ horizontal: true })}
+            />
+          </div>
         ) : (
           <p className="km-visits-empty">{t("charts.empty")}</p>
         )}

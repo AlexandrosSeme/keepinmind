@@ -42,7 +42,12 @@ export function useSorting(
         </button>
       );
       return header ? (
-        <th key={i} scope="col" aria-sort={direction}>
+        <th
+          key={i}
+          scope="col"
+          aria-sort={direction}
+          className={i === 0 ? "is-label" : "is-metric"}
+        >
           {button}
         </th>
       ) : (

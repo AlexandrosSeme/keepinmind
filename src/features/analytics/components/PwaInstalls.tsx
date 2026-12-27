@@ -11,6 +11,8 @@ import { DoughnutChart } from "@/features/dashboard";
 import { cartesianOptions } from "@/features/dashboard";
 import { formatDateTime } from "@/shared/lib/date";
 import type { AnalyticsOverview, AnalyticsPwaInstall } from "../types";
+import { CardTitle, MetricGrid } from "./marks";
+import { CalendarCheck, Smartphone, Users } from "lucide-react";
 
 interface PwaInstallsProps {
   overview: AnalyticsOverview;
@@ -60,6 +62,10 @@ const PwaInstalls: React.FC<PwaInstallsProps> = ({ overview }) => {
 
   const displayName = (person: AnalyticsPwaInstall) =>
     person.name?.trim() || t("detail.guest");
+  const initials = (name: string) => {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    return `${parts[0]?.[0] ?? ""}${parts[1]?.[0] ?? ""}`.toUpperCase() || "?";
+  };
 
   if (!pwa) return null;
 
@@ -67,29 +73,27 @@ const PwaInstalls: React.FC<PwaInstallsProps> = ({ overview }) => {
     <section className="km-visits-pwa">
       <header className="km-visits-pwa__intro">
         <div>
-          <h3>{t("pwa.title")}</h3>
+          <CardTitle icon={Smartphone}>{t("pwa.title")}</CardTitle>
           <p>{t("pwa.lead")}</p>
         </div>
       </header>
 
-      <div className="km-visits-metrics km-visits-pwa__metrics">
-        <article>
-          <span>{t("pwa.people")}</span>
-          <strong>{pwa.people}</strong>
-        </article>
-        <article>
-          <span>{t("pwa.members")}</span>
-          <strong>{pwa.members}</strong>
-        </article>
-        <article>
-          <span>{t("pwa.staff")}</span>
-          <strong>{pwa.staff}</strong>
-        </article>
-        <article>
-          <span>{t("pwa.opened")}</span>
-          <strong>{pwa.opened_in_period}</strong>
-        </article>
-      </div>
+      <MetricGrid
+        items={[
+          {
+            key: "people",
+            value: pwa.people,
+            label: t("pwa.people"),
+            icon: Users,
+          },
+          {
+            key: "opened",
+            value: pwa.opened_in_period,
+            label: t("pwa.opened"),
+            icon: CalendarCheck,
+          },
+        ]}
+      />
 
       {pwa.people === 0 ? (
         <p className="km-visits-empty">{t("pwa.empty")}</p>
@@ -98,7 +102,7 @@ const PwaInstalls: React.FC<PwaInstallsProps> = ({ overview }) => {
           <div className="km-visits-charts km-visits-pwa__charts">
             <section className="km-visits-card km-visits-chart">
               <header>
-                <h3>{t("pwa.devices")}</h3>
+                <CardTitle icon={Smartphone}>{t("pwa.devices")}</CardTitle>
                 <p>{t("pwa.devicesHint")}</p>
               </header>
               <div className="km-visits-chart__canvas">
@@ -110,7 +114,7 @@ const PwaInstalls: React.FC<PwaInstallsProps> = ({ overview }) => {
             </section>
             <section className="km-visits-card km-visits-chart">
               <header>
-                <h3>{t("pwa.audience")}</h3>
+                <CardTitle icon={Users}>{t("pwa.audience")}</CardTitle>
                 <p>{t("pwa.audienceHint")}</p>
               </header>
               <DoughnutChart
@@ -128,99 +132,113 @@ const PwaInstalls: React.FC<PwaInstallsProps> = ({ overview }) => {
 
           <section className="km-visits-card km-visits-pwa__list">
             <header>
-              <h3>{t("pwa.list")}</h3>
+              <CardTitle icon={Users}>{t("pwa.list")}</CardTitle>
               <span>{installs.length}</span>
             </header>
-            <div className="sort-strip">
-              {sort.controls(
-                gr
-                  ? [
-                      "Όνομα",
-                      "Πρώτη χρήση",
-                      "Λειτουργικό",
-                      "Browser",
-                      "Ρόλος",
-                      "Επισκέψεις",
-                      "Τελευταία χρήση",
-                    ]
-                  : [
-                      "Name",
-                      "First use",
-                      "OS",
-                      "Browser",
-                      "Role",
-                      "Visits",
-                      "Last use",
-                    ],
-                false,
-              )}
-            </div>
-            <ul>
-              {sort
-                .ordered(
-                  installs,
-                  (p, i) =>
-                    [
-                      displayName(p),
-                      Date.parse(p.first_seen_at),
-                      p.os,
-                      p.browser,
-                      p.kind,
-                      p.sessions,
-                      p.last_seen_at ? Date.parse(p.last_seen_at) : null,
-                    ][i],
-                )
-                .map((person) => {
-                  const name = displayName(person);
-                  const body = (
-                    <>
-                      <span className={`km-visits-avatar is-${person.kind}`}>
-                        {name.slice(0, 2).toUpperCase()}
-                      </span>
-                      <span className="km-visits-feed__who">
-                        <strong>{name}</strong>
-                        <small>
-                          {[
-                            person.member_code,
-                            formatDateTime(person.first_seen_at),
+            <div className="visits-scroll">
+              <table className="analysis-table visits-table">
+                <thead>
+                  <tr>
+                    {sort.controls(
+                      gr
+                        ? [
+                            "Όνομα",
+                            "Ρόλος",
+                            "Συσκευή",
+                            "Επισκέψεις",
+                            "Τελευταία χρήση",
                           ]
-                            .filter(Boolean)
-                            .join(" · ")}{" "}
-                          <Platform value={person.os} />{" "}
-                          <Platform value={person.browser} />
-                        </small>
-                      </span>
-                      <span className={`km-visits-badge is-${person.kind}`}>
-                        {person.kind === "staff" ||
-                        person.kind === "member" ||
-                        person.kind === "guest"
-                          ? t(`kinds.${person.kind}`)
-                          : person.kind}
-                      </span>
-                      <span className="km-visits-feed__meta">
-                        <b>{person.sessions}</b>
-                        <small>
-                          {person.last_seen_at
-                            ? formatDateTime(person.last_seen_at)
-                            : t("pwa.lastOpen")}
-                        </small>
-                      </span>
-                    </>
-                  );
-
-                  return (
-                    <li
-                      key={`${person.user_id ?? "guest"}-${person.platform}-${person.os}-${person.browser}`}
-                    >
-                      {person.member_id ? (
-                        <Link to={`/members/${person.member_id}`}>{body}</Link>
-                      ) : (
-                        <div>{body}</div>
-                      )}
-                    </li>
-                  );
-                })}
-            </ul>
+                        : ["Name", "Role", "Device", "Visits", "Last use"],
+                    )}
+                  </tr>
+                </thead>
+                <tbody>
+                  {sort
+                    .ordered(
+                      installs,
+                      (p, i) =>
+                        [
+                          displayName(p),
+                          p.kind,
+                          p.os,
+                          p.sessions,
+                          p.last_seen_at ? Date.parse(p.last_seen_at) : null,
+                        ][i],
+                    )
+                    .map((person) => {
+                      const name = displayName(person);
+                      const who = (
+                        <>
+                          <span
+                            className={`km-visits-avatar is-${person.kind}`}
+                          >
+                            {initials(name)}
+                          </span>
+                          <span className="km-visits-feed__who">
+                            <strong>{name}</strong>
+                            {(() => {
+                              const meta = [
+                                person.member_code,
+                                person.last_seen_at &&
+                                formatDateTime(person.first_seen_at) !==
+                                  formatDateTime(person.last_seen_at)
+                                  ? formatDateTime(person.first_seen_at)
+                                  : null,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ");
+                              return meta ? <small>{meta}</small> : null;
+                            })()}
+                          </span>
+                        </>
+                      );
+                      return (
+                        <tr
+                          key={`${person.user_id ?? "guest"}-${person.platform}-${person.os}-${person.browser}`}
+                        >
+                          <th scope="row" className="is-label">
+                            {person.member_id ? (
+                              <Link
+                                className="visits-person"
+                                to={`/members/${person.member_id}`}
+                              >
+                                {who}
+                              </Link>
+                            ) : (
+                              <span className="visits-person">{who}</span>
+                            )}
+                          </th>
+                          <td>
+                            <span
+                              className={`km-visits-badge is-${person.kind}`}
+                            >
+                              {person.kind === "staff" ||
+                              person.kind === "member" ||
+                              person.kind === "guest"
+                                ? t(`kinds.${person.kind}`)
+                                : person.kind}
+                            </span>
+                          </td>
+                          <td>
+                            <span className="km-visits-feed__device">
+                              <Platform compact value={person.os} />
+                              <Platform compact value={person.browser} />
+                            </span>
+                          </td>
+                          <td className="is-metric">
+                            <b>{person.sessions}</b>
+                          </td>
+                          <td className="is-metric">
+                            {person.last_seen_at
+                              ? formatDateTime(person.last_seen_at)
+                              : t("pwa.lastOpen")}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                </tbody>
+              </table>
+            </div>
           </section>
         </>
       )}

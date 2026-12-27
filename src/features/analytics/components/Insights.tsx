@@ -1,12 +1,48 @@
 import { useSorting } from "./useSorting";
 import { TrafficTable, type TrafficRow } from "./TrafficTable";
+import { CardTitle, MetricGrid, MetricIcon } from "./marks";
 import { label } from "../labels";
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import {
+  Activity,
+  CalendarDays,
+  CalendarRange,
+  ChevronDown,
+  ChevronRight,
+  Clock3,
+  DoorOpen,
+  Globe,
+  LogIn,
+  LogOut,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  Smartphone,
+  UserX,
+  Users,
+} from "lucide-react";
 import { laravelRequest } from "@/shared/api/httpClient";
 import { formatDateTime } from "@/shared/lib/date";
 import type { AnalyticsOverview } from "../types";
+
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return `${parts[0]?.[0] ?? ""}${parts[1]?.[0] ?? ""}`.toUpperCase() || "?";
+}
+
+const memberGroupIcons = {
+  day: CalendarDays,
+  week: CalendarRange,
+  away15: Clock3,
+  away30: Clock3,
+  never: UserX,
+  noVisits: DoorOpen,
+  installed: Smartphone,
+  browser: Globe,
+  noLogin: LogIn,
+} as const;
 
 type Counts = Record<string, number>;
 type Report = {
@@ -93,60 +129,102 @@ export function Insights({
       (n, k) => n + data.members[k].length,
       0,
     );
+    const sections = [
+      {
+        title: gr ? "Χρήση εφαρμογής" : "App usage",
+        keys: ["day", "week", "away15", "away30", "never"],
+      },
+      {
+        title: gr ? "Τρόπος εισόδου" : "How they open it",
+        keys: ["installed", "browser", "noLogin"],
+      },
+      {
+        title: gr ? "Παρουσία στο γυμναστήριο" : "Gym attendance",
+        keys: ["noVisits"],
+      },
+    ];
     return (
-      <section className="ins-panel">
-        <h3>
-          {gr ? "Χρήση εφαρμογής από μέλη · τώρα" : "Member usage · current"} (
-          {total})
-        </h3>
-        <p>
-          {gr
-            ? "Τα στοιχεία αφορούν όλο το διαθέσιμο ιστορικό. Επίλεξε ομάδα για να δεις τα μέλη της."
-            : "All available history. Select a group to view members."}
-        </p>
+      <section className="ins-panel member-board">
+        <header className="ins-board__head">
+          <CardTitle icon={Users}>
+            {gr ? "Χρήση εφαρμογής από μέλη" : "Member usage"} · {total}
+          </CardTitle>
+          <p>
+            {gr
+              ? "Όλο το διαθέσιμο ιστορικό. Οι ομάδες επικαλύπτονται, γι’ αυτό τα ποσοστά δεν αθροίζουν 100%."
+              : "All available history. Groups overlap, so shares do not add up to 100%."}
+          </p>
+        </header>
         <div className="member-workspace">
-          <div className="member-groups">
-            {Object.entries(data.members).map(([k, rows]) => (
-              <button
-                key={k}
-                aria-pressed={group === k}
-                onClick={() => {
-                  select(k);
-                  search("");
-                }}
-              >
-                {label(k, gr)}
-                <b>{rows.length}</b>
-                <small>
-                  {total ? Math.round((rows.length * 100) / total) : 0}%
-                </small>
-              </button>
+          <div className="ins-card member-groups">
+            {sections.map((section) => (
+              <div className="member-groups__section" key={section.title}>
+                <small>{section.title}</small>
+                {section.keys.map((k) => {
+                  const rows = data.members[k] ?? [];
+                  const Icon =
+                    memberGroupIcons[k as keyof typeof memberGroupIcons] ??
+                    Users;
+                  return (
+                    <button
+                      key={k}
+                      aria-pressed={group === k}
+                      onClick={() => {
+                        select(k);
+                        search("");
+                      }}
+                    >
+                      <Icon size={14} aria-hidden="true" />
+                      <span>{label(k, gr)}</span>
+                      <b>{rows.length}</b>
+                      <small>
+                        {total ? Math.round((rows.length * 100) / total) : 0}%
+                      </small>
+                    </button>
+                  );
+                })}
+              </div>
             ))}
           </div>
-          <div>
+          <div className="ins-card member-people">
             <div className="ins-line">
               <h4>
                 {label(group, gr)} · {list.length}
               </h4>
-              <input
-                type="search"
-                placeholder={t("search")}
-                value={filter}
-                onChange={(e) => search(e.target.value)}
-              />
+              <label className="member-search">
+                <Search size={14} aria-hidden="true" />
+                <input
+                  type="search"
+                  placeholder={t("memberSearch")}
+                  value={filter}
+                  onChange={(e) => search(e.target.value)}
+                />
+              </label>
             </div>
-            <div className="ins-list">
-              <div className="sort-strip">
-                {membersSort.controls([gr ? "Όνομα" : "Name"], false)}
-              </div>
-              {membersSort
-                .ordered(list, (m) => m.name)
-                .map((m) => (
-                  <Link key={m.id} to={"/members/" + m.id}>
-                    {m.name} ↗
-                  </Link>
-                ))}
-              {!list.length && "—"}
+            <div className="member-people__list">
+              <table className="analysis-table people-table">
+                <thead>
+                  <tr>{membersSort.controls([gr ? "Όνομα" : "Name"])}</tr>
+                </thead>
+                <tbody>
+                  {membersSort
+                    .ordered(list, (m) => m.name)
+                    .map((m) => (
+                      <tr key={m.id}>
+                        <th scope="row" className="is-label">
+                          <Link className="member-row" to={"/members/" + m.id}>
+                            <span className="km-visits-avatar is-member">
+                              {initials(m.name)}
+                            </span>
+                            <span>{m.name}</span>
+                            <ChevronRight size={15} aria-hidden="true" />
+                          </Link>
+                        </th>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+              {!list.length && <p className="ins-empty">{t("emptyGroup")}</p>}
             </div>
           </div>
         </div>
@@ -167,15 +245,15 @@ export function Insights({
   return (
     <>
       <div className="ins-columns">
-        <section className="ins-panel">
+        <section className="ins-panel ins-card">
           <div className="ins-line">
-            <h3>
+            <CardTitle icon={Activity}>
               {gr
                 ? "Σύγκριση με την προηγούμενη περίοδο"
                 : "Previous period comparison"}
-            </h3>
+            </CardTitle>
           </div>
-          <small>
+          <small className="ins-card__hint">
             {formatDateTime(overview.from)} – {formatDateTime(overview.to)}
           </small>
           <table className="analysis-table comparison">
@@ -195,14 +273,20 @@ export function Insights({
                   change = prev ? Math.round(((v - prev) * 100) / prev) : null;
                 return (
                   <tr key={k}>
-                    <th scope="row">{label(k, gr)}</th>
-                    <td>
+                    <th scope="row" className="is-label">
+                      <span className="ins-row__label">
+                        <MetricIcon name={k} />
+                        {label(k, gr)}
+                      </span>
+                    </th>
+                    <td className="is-metric">
                       <b>{time ? duration(v) : v}</b>
                     </td>
-                    <td>{time ? duration(prev) : prev}</td>
+                    <td className="is-metric">{time ? duration(prev) : prev}</td>
                     <td
                       className={
-                        v > prev ? "increase" : v < prev ? "decrease" : ""
+                        "is-metric " +
+                        (v > prev ? "increase" : v < prev ? "decrease" : "")
                       }
                     >
                       {change === null
@@ -224,13 +308,20 @@ export function Insights({
               : "Compared with the preceding interval of equal length. Times in minutes and seconds."}
           </p>
         </section>
-        <section className="ins-panel">
-          <h3>
+        <section className="ins-panel ins-card">
+          <div className="ins-line">
+            <CardTitle icon={Users}>
+              {gr
+                ? "Λογαριασμοί με τις περισσότερες προβολές"
+                : "Most views by account"}
+            </CardTitle>
+          </div>
+          <small className="ins-card__hint">
             {gr
-              ? "Λογαριασμοί με τις περισσότερες προβολές"
-              : "Most views by account"}
-          </h3>
-          <table className="analysis-table comparison">
+              ? "Κατάταξη συνδεδεμένων λογαριασμών στην ίδια περίοδο"
+              : "Signed-in accounts ranked for the same period"}
+          </small>
+          <table className="analysis-table comparison people-table">
             <thead>
               <tr>
                 {people.controls(
@@ -247,11 +338,18 @@ export function Insights({
                 )
                 .map((r, i) => (
                   <tr key={i}>
-                    <th scope="row">{r.name}</th>
-                    <td>
+                    <th scope="row" className="is-label">
+                      <span className="visits-person">
+                        <span className={`km-visits-avatar is-${r.kind}`}>
+                          {initials(r.name)}
+                        </span>
+                        <span>{r.name}</span>
+                      </span>
+                    </th>
+                    <td className="is-metric">
                       <b>{r.views}</b>
                     </td>
-                    <td>
+                    <td className="is-metric">
                       {overview.views
                         ? (r.views / overview.views).toLocaleString(
                             i18n.language,
@@ -267,11 +365,11 @@ export function Insights({
         </section>
       </div>
       <div className="ins-columns">
-        <section className="ins-panel">
+        <section className="ins-panel ins-card">
           <div className="ins-line">
-            <h3>
+            <CardTitle icon={Clock3}>
               {gr ? "Ώρες αιχμής" : "Peak hours"} · {data.zone}
-            </h3>
+            </CardTitle>
             <select
               value={source}
               aria-label={gr ? "Μέτρηση" : "Metric"}
@@ -331,12 +429,12 @@ export function Insights({
             </table>
           </div>
         </section>
-        <section className="ins-panel">
-          <h3>
+        <section className="ins-panel ins-card">
+          <CardTitle icon={Activity}>
             {gr
               ? "Ενέργειες · επιτυχή αιτήματα"
               : "Actions · successful requests"}
-          </h3>
+          </CardTitle>
           {!Object.keys(data.events).length && (
             <p>
               {gr ? "Δεν έχουν καταγραφεί ενέργειες." : "No actions recorded."}
@@ -356,7 +454,10 @@ export function Insights({
             )
             .map(([k, v]) => (
               <div className="ins-row" key={k}>
-                {label(k, gr)}
+                <span className="ins-row__label">
+                  <Activity size={14} aria-hidden="true" />
+                  {label(k, gr)}
+                </span>
                 <strong>{v}</strong>
               </div>
             ))}
@@ -373,6 +474,7 @@ export function Security({ overview }: { overview: AnalyticsOverview }) {
     [busy, set] = useState(false),
     [error, fail] = useState(false);
   const connections = useSorting();
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
   const report = useReport<Access>("/analytics/security", version),
     data = report?.data;
   if (!data)
@@ -397,89 +499,260 @@ export function Security({ overview }: { overview: AnalyticsOverview }) {
       set(false);
     }
   }
+  const pendingGroups = [
+    ...overview.pending_devices
+      .reduce((map, device) => {
+        const list = map.get(device.member_id) ?? [];
+        list.push(device);
+        map.set(device.member_id, list);
+        return map;
+      }, new Map<number, typeof overview.pending_devices>())
+      .values(),
+  ];
+  const sessionGroups = [
+    ...data.tokens
+      .reduce((map, token) => {
+        const list = map.get(token.name) ?? [];
+        list.push(token);
+        map.set(token.name, list);
+        return map;
+      }, new Map<string, typeof data.tokens>())
+      .entries(),
+  ].map(([name, items]) => {
+    const ordered = [...items].sort(
+      (a, b) => Date.parse(b.last) - Date.parse(a.last),
+    );
+    return {
+      name,
+      items: ordered,
+      last: ordered[0]?.last ?? "",
+      devices: [...new Set(ordered.map((item) => item.device))],
+    };
+  });
   return (
-    <section className="ins-panel">
-      <div className="report-totals">
-        {Object.entries(data.counts).map(([k, v]) => (
-          <span key={k}>
-            <b>{v}</b> {label(k, gr)}
-          </span>
-        ))}
-      </div>
-      {overview.pending_devices.map((d) => (
-        <Link className="ins-row" key={d.id} to={"/members/" + d.member_id}>
-          {d.member_name} ↗ <span>{d.label}</span>
-        </Link>
-      ))}
+    <section className="ins-panel security-board">
+      <MetricGrid
+        items={Object.entries(data.counts).map(([k, v]) => ({
+          key: k,
+          value: v,
+          label: label(k, gr),
+        }))}
+      />
+      {pendingGroups.length > 0 && (
+        <section className="ins-card">
+          <div className="ins-line">
+            <CardTitle icon={Smartphone}>
+              {gr ? "Συσκευές προς έγκριση" : "Devices waiting for approval"}
+            </CardTitle>
+          </div>
+          <table className="analysis-table people-table">
+            <thead>
+              <tr>
+                <th className="is-label">{gr ? "Μέλος" : "Member"}</th>
+                <th className="is-metric">{gr ? "Συσκευή" : "Device"}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pendingGroups.map((devices) => {
+                const first = devices[0];
+                const labels = [...new Set(devices.map((d) => d.label))];
+                return (
+                  <tr key={first.member_id}>
+                    <th scope="row" className="is-label">
+                      <Link
+                        className="member-row"
+                        to={"/members/" + first.member_id}
+                      >
+                        <span className="km-visits-avatar is-member">
+                          {initials(first.member_name)}
+                        </span>
+                        <span>{first.member_name}</span>
+                      </Link>
+                    </th>
+                    <td className="is-metric">
+                      {labels.join(" · ")}
+                      {devices.length > 1
+                        ? ` · ${devices.length} ${t("deviceCount")}`
+                        : ""}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </section>
+      )}
       {data.system && (
-        <div className="ins-row">
-          <strong>API · 24h</strong> {data.system.requests}{" "}
-          {gr ? "αιτήματα" : "requests"} · {data.system.ms} ms ·{" "}
-          {data.system.errors} HTTP 5xx ·{" "}
-          {data.system.requests
-            ? ((data.system.failed / data.system.requests) * 100).toFixed(1)
-            : 0}
-          % HTTP 4xx/5xx{" "}
-          <span>
+        <section className="ins-card system-card">
+          <CardTitle icon={ShieldCheck}>API · 24h</CardTitle>
+          <MetricGrid
+            items={[
+              {
+                key: "requests",
+                value: data.system.requests,
+                label: gr ? "Αιτήματα" : "Requests",
+              },
+              {
+                key: "ms",
+                value: data.system.ms + " ms",
+                label: gr ? "Απόκριση" : "Response",
+              },
+              {
+                key: "errors",
+                value: data.system.errors,
+                label: "HTTP 5xx",
+              },
+              {
+                key: "failed",
+                value:
+                  (data.system.requests
+                    ? (
+                        (data.system.failed / data.system.requests) *
+                        100
+                      ).toFixed(1)
+                    : "0") + "%",
+                label: "HTTP 4xx/5xx",
+              },
+            ]}
+          />
+          <small>
             Laravel {data.system.api} · {data.system.database} · Mail:{" "}
             {data.system.mail}
-          </span>
-        </div>
+          </small>
+        </section>
       )}
-      <div className="ins-line">
-        <h3>
-          {data.operator
-            ? gr
-              ? "Συνδέσεις μελών και προσωπικού"
-              : "Member and staff sessions"
-            : gr
-              ? "Συνδέσεις μελών"
-              : "Member sessions"}{" "}
-          ({data.tokens.length})
-        </h3>
-        <button onClick={() => refresh((n) => n + 1)}>
-          {gr ? "Ανανέωση" : "Refresh"}
-        </button>
-      </div>
-      <p>
-        {gr
-          ? "Οι συνδέσεις παραμένουν έγκυρες μέχρι τη λήξη ή την αποσύνδεση. Η ημερομηνία δείχνει την τελευταία χρήση ή την έκδοση."
-          : "Valid access sessions. Dates indicate last use or issue time."}
-      </p>
-      {error && <p role="alert">{t("loadError")}</p>}
-      <div className="ins-list">
-        <div className="sort-strip">
-          {connections.controls(
-            gr
-              ? ["Όνομα", "Συσκευή", "Τελευταία χρήση"]
-              : ["Name", "Device", "Last used"],
-            false,
-          )}
+      <section className="ins-card">
+        <div className="ins-line">
+          <CardTitle icon={Users}>
+            {data.operator
+              ? gr
+                ? "Συνδέσεις μελών και προσωπικού"
+                : "Member and staff sessions"
+              : gr
+                ? "Συνδέσεις μελών"
+                : "Member sessions"}{" "}
+            · {sessionGroups.length}
+          </CardTitle>
+          <button onClick={() => refresh((n) => n + 1)}>
+            <RefreshCw size={14} aria-hidden="true" />
+            {gr ? "Ανανέωση" : "Refresh"}
+          </button>
         </div>
-        {connections
-          .ordered(
-            data.tokens,
-            (token, i) => [token.name, token.device, Date.parse(token.last)][i],
-          )
-          .map((token) => (
-            <div className="ins-row" key={token.id}>
-              <strong>{token.name}</strong>
-              <span>
-                {token.device} · {formatDateTime(token.last)}
-              </span>
-              {token.self ? (
-                <small>{gr ? "Τρέχουσα" : "Current"}</small>
-              ) : (
-                <button
-                  disabled={busy}
-                  onClick={() => revoke(token.id, token.name)}
-                >
-                  {gr ? "Αποσύνδεση" : "Sign out"}
-                </button>
-              )}
-            </div>
-          ))}
-      </div>
+        <p>
+          {gr
+            ? "Κάθε άτομο εμφανίζεται μία φορά. Άνοιξε τη γραμμή για τις συσκευές και την αποσύνδεση."
+            : "Each person appears once. Open a row to see devices and sign out."}
+        </p>
+        {error && <p role="alert">{t("loadError")}</p>}
+        <div className="session-scroll">
+          <table className="analysis-table session-table">
+            <thead>
+              <tr>
+                {connections.controls(
+                  gr
+                    ? ["Όνομα", "Συσκευή", "Τελευταία χρήση"]
+                    : ["Name", "Device", "Last used"],
+                )}
+                <th className="is-metric">{gr ? "Ενέργεια" : "Action"}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {connections
+                .ordered(
+                  sessionGroups,
+                  (group, i) =>
+                    [group.name, group.devices[0], Date.parse(group.last)][i],
+                )
+                .flatMap((group) => {
+                  const many = group.items.length > 1;
+                  const expanded = openGroup === group.name;
+                  const only = group.items[0];
+                  const rows = [
+                    <tr key={group.name} className={expanded ? "is-open" : ""}>
+                      <th scope="row" className="is-label">
+                        <span className="member-row">
+                          <span className="km-visits-avatar is-member">
+                            {initials(group.name)}
+                          </span>
+                          <span>
+                            {group.name}
+                            {many && (
+                              <small>
+                                {group.items.length} {t("sessionCount")}
+                              </small>
+                            )}
+                          </span>
+                        </span>
+                      </th>
+                      <td>{group.devices.join(" · ")}</td>
+                      <td className="is-metric">{formatDateTime(group.last)}</td>
+                      <td className="is-metric">
+                        {many ? (
+                          <button
+                            type="button"
+                            className="session-toggle"
+                            aria-expanded={expanded}
+                            onClick={() =>
+                              setOpenGroup(expanded ? null : group.name)
+                            }
+                          >
+                            <ChevronDown size={14} aria-hidden="true" />
+                            {expanded
+                              ? gr
+                                ? "Κλείσιμο"
+                                : "Close"
+                              : gr
+                                ? "Συσκευές"
+                                : "Devices"}
+                          </button>
+                        ) : only.self ? (
+                          <small>{gr ? "Τρέχουσα" : "Current"}</small>
+                        ) : (
+                          <button
+                            disabled={busy}
+                            onClick={() => revoke(only.id, only.name)}
+                          >
+                            <LogOut size={13} aria-hidden="true" />
+                            {gr ? "Αποσύνδεση" : "Sign out"}
+                          </button>
+                        )}
+                      </td>
+                    </tr>,
+                  ];
+                  if (many && expanded) {
+                    for (const token of group.items) {
+                      rows.push(
+                        <tr className="session-child" key={token.id}>
+                          <th scope="row" className="is-label">
+                            <span className="session-child__label"> </span>
+                          </th>
+                          <td>{token.device}</td>
+                          <td className="is-metric">
+                            {formatDateTime(token.last)}
+                          </td>
+                          <td className="is-metric">
+                            {token.self ? (
+                              <small>{gr ? "Τρέχουσα" : "Current"}</small>
+                            ) : (
+                              <button
+                                disabled={busy}
+                                onClick={() => revoke(token.id, token.name)}
+                              >
+                                <LogOut size={13} aria-hidden="true" />
+                                {gr ? "Αποσύνδεση" : "Sign out"}
+                              </button>
+                            )}
+                          </td>
+                        </tr>,
+                      );
+                    }
+                  }
+                  return rows;
+                })}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </section>
   );
 }
@@ -569,9 +842,9 @@ export function Traffic({ period }: { period: string }) {
         })
       : [];
   return (
-    <section className="ins-panel">
+    <section className="ins-panel ins-card traffic-board">
       <div className="ins-line">
-        <h3>{caption}</h3>
+        <CardTitle icon={Globe}>{caption}</CardTitle>
         <div className="ins-controls">
           <select
             aria-label={gr ? "Πηγή" : "Source"}
@@ -620,18 +893,14 @@ export function Traffic({ period }: { period: string }) {
         </p>
       ) : (
         <>
-          <div className="report-totals">
-            {Object.entries(report.stats).map(([k, v]) => (
-              <span key={k}>
-                <b>
-                  {k === "totaltime"
-                    ? duration(v)
-                    : v.toLocaleString(i18n.language)}
-                </b>{" "}
-                {name(k)}
-              </span>
-            ))}
-          </div>
+          <MetricGrid
+            items={Object.entries(report.stats).map(([k, v]) => ({
+              key: k,
+              value:
+                k === "totaltime" ? duration(v) : v.toLocaleString(i18n.language),
+              label: name(k),
+            }))}
+          />
           <TrafficTable
             rows={rows}
             type={type}

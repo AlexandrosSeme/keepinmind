@@ -1,11 +1,26 @@
 import { useSorting } from "./useSorting";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Eye, Zap, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
+import {
+  Eye,
+  Zap,
+  ChevronLeft,
+  ChevronRight,
+  RefreshCw,
+  Search,
+  ListFilter,
+  Timer,
+  Clock3,
+} from "lucide-react";
 import { laravelRequest, query } from "@/shared/api/httpClient";
 import { pageName, label, areaName } from "../labels";
 import type { AnalyticsSessionDetail } from "../types";
 import { Platform } from "./Platform";
+
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return `${parts[0]?.[0] ?? ""}${parts[1]?.[0] ?? ""}`.toUpperCase() || "?";
+}
 
 type Row = {
   id: number;
@@ -36,22 +51,27 @@ function Filters({
   change: (k: Kind) => void;
   gr: boolean;
 }) {
+  const icons = [ListFilter, Eye, Zap];
   return (
     <div className="mel-filters">
-      {kinds.map((k, i) => (
-        <button
-          type="button"
-          key={k}
-          aria-pressed={kind === k}
-          onClick={() => change(k)}
-        >
-          {
-            (gr
-              ? ["Όλα", "Προβολές", "Ενέργειες"]
-              : ["All", "Views", "Actions"])[i]
-          }
-        </button>
-      ))}
+      {kinds.map((k, i) => {
+        const Icon = icons[i];
+        return (
+          <button
+            type="button"
+            key={k}
+            aria-pressed={kind === k}
+            onClick={() => change(k)}
+          >
+            <Icon size={13} aria-hidden="true" />
+            {
+              (gr
+                ? ["Όλα", "Προβολές", "Ενέργειες"]
+                : ["All", "Views", "Actions"])[i]
+            }
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -82,13 +102,11 @@ export function Activity({ period, open }: Open & { period: string }) {
     version: number;
     data: Feed | null;
   }>();
-  const sort = useSorting(6, true, () => setPage(1));
+  const sort = useSorting(4, true, () => setPage(1));
   const url =
     "/analytics/activity" +
     query({
-      sort: ["activity", "visit", "area", "ip", "browser", "device", "time"][
-        sort.index
-      ],
+      sort: ["activity", "visit", "area", "device", "time"][sort.index],
       dir: sort.dir,
       period,
       kind,
@@ -111,22 +129,28 @@ export function Activity({ period, open }: Open & { period: string }) {
   }, [url, version]);
   const data =
     result?.url === url && result.version === version ? result.data : undefined;
+  const hosts = new Set(
+    (data?.rows ?? []).map((row) => row.hostname).filter(Boolean),
+  );
   return (
     <section className="mel-feed">
       <header>
-        <input
-          type="search"
-          maxLength={120}
-          value={search}
-          aria-label={gr ? "Αναζήτηση" : "Search"}
-          placeholder={
-            gr ? "Όνομα, διαδρομή, IP, συσκευή…" : "Name, path, IP, device…"
-          }
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setPage(1);
-          }}
-        />
+        <label className="mel-search">
+          <Search size={15} aria-hidden="true" />
+          <input
+            type="search"
+            maxLength={120}
+            value={search}
+            aria-label={gr ? "Αναζήτηση" : "Search"}
+            placeholder={
+              gr ? "Όνομα, διαδρομή, IP, συσκευή…" : "Name, path, IP, device…"
+            }
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+          />
+        </label>
         <Filters
           gr={gr}
           kind={kind}
@@ -157,21 +181,11 @@ export function Activity({ period, open }: Open & { period: string }) {
                       ? [
                           "Δραστηριότητα",
                           "Επίσκεψη",
-                          "Εκτιμώμενη περιοχή",
-                          "IP",
-                          "Πρόγραμμα περιήγησης",
+                          "Τοποθεσία",
                           "Συσκευή",
                           "Ώρα",
                         ]
-                      : [
-                          "Activity",
-                          "Visit",
-                          "Estimated area",
-                          "IP",
-                          "Browser",
-                          "Device",
-                          "Time",
-                        ],
+                      : ["Activity", "Visit", "Location", "Device", "Time"],
                   )}
                 </tr>
               </thead>
@@ -181,6 +195,23 @@ export function Activity({ period, open }: Open & { period: string }) {
                   const title = r.action
                     ? label(r.action, gr)
                     : pageName(r.path || "/", gr);
+                  const path = r.path || "";
+                  const showPath =
+                    Boolean(path) &&
+                    title !== path &&
+                    pageName(path, gr) !== path;
+                  const host =
+                    hosts.size > 1 && r.hostname ? r.hostname : null;
+                  const place = r.area
+                    ? areaName(r.area, gr)
+                    : r.ip || "—";
+                  const placeMeta = [
+                    r.area ? r.ip : null,
+                    r.timezone,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ");
+                  const actor = r.actor_name || (gr ? "Επισκέπτης" : "Guest");
                   const content = (
                     <>
                       {r.action ? <Zap size={16} /> : <Eye size={16} />}
@@ -201,34 +232,38 @@ export function Activity({ period, open }: Open & { period: string }) {
                         ) : (
                           content
                         )}
-                        <small>
-                          {r.hostname}
-                          {r.path}
-                        </small>
+                        {(showPath || host) && (
+                          <small>
+                            {[host, showPath ? path : null]
+                              .filter(Boolean)
+                              .join("")}
+                          </small>
+                        )}
                       </td>
                       <td>
-                        {r.actor_name || (gr ? "Επισκέπτης" : "Guest")}
-                        <small>{key?.slice(0, 8) || "—"}</small>
+                        <span className="visits-person">
+                          <span className="km-visits-avatar is-member">
+                            {initials(actor)}
+                          </span>
+                          <span className="km-visits-feed__who">
+                            <strong>{actor}</strong>
+                            {key && <small>{key.slice(0, 8)}</small>}
+                          </span>
+                        </span>
                       </td>
                       <td>
-                        {areaName(r.area, gr)}
-                        <small>{r.timezone}</small>
-                      </td>
-                      <td>{r.ip || "—"}</td>
-                      <td>
-                        <Platform value={r.browser} />
+                        {place}
+                        {placeMeta ? <small>{placeMeta}</small> : null}
                       </td>
                       <td>
-                        <Platform value={r.device} />
-                        <small>
-                          <Platform value={r.os} />
-                        </small>
+                        <span className="km-visits-feed__device">
+                          <Platform compact value={r.device} />
+                          <Platform compact value={r.os} />
+                          <Platform compact value={r.browser} />
+                        </span>
                       </td>
-                      <td>
-                        {relative(r.created_at, i18n.language)}
-                        <small>
-                          {new Date(r.created_at).toLocaleString(i18n.language)}
-                        </small>
+                      <td title={relative(r.created_at, i18n.language)}>
+                        {new Date(r.created_at).toLocaleString(i18n.language)}
                       </td>
                     </tr>
                   );
@@ -315,22 +350,28 @@ export function Journey({
   return (
     <section className="mel-journey">
       <div className="mel-stats">
-        {(gr
-          ? ["Προβολές", "Ενέργειες", "Διάρκεια", "Ενεργός χρόνος"]
-          : ["Views", "Actions", "Duration", "Active time"]
-        ).map((s, i) => (
-          <div key={s}>
-            {s}
-            <strong>
-              {
-                [
-                  pages.length,
-                  events.length,
-                  clock(gap(session.started_at, session.last_seen_at)),
-                  clock(measured ? detail.active_seconds : null),
-                ][i]
-              }
-            </strong>
+        {(
+          [
+            [Eye, gr ? "Προβολές" : "Views", pages.length],
+            [Zap, gr ? "Ενέργειες" : "Actions", events.length],
+            [
+              Clock3,
+              gr ? "Διάρκεια" : "Duration",
+              clock(gap(session.started_at, session.last_seen_at)),
+            ],
+            [
+              Timer,
+              gr ? "Ενεργός χρόνος" : "Active time",
+              clock(measured ? detail.active_seconds : null),
+            ],
+          ] as const
+        ).map(([Icon, labelText, value]) => (
+          <div key={labelText}>
+            <span className="mel-stats__label">
+              <Icon size={13} aria-hidden="true" />
+              {labelText}
+            </span>
+            <strong>{value}</strong>
           </div>
         ))}
       </div>
@@ -386,11 +427,8 @@ export function Journey({
             {page ? <Eye size={16} /> : <Zap size={16} />}
             <div>
               <b>{title}</b>
-              {page && (
-                <small>
-                  {page.hostname}
-                  {page.path}
-                </small>
+              {page && title !== page.path && (
+                <small>{page.path}</small>
               )}
             </div>
             {page && (
