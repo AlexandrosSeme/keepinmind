@@ -2,7 +2,7 @@ import React, { Suspense, lazy, useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Download, FileSpreadsheet, Plus, QrCode, Search, UserPlus } from "lucide-react";
+import { Download, Plus, Search, UserPlus } from "lucide-react";
 import { ImageModal, PageHeader, Select } from "@/shared/ui";
 import { debtKeys } from "@/features/debts";
 import { paymentKeys } from "@/features/payments";
@@ -14,7 +14,7 @@ import {
   type MemberStatus,
   isSignupRequest,
 } from "../types";
-import { applyMemberAccess, importMembers, type MemberImportResult } from "../api";
+import { applyMemberAccess } from "../api";
 import { memberKeys, useMemberMutations, useMembers } from "../queries";
 import { deleteMemberPhoto, uploadMemberPhoto } from "../photoApi";
 import { useToggleCardLost } from "../hooks/useToggleCardLost";
@@ -39,10 +39,7 @@ const MembersPage: React.FC = () => {
   const [signupOnly, setSignupOnly] = useState(false);
   const signupCount = members.filter(isSignupRequest).length;
   const [form, setForm] = useState<FormState>(null);
-  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
-  const [importing, setImporting] = useState(false);
-  const [importResult, setImportResult] = useState<MemberImportResult | null>(null);
-  const [importError, setImportError] = useState<string | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
@@ -131,22 +128,6 @@ const MembersPage: React.FC = () => {
     setForm(null);
   };
 
-  const handleImport = async (file: File | undefined) => {
-    if (!file) return;
-    setImporting(true);
-    setImportError(null);
-    setImportResult(null);
-    try {
-      const result = await importMembers(file);
-      setImportResult(result);
-      await queryClient.invalidateQueries({ queryKey: memberKeys.all });
-    } catch {
-      setImportError(t("page.importFailed"));
-    } finally {
-      setImporting(false);
-    }
-  };
-
   const rowActions: MemberRowActions = {
     onView: (member) => navigate(`/members/${member.id}`),
     onEdit: (member) => setForm({ mode: "edit", member }),
@@ -174,29 +155,6 @@ const MembersPage: React.FC = () => {
               <b>{signupCount}</b>
             </button>
             <button
-              type="button"
-              className="btn btn-outline-secondary"
-              onClick={() => navigate("/portal-qr")}
-            >
-              <QrCode size={16} className="me-2" />
-              {t("page.portalQr")}
-            </button>
-            <label className={`btn btn-outline-secondary mb-0 ${importing ? "disabled" : ""}`}>
-              <FileSpreadsheet size={16} className="me-2" />
-              {importing ? t("page.importing") : t("page.import")}
-              <input
-                type="file"
-                accept=".xlsx,.xls,.csv,text/csv"
-                className="d-none"
-                disabled={importing}
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  event.target.value = "";
-                  void handleImport(file);
-                }}
-              />
-            </label>
-            <button
               className="btn btn-primary"
               onClick={() => setForm({ mode: "add" })}
             >
@@ -212,41 +170,10 @@ const MembersPage: React.FC = () => {
           {deleteError}
         </div>
       )}
-
-      {(importResult || importError) && (
-        <div className={`alert ${importError ? "alert-danger" : "alert-success"} border-0 shadow-sm`} role="alert">
-          {importError && <div>{importError}</div>}
-          {importResult && (
-            <>
-              <div>
-                {t("page.importDone", {
-                  created: importResult.created,
-                  skipped: importResult.skipped,
-                  errors: importResult.errors.length,
-                })}
-              </div>
-              <div className="small text-muted mt-1">{t("page.importHint")}</div>
-              {importResult.errors.length > 0 && (
-                <ul className="mb-0 mt-2">
-                  {importResult.errors.map((item) => (
-                    <li key={`${item.row}-${item.code}`}>
-                      {t("page.importErrorRow", {
-                        row: item.row,
-                        reason: t(`page.importReasons.${item.code}`, { defaultValue: item.code }),
-                      })}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </>
-          )}
-        </div>
-      )}
-
       {/* Filters */}
       <div className="card border-0 shadow-sm mb-4 km-toolbar-card">
         <div className="card-body">
-          <div className="row g-3">
+          <div className="row g-3 justify-content-between">
             <div className="col-12 col-md-6 col-lg-8">
               <div className="position-relative">
                 <Search
@@ -274,12 +201,6 @@ const MembersPage: React.FC = () => {
                   { value: "expired", label: t("common:status.expired") },
                 ]}
               />
-            </div>
-            <div className="col-6 col-md-3 col-lg-2">
-              <button className="btn btn-outline-secondary w-100">
-                <Download size={16} className="me-2" />
-                {t("page.export")}
-              </button>
             </div>
           </div>
         </div>
