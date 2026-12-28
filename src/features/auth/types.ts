@@ -36,6 +36,7 @@ export type StaffAuthErrorCode =
   | "already_exists"
   | "cannot_change_own_role"
   | "cannot_delete_self"
+  | "save_failed"
   | "api_unavailable";
 
 export class StaffAuthError extends Error {

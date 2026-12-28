@@ -40,8 +40,8 @@ const auth = {
     already_exists: "Υπάρχει ήδη χρήστης με αυτό το email.",
     cannot_change_own_role: "Δεν μπορείτε να αλλάξετε τον δικό σας ρόλο.",
     cannot_delete_self: "Δεν μπορείτε να διαγράψετε τον εαυτό σας.",
-    api_unavailable:
-      "Δεν υπάρχει σύνδεση με το API. Βεβαιωθείτε ότι τρέχει το «npm run api».",
+    save_failed: "Η αποθήκευση δεν ολοκληρώθηκε. Δοκιμάστε ξανά.",
+    api_unavailable: "Δεν υπάρχει σύνδεση με τον διακομιστή. Δοκιμάστε ξανά.",
     generic: "Σφάλμα: {{message}}",
   },
   forbidden: {

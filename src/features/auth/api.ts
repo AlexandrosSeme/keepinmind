@@ -82,6 +82,9 @@ async function call<T>(action: () => Promise<T>): Promise<T> {
     if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
       throw new StaffAuthError(error.status === 401 ? "not_signed_in" : "forbidden");
     }
+    if (error instanceof ApiError && error.status === 422) {
+      throw new StaffAuthError(error.message.toLowerCase().includes("password") ? "weak_password" : "save_failed");
+    }
     throw new StaffAuthError("api_unavailable");
   }
 }
@@ -257,7 +260,10 @@ export const updateStaff = (actor: StaffUser, update: StaffUserUpdate) =>
       changes.password = update.password;
     }
     return toUser(
-      await api.patch<StaffRecord>(`/staff/${update.id}`, changes),
+      await api.patch<StaffRecord>(`/staff/${update.id}`, {
+        ...changes,
+        email: target.email,
+      }),
     );
   });
 

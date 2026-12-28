@@ -43,8 +43,8 @@ const auth: LocaleShape<typeof el> = {
     already_exists: "A user with this email already exists.",
     cannot_change_own_role: "You cannot change your own role.",
     cannot_delete_self: "You cannot delete yourself.",
-    api_unavailable:
-      'Cannot reach the API. Make sure "npm run api" is running.',
+    save_failed: "The save did not finish. Try again.",
+    api_unavailable: "Cannot reach the server. Try again.",
     generic: "Error: {{message}}",
   },
   forbidden: {
