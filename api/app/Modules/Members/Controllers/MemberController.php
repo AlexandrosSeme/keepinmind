@@ -103,12 +103,17 @@ class MemberController extends Controller
 
     public function destroy(Member $member): JsonResponse
     {
+        $this->members->delete($member);
+
+        try {
+            $this->documents->delete($member);
+        } catch (\Throwable) {
+            // The member is already gone. Leftover files can be cleaned later.
+        }
+
         $this->audit->record('member.deleted', Member::class, (int) $member->id, [
             'code' => $member->code,
         ]);
-
-        $this->documents->delete($member);
-        $this->members->delete($member);
 
         return $this->noContent();
     }

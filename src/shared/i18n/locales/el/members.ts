@@ -28,6 +28,7 @@ const members = {
     },
   },
   confirmDelete: "Είστε σίγουροι ότι θέλετε να διαγράψετε αυτό το μέλος;",
+  deleteFailed: "Το μέλος δεν διαγράφηκε.",
   fields: {
     name: "Ονοματεπώνυμο",
     firstName: "Όνομα",

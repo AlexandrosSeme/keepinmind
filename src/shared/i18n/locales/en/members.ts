@@ -31,6 +31,7 @@ const members: LocaleShape<typeof el> = {
     },
   },
   confirmDelete: "Are you sure you want to delete this member?",
+  deleteFailed: "The member was not deleted.",
   fields: {
     name: "Full Name",
     firstName: "First name",

@@ -116,7 +116,7 @@ final class MembersTest extends TestCase
     }
 
     #[Test]
-    public function a_member_with_a_live_membership_cannot_be_deleted(): void
+    public function a_member_with_a_live_membership_can_be_deleted(): void
     {
         $admin = $this->adminUser();
 
@@ -130,11 +130,15 @@ final class MembersTest extends TestCase
             'code' => 'M-0001',
             'first_name' => 'Protected',
             'last_name' => 'Member',
+            'email' => 'live-member@example.com',
+            'phone' => '+30 69 7654321',
             'status' => 'active',
             'joined_at' => today()->toDateString(),
         ]);
 
-        $member->memberships()->create([
+        $userId = $member->user_id;
+
+        $membership = $member->memberships()->create([
             'plan_id' => $plan->id,
             'status' => 'active',
             'starts_at' => today()->toDateString(),
@@ -145,8 +149,14 @@ final class MembersTest extends TestCase
 
         $this->actingAs($admin, 'sanctum')
             ->deleteJson("/api/v1/members/{$member->id}")
-            ->assertStatus(422)
-            ->assertJsonPath('code', 'domain_rule_violation');
+            ->assertNoContent();
+
+        $this->assertSoftDeleted('members', ['id' => $member->id]);
+        $this->assertDatabaseMissing('users', ['id' => $userId]);
+        $this->assertDatabaseHas('memberships', [
+            'id' => $membership->id,
+            'status' => 'cancelled',
+        ]);
     }
 
     #[Test]

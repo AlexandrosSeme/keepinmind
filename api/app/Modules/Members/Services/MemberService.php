@@ -13,6 +13,7 @@ use App\Modules\Members\Events\MemberRegistered;
 use App\Modules\Members\Models\Enums\CardStatus;
 use App\Modules\Members\Models\Member;
 use App\Modules\Members\Repositories\Contracts\MemberRepositoryContract;
+use App\Modules\Memberships\Models\Enums\MembershipStatus;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -161,17 +162,21 @@ class MemberService
         return $member->refresh()->loadMissing(['user', 'currentMembership.plan']);
     }
 
-    /**
-     * @throws DomainRuleViolationException
-     */
     public function delete(Member $member): void
     {
-        if ($member->currentMembership()->whereNotIn('status', ['cancelled', 'expired'])->exists()) {
-            throw DomainRuleViolationException::because('The member still holds a live membership. Cancel or let it expire first.');
-        }
-
         DB::transaction(function () use ($member): void {
             $user = User::withTrashed()->find($member->user_id);
+
+            $member->memberships()
+                ->whereNotIn('status', [
+                    MembershipStatus::Cancelled->value,
+                    MembershipStatus::Expired->value,
+                ])
+                ->update([
+                    'status' => MembershipStatus::Cancelled->value,
+                    'cancelled_at' => now()->toDateString(),
+                ]);
+
             $this->members->softDelete($member);
             $user?->removeLogin();
         });

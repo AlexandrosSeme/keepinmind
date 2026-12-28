@@ -44,6 +44,7 @@ const MembersPage: React.FC = () => {
   const [importResult, setImportResult] = useState<MemberImportResult | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     const openNew = searchParams.get("new") === "1";
@@ -59,7 +60,9 @@ const MembersPage: React.FC = () => {
 
   const handleDelete = async (member: Member) => {
     if (window.confirm(t("confirmDelete"))) {
-      await removeMember(member.id);
+      setDeleteError(null);
+      const success = await removeMember(member.id);
+      if (!success) setDeleteError(t("deleteFailed"));
     }
   };
 
@@ -203,6 +206,12 @@ const MembersPage: React.FC = () => {
           </div>
         }
       />
+
+      {deleteError && (
+        <div className="alert alert-danger border-0 shadow-sm" role="alert">
+          {deleteError}
+        </div>
+      )}
 
       {(importResult || importError) && (
         <div className={`alert ${importError ? "alert-danger" : "alert-success"} border-0 shadow-sm`} role="alert">

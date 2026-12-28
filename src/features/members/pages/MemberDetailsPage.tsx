@@ -121,6 +121,7 @@ const MemberDetailsPage: React.FC = () => {
   const [email, setEmail] = useState("");
   const [photoRemoved, setPhotoRemoved] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [showPhotoModal, setShowPhotoModal] = useState(false);
   const [detailTab, setDetailTab] = useState<"personal" | "medical" | "portal">("personal");
@@ -176,8 +177,10 @@ const MemberDetailsPage: React.FC = () => {
   const handleDelete = async () => {
     if (!member) return;
     if (window.confirm(t("confirmDelete"))) {
+      setDeleteError(null);
       const success = await removeMember(member.id);
       if (success) navigate("/members");
+      else setDeleteError(t("deleteFailed"));
     }
   };
 
@@ -337,6 +340,10 @@ const MemberDetailsPage: React.FC = () => {
           </button>
         }
       />
+
+      {deleteError && (
+        <div className="alert alert-danger py-2" role="alert">{deleteError}</div>
+      )}
 
       <div className={`card border-0 shadow-sm km-member__sheet${detailTab === "medical" ? " is-medical" : ""}`}>
         <div className="card-body">
