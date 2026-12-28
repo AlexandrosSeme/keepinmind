@@ -1,17 +1,24 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { X } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { hasAnyPermission, useStaffAuth } from "@/features/auth";
 import { staffPages, type StaffPage } from "@/app/router/staffPages";
 import { MelosMark } from "@/shared/ui";
 
 interface SidebarProps {
   open: boolean;
+  collapsed: boolean;
+  onToggleCollapsed: () => void;
   onClose: () => void;
 }
 
-const Sidebar: React.FC<SidebarProps> = ({ open, onClose }) => {
+const Sidebar: React.FC<SidebarProps> = ({
+  open,
+  collapsed,
+  onToggleCollapsed,
+  onClose,
+}) => {
   const location = useLocation();
   const { t } = useTranslation("layout");
   const { role } = useStaffAuth();
@@ -40,6 +47,8 @@ const Sidebar: React.FC<SidebarProps> = ({ open, onClose }) => {
           rel="noreferrer"
           className="nav-link w-100 text-start d-flex align-items-center gap-3 text-white"
           onClick={onClose}
+          title={t(`nav.${item.id}`)}
+          aria-label={t(`nav.${item.id}`)}
         >
           {label}
         </a>
@@ -54,6 +63,8 @@ const Sidebar: React.FC<SidebarProps> = ({ open, onClose }) => {
             : "text-white"
         }`}
         onClick={onClose}
+        title={t(`nav.${item.id}`)}
+        aria-label={t(`nav.${item.id}`)}
       >
         {label}
       </Link>
@@ -69,7 +80,7 @@ const Sidebar: React.FC<SidebarProps> = ({ open, onClose }) => {
         />
       )}
 
-      <aside className={`km-sidebar text-white ${open ? "is-open" : ""}`}>
+      <aside className={`km-sidebar text-white ${open ? "is-open" : ""}${collapsed ? " is-collapsed" : ""}`}>
         <div className="p-3 py-4 d-flex align-items-center justify-content-between km-sidebar-brand flex-shrink-0">
           <div className="logo" aria-label="Melos">
             <MelosMark className="logo-mark" />
@@ -110,6 +121,20 @@ const Sidebar: React.FC<SidebarProps> = ({ open, onClose }) => {
             </div>
           )}
         </nav>
+
+        <div className="km-sidebar__collapse d-none d-lg-flex">
+          <button
+            type="button"
+            className="km-sidebar__collapse-btn"
+            onClick={onToggleCollapsed}
+            aria-pressed={collapsed}
+            aria-label={collapsed ? t("sidebar.expand") : t("sidebar.collapse")}
+            title={collapsed ? t("sidebar.expand") : t("sidebar.collapse")}
+          >
+            {collapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
+            <span>{collapsed ? t("sidebar.expand") : t("sidebar.collapse")}</span>
+          </button>
+        </div>
       </aside>
     </>
   );

@@ -6,12 +6,40 @@ import Sidebar from "./Sidebar";
 import TopBar from "./TopBar";
 import "./AdminLayout.scss";
 
+const SIDEBAR_KEY = "melos.staff.sidebarCollapsed";
+
+const readCollapsed = () => {
+  try {
+    return localStorage.getItem(SIDEBAR_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+
 const AdminLayout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(readCollapsed);
+
+  const toggleCollapsed = () => {
+    setCollapsed((current) => {
+      const next = !current;
+      try {
+        localStorage.setItem(SIDEBAR_KEY, next ? "1" : "0");
+      } catch {
+        // The choice still applies for this visit.
+      }
+      return next;
+    });
+  };
 
   return (
     <div className="km-shell">
-      <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <Sidebar
+        open={sidebarOpen}
+        collapsed={collapsed}
+        onToggleCollapsed={toggleCollapsed}
+        onClose={() => setSidebarOpen(false)}
+      />
 
       <div className="km-main">
         <TopBar onMenuClick={() => setSidebarOpen(true)} />

@@ -2,38 +2,58 @@ import React from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Printer } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { PageHeader } from "@/shared/ui";
+import { MelosMark } from "@/shared/ui";
+import "./PortalQrPage.scss";
 
 const portalUrl = () => `${window.location.origin}/member`;
 
-/** One printed QR for the front desk. It opens the member portal and is not a door pass. */
+/** Front-desk tablet poster. Members scan it to open the portal. It is not a door pass. */
 const PortalQrPage: React.FC = () => {
   const { t } = useTranslation("qrCodes");
   const url = portalUrl();
 
   return (
-    <div>
-      <PageHeader
-        title={t("portalPoster.title")}
-        actions={
-          <button type="button" className="btn btn-primary d-print-none" onClick={() => window.print()}>
-            <Printer size={16} className="me-2" />
-            {t("portalPoster.print")}
-          </button>
-        }
-      />
-
-      <div className="card border-0 shadow-sm">
-        <div className="card-body text-center py-5">
-          <p className="text-muted mb-4 d-print-none">{t("portalPoster.subtitle")}</p>
-          <div className="d-inline-block bg-white p-3 border rounded">
-            <QRCodeSVG value={url} size={280} level="M" includeMargin />
-          </div>
-          <p className="mt-4 mb-1 fw-semibold">{url}</p>
-          <p className="text-muted mb-0">{t("portalPoster.door")}</p>
-          <p className="text-muted mb-0">{t("portalPoster.steps")}</p>
+    <div className="km-portal-qr">
+      <header className="km-portal-qr__brand">
+        <div className="km-portal-qr__melos">
+          <MelosMark className="km-portal-qr__mark" />
+          <span>Melos</span>
         </div>
-      </div>
+        <div className="km-portal-qr__gym" aria-label="Colosseum Gym">
+          <img
+            className="km-portal-qr__gym-mark"
+            src="/brand/colosseum-mark.png?v=2"
+            alt=""
+          />
+          <span>Colosseum Gym</span>
+        </div>
+        <button
+          type="button"
+          className="km-portal-qr__print d-print-none"
+          onClick={() => window.print()}
+        >
+          <Printer size={16} />
+          {t("portalPoster.print")}
+        </button>
+      </header>
+
+      <section className="km-portal-qr__stage">
+        <p className="km-portal-qr__kicker">{t("portalPoster.kicker")}</p>
+        <h1>{t("portalPoster.title")}</h1>
+        <p className="km-portal-qr__lead">{t("portalPoster.subtitle")}</p>
+
+        <div className="km-portal-qr__code">
+          <QRCodeSVG value={url} size={420} level="M" includeMargin />
+        </div>
+
+        <p className="km-portal-qr__url">{url}</p>
+        <ol className="km-portal-qr__steps">
+          <li>{t("portalPoster.stepScan")}</li>
+          <li>{t("portalPoster.stepSignIn")}</li>
+          <li>{t("portalPoster.stepDoor")}</li>
+        </ol>
+        <p className="km-portal-qr__note">{t("portalPoster.door")}</p>
+      </section>
     </div>
   );
 };

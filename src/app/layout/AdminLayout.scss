@@ -302,6 +302,72 @@
   letter-spacing: -0.04em;
 }
 
+.km-sidebar__collapse {
+  flex-shrink: 0;
+  padding: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.km-sidebar__collapse-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  min-height: 2.6rem;
+  padding: 0.45rem 0.7rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: rgba(245, 245, 245, 0.78);
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.km-sidebar__collapse-btn:hover,
+.km-sidebar__collapse-btn:focus-visible {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--km-brand);
+}
+
+@media (min-width: 992px) {
+  .km-sidebar.is-collapsed {
+    width: 76px;
+    min-width: 76px;
+    max-width: 76px;
+  }
+
+  .km-sidebar.is-collapsed .km-sidebar-brand {
+    justify-content: center;
+    padding-left: 0.4rem !important;
+    padding-right: 0.4rem !important;
+  }
+
+  .km-sidebar.is-collapsed .logo-name,
+  .km-sidebar.is-collapsed .km-brand-pipe,
+  .km-sidebar.is-collapsed .km-sidebar-brand .pt-1,
+  .km-sidebar.is-collapsed .km-nav-section__label,
+  .km-sidebar.is-collapsed .nav-link span:not(.fs-5),
+  .km-sidebar.is-collapsed .km-sidebar__collapse-btn span {
+    display: none;
+  }
+
+  .km-sidebar.is-collapsed .km-sidebar__nav,
+  .km-sidebar.is-collapsed .km-sidebar__collapse {
+    padding-left: 0.45rem !important;
+    padding-right: 0.45rem !important;
+  }
+
+  .km-sidebar.is-collapsed .nav-link,
+  .km-sidebar.is-collapsed .km-sidebar__collapse-btn {
+    justify-content: center;
+    padding-left: 0.4rem;
+    padding-right: 0.4rem;
+  }
+}
+
 @media (max-width: 991.98px) {
   .km-sidebar {
     position: fixed;

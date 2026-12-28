@@ -9,6 +9,8 @@ export function MelosMark({ className, title }: MelosMarkProps) {
     <svg
       className={className}
       viewBox="0 0 42 32"
+      width="42"
+      height="32"
       fill="currentColor"
       aria-hidden={title ? undefined : true}
       role={title ? "img" : undefined}

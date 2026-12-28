@@ -103,11 +103,14 @@ const qrCodes: LocaleShape<typeof el> = {
     linkHelp: "Send this link to users so they can see their QR code",
   },
   portalPoster: {
-    title: "Reception QR",
-    subtitle: "One static QR. Members scan it once to open the portal on their phone.",
-    steps: "The portal opens on sign-in with a mobile number. If they are not registered, they fill in details, health, and terms, then enter the portal.",
+    kicker: "Front desk",
+    title: "Scan to open the app",
+    subtitle: "Open the phone camera and scan this code.",
+    stepScan: "Scan the QR with your phone.",
+    stepSignIn: "Sign in with your mobile number and PIN. New members fill in their details first.",
+    stepDoor: "To enter, show the app QR to the door scanner.",
     print: "Print",
-    door: "The door scanner does not read this QR. It only opens the portal.",
+    door: "This QR only opens the app. It does not open the door.",
   },
 };
 

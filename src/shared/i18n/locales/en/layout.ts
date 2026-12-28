@@ -23,6 +23,10 @@ const layout: LocaleShape<typeof el> = {
     analytics: "Visits",
     "member-portal": "Member portal",
   },
+  sidebar: {
+    collapse: "Collapse menu",
+    expand: "Expand menu",
+  },
   topbar: {
     welcome: "Welcome to the management system",
     openMenu: "Open menu",

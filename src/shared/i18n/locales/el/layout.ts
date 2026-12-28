@@ -20,6 +20,10 @@ const layout = {
     analytics: "Επισκεψιμότητα",
     "member-portal": "Χώρος μέλους",
   },
+  sidebar: {
+    collapse: "Σύμπτυξη μενού",
+    expand: "Άνοιγμα μενού",
+  },
   topbar: {
     welcome: "Καλώς ήρθατε στο σύστημα διαχείρισης",
     openMenu: "Άνοιγμα μενού",
