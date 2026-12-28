@@ -162,7 +162,6 @@ const SubscriptionDetailsPage: React.FC = () => {
           </span>
         </div>
         <div className="km-subscription__hero-body">
-          <p className="km-subscription__kicker">{t(`common:status.${fields?.category ?? pkg.category}`)}</p>
           <h2 className="km-subscription__title">{previewName}</h2>
           <p className="km-subscription__meta">
             {t("fields.durationDays", { count: previewDays })}

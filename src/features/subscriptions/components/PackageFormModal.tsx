@@ -7,7 +7,7 @@ import {
   parsePackagePrice,
   type PackageFormState,
 } from "../lib/packageForm";
-import type { DurationUnit, PackageCategory, PackageInput } from "../types";
+import type { DurationUnit, PackageInput } from "../types";
 import "./PackageFormModal.scss";
 
 interface PackageFormModalProps {
@@ -15,8 +15,6 @@ interface PackageFormModalProps {
   /** Resolves to true when saved, so the modal can close. */
   onSubmit: (payload: PackageInput) => Promise<boolean>;
 }
-
-const CATEGORIES: PackageCategory[] = ["subscription", "hourly", "kids"];
 
 const PackageFormModal: React.FC<PackageFormModalProps> = ({
   onClose,
@@ -85,25 +83,6 @@ const PackageFormModal: React.FC<PackageFormModalProps> = ({
           disabled={saving}
         />
       </label>
-
-      <div className="km-plan-modal__field">
-        <span id="package-category-label">{t("fields.category")}</span>
-        <div className="km-plan-modal__pills" role="radiogroup" aria-labelledby="package-category-label">
-          {CATEGORIES.map((category) => (
-            <button
-              key={category}
-              type="button"
-              role="radio"
-              aria-checked={formData.category === category}
-              className={`km-plan-modal__pill${formData.category === category ? " is-active" : ""}`}
-              disabled={saving}
-              onClick={() => setFormData({ ...formData, category })}
-            >
-              {t(`common:status.${category}`)}
-            </button>
-          ))}
-        </div>
-      </div>
 
       <div className="km-plan-modal__row">
         <label className="km-plan-modal__field">

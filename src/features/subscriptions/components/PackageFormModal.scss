@@ -76,30 +76,6 @@
   gap: 0.55rem;
 }
 
-.km-plan-modal__pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.km-plan-modal__pill {
-  border: 1px solid var(--km-border);
-  background: var(--km-surface-raised);
-  color: var(--km-text);
-  border-radius: 999px;
-  padding: 0.38rem 0.8rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-
-.km-plan-modal__pill.is-active {
-  background: var(--km-ink);
-  border-color: var(--km-ink);
-  color: var(--km-brand);
-}
-
 .km-plan-modal__preview {
   display: flex;
   align-items: stretch;

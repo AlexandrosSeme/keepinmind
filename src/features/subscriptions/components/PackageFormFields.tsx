@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { daysFromUnit, maxAmountForUnit } from "../lib/duration";
 import type { PackageFormState } from "../lib/packageForm";
-import type { DurationUnit, Package, PackageCategory } from "../types";
+import type { DurationUnit } from "../types";
 
 interface PackageFormFieldsProps {
   formData: PackageFormState;
@@ -11,15 +11,13 @@ interface PackageFormFieldsProps {
   compact?: boolean;
 }
 
-const CATEGORIES: PackageCategory[] = ["subscription", "hourly", "kids"];
-
 const PackageFormFields: React.FC<PackageFormFieldsProps> = ({
   formData,
   onChange,
   idPrefix = "package",
   compact = false,
 }) => {
-  const { t } = useTranslation(["subscriptions", "common"]);
+  const { t } = useTranslation("subscriptions");
   const durationDays = useMemo(
     () => daysFromUnit(formData.amount, formData.unit),
     [formData.amount, formData.unit],
@@ -42,54 +40,6 @@ const PackageFormFields: React.FC<PackageFormFieldsProps> = ({
           required
         />
       </div>
-
-      {compact ? (
-        <div className="km-plan-form__block">
-          <span className="form-label" id={`${idPrefix}-category-label`}>
-            {t("fields.category")}
-          </span>
-          <div
-            className="km-plan-form__pills"
-            role="radiogroup"
-            aria-labelledby={`${idPrefix}-category-label`}
-          >
-            {CATEGORIES.map((category) => (
-              <button
-                key={category}
-                type="button"
-                role="radio"
-                aria-checked={formData.category === category}
-                className={`km-plan-form__pill${formData.category === category ? " is-active" : ""}`}
-                onClick={() => onChange({ ...formData, category })}
-              >
-                {t(`common:status.${category}`)}
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : (
-        <div className="mb-3">
-          <label className="form-label" htmlFor={`${idPrefix}-category`}>
-            {t("fields.category")}
-          </label>
-          <select
-            id={`${idPrefix}-category`}
-            className="form-select"
-            value={formData.category}
-            onChange={(e) =>
-              onChange({
-                ...formData,
-                category: e.target.value as Package["category"],
-              })
-            }
-            required
-          >
-            <option value="subscription">{t("common:status.subscription")}</option>
-            <option value="hourly">{t("common:status.hourly")}</option>
-            <option value="kids">{t("common:status.kids")}</option>
-          </select>
-        </div>
-      )}
 
       {compact ? (
         <div className="km-plan-form__rate-row">
