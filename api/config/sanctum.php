@@ -50,7 +50,8 @@ return [
     |
     */
 
-    'expiration' => env('SANCTUM_TOKEN_EXPIRATION'),
+    // Minutes. 5256000 = 10 years. The door QR stays on QR_TOKEN_TTL.
+    'expiration' => (int) env('SANCTUM_TOKEN_EXPIRATION', 5256000),
 
     /*
     |--------------------------------------------------------------------------
