@@ -35,7 +35,7 @@ final class PortalDeviceApprovalTest extends TestCase
     }
 
     #[Test]
-    public function a_new_phone_stays_pending_until_reception_approves_it(): void
+    public function a_first_phone_opens_the_entry_qr_without_waiting_for_reception(): void
     {
         $login = $this->withHeader(
             'User-Agent',
@@ -45,7 +45,7 @@ final class PortalDeviceApprovalTest extends TestCase
             'device_model' => 'iPhone16,1',
         ]))->assertOk();
 
-        $login->assertJsonPath('data.device.status', 'pending')
+        $login->assertJsonPath('data.device.status', 'approved')
             ->assertJsonPath('data.device.kind', 'first')
             ->assertJsonPath('data.device.label', 'iPhone 15 Pro · Safari');
 
@@ -54,29 +54,36 @@ final class PortalDeviceApprovalTest extends TestCase
         $this->withToken($token)
             ->getJson('/api/v1/portal/me')
             ->assertOk()
-            ->assertJsonPath('data.device.status', 'pending');
+            ->assertJsonPath('data.device.status', 'approved');
 
         $this->withToken($token)
             ->getJson('/api/v1/portal/qr-token')
-            ->assertForbidden()
-            ->assertJsonPath('code', 'device_pending');
-
-        $device = PortalDevice::query()->sole();
+            ->assertOk();
 
         $this->actingAs($this->adminUser(), 'sanctum')
             ->getJson('/api/v1/portal-devices/pending')
             ->assertOk()
-            ->assertJsonPath('data.0.label', 'iPhone 15 Pro · Safari')
-            ->assertJsonPath('data.0.kind', 'first')
-            ->assertJsonPath('data.0.member_id', $this->member->id);
+            ->assertJsonCount(0, 'data');
+    }
 
-        $this->actingAs($this->adminUser(), 'sanctum')
-            ->postJson('/api/v1/members/'.$this->member->id.'/portal-devices/'.$device->id.'/approve')
+    #[Test]
+    public function a_first_phone_already_waiting_is_trusted_on_the_next_portal_load(): void
+    {
+        $token = $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin(['device_id' => 'waiting-phone']))
             ->assertOk()
-            ->assertJsonPath('data.portal_devices.0.status', 'approved')
-            ->assertJsonPath('data.portal_devices.0.label', 'iPhone 15 Pro · Safari');
+            ->json('data.token');
 
-        $this->app['auth']->forgetGuards();
+        PortalDevice::query()->update([
+            'status' => PortalDevice::STATUS_PENDING,
+            'approved_at' => null,
+            'approved_by' => null,
+        ]);
+
+        $this->withToken($token)
+            ->getJson('/api/v1/portal/me')
+            ->assertOk()
+            ->assertJsonPath('data.device.status', 'approved')
+            ->assertJsonPath('data.device.kind', 'first');
 
         $this->withToken($token)
             ->getJson('/api/v1/portal/qr-token')
@@ -87,8 +94,8 @@ final class PortalDeviceApprovalTest extends TestCase
     public function a_second_phone_cannot_open_the_portal_until_it_is_approved(): void
     {
         $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin(['device_id' => 'first-phone']))
-            ->assertOk();
-        $this->approvePortalDevices($this->member);
+            ->assertOk()
+            ->assertJsonPath('data.device.status', 'approved');
 
         $token = $this->withHeader(
             'User-Agent',
@@ -123,5 +130,9 @@ final class PortalDeviceApprovalTest extends TestCase
         $this->app['auth']->forgetGuards();
 
         $this->withToken($token)->getJson('/api/v1/portal/me')->assertUnauthorized();
+
+        $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin(['device_id' => 'rejected-phone']))
+            ->assertOk()
+            ->assertJsonPath('data.device.status', 'pending');
     }
 }

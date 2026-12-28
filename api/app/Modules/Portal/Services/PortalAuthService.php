@@ -31,7 +31,8 @@ use Illuminate\Support\Facades\Password;
  * tokens never carry that ability and are rejected by the portal middleware.
  * Every login also registers (upserts) the calling device so the gym can see
  * which devices a membership is used from, including one device shared by
- * two different memberships. A new phone stays pending until reception
+ * two different memberships. The first phone is trusted so the member can
+ * show the live entry QR. A later phone stays pending until reception
  * approves it; the token is issued so the member can wait on that screen.
  */
 final class PortalAuthService
@@ -280,7 +281,8 @@ final class PortalAuthService
      * token id so other devices can later be signed out remotely.
      *
      * A phone that reception has already approved stays approved. A new
-     * or previously rejected phone is stored as pending.
+     * or previously rejected phone is stored as pending. The first phone
+     * of the membership is then trusted immediately so the entry QR opens.
      */
     public function registerDevice(Member $member, ?string $deviceId, Request $request, ?int $tokenId = null): ?PortalDevice
     {
@@ -298,6 +300,8 @@ final class PortalAuthService
             'device_uuid' => $deviceId,
         ]);
 
+        $previouslyRejected = $device->exists && $device->status === PortalDevice::STATUS_REJECTED;
+
         $device->fill([
             'platform' => $identity['platform'],
             'browser' => $identity['browser'],
@@ -308,7 +312,7 @@ final class PortalAuthService
             'last_used_at' => now(),
         ]);
 
-        if (! $device->exists || $device->status === PortalDevice::STATUS_REJECTED) {
+        if (! $device->exists || $previouslyRejected) {
             $device->status = PortalDevice::STATUS_PENDING;
             $device->approved_at = null;
             $device->approved_by = null;
@@ -316,7 +320,42 @@ final class PortalAuthService
 
         $device->save();
 
-        return $device;
+        return $this->trustFirstDevice($device, $previouslyRejected);
+    }
+
+    /**
+     * Trusts the oldest pending phone when the membership has no approved
+     * phone yet. Extra phones, and a phone reception just rejected, stay
+     * pending. Already-waiting first phones are unlocked on the next
+     * portal request so the member does not have to sign in again.
+     */
+    public function trustFirstDevice(PortalDevice $device, bool $previouslyRejected = false): PortalDevice
+    {
+        if ($previouslyRejected || $device->status !== PortalDevice::STATUS_PENDING) {
+            return $device;
+        }
+
+        $hasApproved = PortalDevice::query()
+            ->where('member_id', $device->member_id)
+            ->where('status', PortalDevice::STATUS_APPROVED)
+            ->exists();
+
+        if ($hasApproved) {
+            return $device;
+        }
+
+        $oldestId = PortalDevice::query()
+            ->where('member_id', $device->member_id)
+            ->orderBy('id')
+            ->value('id');
+
+        if ((int) $oldestId !== (int) $device->id) {
+            return $device;
+        }
+
+        $this->approveSignupDevice($device);
+
+        return $device->refresh();
     }
 
     public function currentDevice(Member $member, ?int $tokenId): ?PortalDevice

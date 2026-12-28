@@ -198,7 +198,7 @@ final class PortalAuthDeviceTest extends TestCase
         $this->assertSame('iOS', $device->platform);
         $this->assertSame('Safari', $device->browser);
         $this->assertSame('iPhone', $device->model);
-        $this->assertSame('pending', $device->status);
+        $this->assertSame('approved', $device->status);
         $this->assertNotNull($device->last_used_at);
     }
 
@@ -345,7 +345,7 @@ final class PortalAuthDeviceTest extends TestCase
             ->assertOk();
 
         $row = collect($response->json('data'))->firstWhere('id', $this->member->id);
-        $this->assertSame('pending', $row['portal_devices'][0]['status'] ?? null);
+        $this->assertSame('approved', $row['portal_devices'][0]['status'] ?? null);
         $this->assertSame('first', $row['portal_devices'][0]['kind'] ?? null);
     }
 }

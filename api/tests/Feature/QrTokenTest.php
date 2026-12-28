@@ -75,6 +75,17 @@ final class QrTokenTest extends TestCase
             'member_id' => $this->member->id,
             'method' => 'qr',
         ]);
+
+        $this->assertDatabaseHas('entrance_logs', [
+            'member_id' => $this->member->id,
+            'member_name' => 'Ελένη Δοκιμή',
+            'validation_status' => 'valid',
+        ]);
+
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->getJson('/api/v1/entrance-logs?from='.today()->toDateString().'&to='.today()->toDateString())
+            ->assertOk()
+            ->assertJsonPath('data.0.member_name', 'Ελένη Δοκιμή');
     }
 
     #[Test]
@@ -93,6 +104,12 @@ final class QrTokenTest extends TestCase
             ->postJson('/api/v1/attendance/check-in', ['code' => $qr, 'method' => 'qr'])
             ->assertStatus(422)
             ->assertJsonPath('code', 'domain_rule_violation');
+
+        $this->assertDatabaseHas('entrance_logs', [
+            'member_id' => $this->member->id,
+            'member_name' => 'Ελένη Δοκιμή',
+            'validation_status' => 'invalid',
+        ]);
     }
 
     #[Test]
@@ -135,6 +152,10 @@ final class QrTokenTest extends TestCase
             ->assertStatus(422);
 
         $this->assertDatabaseCount('visits', 0);
+        $this->assertDatabaseHas('entrance_logs', [
+            'validation_status' => 'invalid',
+            'entrance_type' => 'qr_scan',
+        ]);
 
         // Reception can still check the same member in by hand.
         $this->actingAs($this->adminUser(), 'sanctum')

@@ -278,7 +278,7 @@ function mapEntrance(raw: Row): Row {
   const entrance = raw.entrance_type;
   return {
     id: raw.id,
-    memberId: raw.member_id,
+    memberId: typeof raw.member_id === "number" ? raw.member_id : 0,
     memberName: raw.member_name ?? "",
     memberPhone: raw.member_phone ?? "",
     memberStatus:

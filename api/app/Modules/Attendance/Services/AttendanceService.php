@@ -67,7 +67,19 @@ class AttendanceService
         // Door scans accept only a rotating portal token. A photo of a
         // member id, a printed card or an old link must not check anyone in.
         if ($this->qrTokens->isRotatingToken($trimmed)) {
-            $member = $this->qrTokens->resolve($trimmed);
+            try {
+                $member = $this->qrTokens->resolve($trimmed);
+            } catch (DomainRuleViolationException $exception) {
+                $this->recordEntrance(
+                    $this->qrTokens->memberFromSignedToken($trimmed),
+                    null,
+                    EntranceValidationStatus::Invalid,
+                    $exception->getMessage(),
+                    VisitMethod::Qr,
+                );
+
+                throw $exception;
+            }
             $method = VisitMethod::Qr;
         } elseif ($this->qrTokens->isGymCode($trimmed)) {
             // The static entrance code is the members' app counterpart —

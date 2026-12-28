@@ -103,17 +103,12 @@ function explainCheckInError(apiMessage: string): Pick<ValidationResult, "messag
 }
 
 /**
- * Door scan. Only a live portal token (`MEL1.…`) is sent. A member id, a
- * printed card or a photo of an old QR is rejected here and by the API.
+ * Door scan. A live portal token (`MEL1.…`) checks the member in. Any other
+ * code is still posted so the API writes the entrance row Lives reads.
  */
 export async function scanEntryCode(raw: string): Promise<ValidationResult> {
   const token = extractRotatingToken(raw);
-  if (!token) {
-    const message = i18n.t("checkin:scan.staticQr");
-    const reason = i18n.t("checkin:scan.staticQrReason");
-    await logEntrance(0, message, "", "expired", "invalid", message, "qr_scan", reason);
-    return { valid: false, member: null, message, reason };
-  }
+  const code = token ?? raw.trim();
 
   if (!LARAVEL_API_URL) {
     return {
@@ -124,13 +119,20 @@ export async function scanEntryCode(raw: string): Promise<ValidationResult> {
     };
   }
 
+  if (!code) {
+    const message = i18n.t("checkin:scan.staticQr");
+    const reason = i18n.t("checkin:scan.staticQrReason");
+    await logEntrance(0, message, "", "expired", "invalid", message, "qr_scan", reason);
+    return { valid: false, member: null, message, reason };
+  }
+
   try {
     const body = await laravelRequest<{
       data?: {
         member_id?: number;
         member?: { id?: number; name?: string; phone?: string; code?: string };
       };
-    }>("POST", "/attendance/check-in", { code: token, method: "qr" });
+    }>("POST", "/attendance/check-in", { code, method: "qr" });
 
     const summary = body.data?.member;
     const memberId = summary?.id ?? body.data?.member_id;

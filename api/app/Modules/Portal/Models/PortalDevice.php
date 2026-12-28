@@ -14,8 +14,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * A browser/installation signed into the member portal. The device UUID is
  * generated client-side and sent with every login, so the gym can see which
  * devices a membership is used from — and whether one device is shared by
- * two different memberships. A new phone stays pending until reception
- * approves it.
+ * two different memberships. The first phone is trusted immediately. A
+ * later phone stays pending until reception approves it.
  */
 class PortalDevice extends Model
 {

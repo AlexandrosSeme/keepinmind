@@ -141,6 +141,44 @@ final class QrTokenService
      */
     public function resolve(string $token): Member
     {
+        $decoded = $this->verifiedPayload($token);
+
+        if ((int) $decoded['e'] < Date::now()->getTimestamp()) {
+            throw DomainRuleViolationException::because('This QR code has expired — ask the member to refresh it in their app.');
+        }
+
+        $member = $this->members->findById((int) $decoded['i']);
+
+        if ($member === null) {
+            throw DomainRuleViolationException::because('No member found for this QR code.');
+        }
+
+        return $member;
+    }
+
+    /**
+     * The member named by a genuine token, even after it has expired.
+     * A tampered payload is ignored so the entrance log cannot be pointed
+     * at someone else.
+     */
+    public function memberFromSignedToken(string $token): ?Member
+    {
+        try {
+            $decoded = $this->verifiedPayload($token);
+        } catch (DomainRuleViolationException) {
+            return null;
+        }
+
+        return $this->members->findById((int) $decoded['i']);
+    }
+
+    /**
+     * @return array{i: mixed, e: mixed}
+     *
+     * @throws DomainRuleViolationException on a malformed or unsigned token
+     */
+    private function verifiedPayload(string $token): array
+    {
         $body = substr($token, strlen(self::PREFIX));
         $parts = explode('.', $body);
 
@@ -163,17 +201,7 @@ final class QrTokenService
             throw DomainRuleViolationException::because('This QR code is not valid.');
         }
 
-        if ((int) $decoded['e'] < Date::now()->getTimestamp()) {
-            throw DomainRuleViolationException::because('This QR code has expired — ask the member to refresh it in their app.');
-        }
-
-        $member = $this->members->findById((int) $decoded['i']);
-
-        if ($member === null) {
-            throw DomainRuleViolationException::because('No member found for this QR code.');
-        }
-
-        return $member;
+        return $decoded;
     }
 
     private function secret(): string

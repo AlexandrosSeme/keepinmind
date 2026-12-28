@@ -8,6 +8,7 @@ use App\Modules\Identity\Models\Role;
 use App\Modules\Identity\Models\User;
 use App\Modules\Members\Models\Member;
 use App\Modules\Portal\Models\PortalDevice;
+use App\Modules\Portal\Services\PortalAuthService;
 use Closure;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Request;
@@ -21,6 +22,10 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class EnsureMember
 {
+    public function __construct(
+        private readonly PortalAuthService $auth,
+    ) {}
+
     /**
      * @throws AuthenticationException
      */
@@ -51,6 +56,10 @@ class EnsureMember
             ->where('member_id', $member->id)
             ->where('token_id', $user->currentAccessToken()?->id)
             ->first();
+
+        if ($device !== null && $device->isPending()) {
+            $device = $this->auth->trustFirstDevice($device);
+        }
 
         $request->attributes->set('portal_device', $device);
 
