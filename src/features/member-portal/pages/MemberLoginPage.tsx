@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { LanguageSwitcher, MelosMark, PhoneField } from "@/shared/ui";
 import InstallAppButton from "../components/InstallAppButton";
+import { useInstallOffer } from "../pwa/useInstallOffer";
 import MemberJoinWizard from "../components/MemberJoinWizard";
 import MemberWait from "../components/MemberWait";
 import { useMemberSession } from "../session/useMemberSession";
@@ -36,6 +37,7 @@ function otpDigits(value: string): string {
 const MemberLogin: React.FC = () => {
   const { t } = useTranslation("memberPortal");
   const { session, login, loginWithOtp, setupPin, loading } = useMemberSession();
+  const { visible: installVisible } = useInstallOffer();
   const [mode, setMode] = useState<"join" | "login">("login");
   const [step, setStep] = useState<LoginStep>("phone");
   const [phone, setPhone] = useState("");
@@ -182,7 +184,15 @@ const MemberLogin: React.FC = () => {
           : t("login.pinSubtitle");
 
   return (
-    <div className={tall ? "mp-login is-join is-tall" : "mp-login"}>
+    <div
+      className={[
+        "mp-login",
+        tall ? "is-join is-tall" : "",
+        installVisible ? "is-install" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
       <div className="mp-login-card">
         <div className="mp-login-head">
           <LanguageSwitcher className="mp-lang mp-login-lang" />
@@ -196,6 +206,12 @@ const MemberLogin: React.FC = () => {
             </div>
           </div>
         </div>
+
+        {installVisible && (
+          <div className="mp-login-install is-first">
+            <InstallAppButton />
+          </div>
+        )}
 
         {mode === "login" ? (
           <>
@@ -392,26 +408,18 @@ const MemberLogin: React.FC = () => {
                   ? t("login.otpHelp")
                   : t("login.pinHelp")}
             </p>
-            <div className="mp-login-install">
-              <InstallAppButton />
-            </div>
           </>
         ) : (
-          <>
-            <MemberJoinWizard
-              initialPhone={phone}
-              unknownPhone={unknownPhone}
-              onSignIn={() => {
-                setError(null);
-                setUnknownPhone(false);
-                setMode("login");
-                setStep("phone");
-              }}
-            />
-            <div className="mp-login-install">
-              <InstallAppButton />
-            </div>
-          </>
+          <MemberJoinWizard
+            initialPhone={phone}
+            unknownPhone={unknownPhone}
+            onSignIn={() => {
+              setError(null);
+              setUnknownPhone(false);
+              setMode("login");
+              setStep("phone");
+            }}
+          />
         )}
       </div>
     </div>

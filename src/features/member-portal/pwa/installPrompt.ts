@@ -72,18 +72,94 @@ export function isStandalone() {
 
 export type InstallDevice = "ios" | "mobile" | "desktop";
 
+function isIosUa() {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent;
+  return (
+    /iPad|iPhone|iPod/.test(ua) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  );
+}
+
 export function installDevice(): InstallDevice {
   if (typeof navigator === "undefined") return "desktop";
+  if (isIosUa()) return "ios";
   const ua = navigator.userAgent;
-  const iOS =
-    /iPad|iPhone|iPod/.test(ua) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  if (iOS) return "ios";
   const coarse = window.matchMedia("(pointer: coarse)").matches;
   if (/Android|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua) || coarse) {
     return "mobile";
   }
   return "desktop";
+}
+
+/** Major iOS version, including iPadOS desktop mode. */
+export function iosMajorVersion(): number | null {
+  if (!isIosUa()) return null;
+  const ua = navigator.userAgent;
+  const os = ua.match(/OS (\d+)[._]/);
+  if (os) return Number(os[1]);
+  const safari = ua.match(/Version\/(\d+)/);
+  return safari ? Number(safari[1]) : null;
+}
+
+export function isIosSafari() {
+  if (!isIosUa() || isInAppBrowser()) return false;
+  const ua = navigator.userAgent;
+  return !/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/i.test(ua);
+}
+
+export function portalInstallUrl() {
+  if (typeof window === "undefined") return "/member";
+  return `${window.location.origin}/member`;
+}
+
+export function isIosChrome() {
+  if (typeof navigator === "undefined") return false;
+  return isIosUa() && /CriOS/i.test(navigator.userAgent);
+}
+
+/** Where the coach arrow should point for this phone's browser chrome. */
+export function installCoachAnchor():
+  | "bottom-left"
+  | "bottom-right"
+  | "bottom-center"
+  | "top-right" {
+  if (typeof navigator === "undefined") return "bottom-center";
+  if (/CriOS|EdgiOS|FxiOS/i.test(navigator.userAgent)) return "top-right";
+  const version = iosMajorVersion();
+  if (version != null && version >= 27) return "bottom-left";
+  if (version != null && version >= 26) return "bottom-right";
+  return "bottom-center";
+}
+
+/** Instagram still opens Chrome links; Safari links are blocked there. */
+export function chromeInstallUrl() {
+  return portalInstallUrl().replace(/^https:\/\//, "googlechromes://").replace(/^http:\/\//, "googlechrome://");
+}
+
+export function androidChromeIntentUrl() {
+  const stripped = portalInstallUrl().replace(/^https?:\/\//, "");
+  return `intent://${stripped}#Intent;scheme=https;package=com.android.chrome;end`;
+}
+
+export async function copyPortalLink() {
+  const url = portalInstallUrl();
+  try {
+    await navigator.clipboard.writeText(url);
+    return true;
+  } catch {
+    // Fall through to the older copy path when the clipboard API is blocked.
+  }
+  const area = document.createElement("textarea");
+  area.value = url;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.left = "-9999px";
+  document.body.appendChild(area);
+  area.select();
+  const ok = document.execCommand("copy");
+  document.body.removeChild(area);
+  return ok;
 }
 
 /** Instagram, Viber, Messenger and similar in-app browsers cannot install a PWA. */
