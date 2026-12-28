@@ -2,7 +2,7 @@ import React, { Suspense, lazy, useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Download, Plus, Search, UserPlus } from "lucide-react";
+import { Plus, Search, UserPlus } from "lucide-react";
 import { ImageModal, PageHeader, Select } from "@/shared/ui";
 import { debtKeys } from "@/features/debts";
 import { paymentKeys } from "@/features/payments";
