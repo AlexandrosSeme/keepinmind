@@ -14,5 +14,6 @@ final class UpdateUserData extends DTO
         public readonly ?int $roleId = null,
         public readonly ?string $phone = null,
         public readonly ?bool $isActive = null,
+        public readonly ?string $name = null,
     ) {}
 }

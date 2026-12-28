@@ -35,7 +35,7 @@ class UserController extends Controller
     {
         $user = $this->users->create(NewUserData::fromArray($request->validated()));
 
-        return $this->created(new UserResource($user->loadMissing('role')));
+        return $this->created(new UserResource($user->loadMissing(['role', 'staffMember'])));
     }
 
     public function show(User $user): JsonResponse
@@ -51,7 +51,7 @@ class UserController extends Controller
             $request->user(),
         );
 
-        return $this->ok(new UserResource($updated->loadMissing('role')));
+        return $this->ok(new UserResource($updated->loadMissing(['role', 'staffMember'])));
     }
 
     public function destroy(Request $request, User $user): Response|JsonResponse

@@ -140,6 +140,7 @@ class Member extends Model
                 // Direct model creation (tests, imports, seeders) still gets a
                 // proper identity user. The application service does this
                 // explicitly; this guard keeps the invariant everywhere.
+                User::purgeTrashedMatching($email, $phone);
                 $role = Role::query()->firstOrCreate(
                     ['slug' => Role::MEMBER],
                     ['name' => 'Member', 'label' => 'Gym member / portal access'],

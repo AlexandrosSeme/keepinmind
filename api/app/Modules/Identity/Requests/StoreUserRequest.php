@@ -34,7 +34,8 @@ class StoreUserRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->whereNull('deleted_at')],
+            'name' => ['nullable', 'string', 'max:160'],
             'password' => ['required', Password::min(8)],
             'role_id' => [
                 'required',

@@ -60,6 +60,7 @@ class MemberService
         }
 
         $member = DB::transaction(function () use ($data, $createdBy, $notify): Member {
+            User::purgeTrashedMatching($data->email, $data->phone);
             $user = $this->createUser($data);
 
             $member = $this->members->create([
@@ -170,8 +171,9 @@ class MemberService
         }
 
         DB::transaction(function () use ($member): void {
+            $user = User::withTrashed()->find($member->user_id);
             $this->members->softDelete($member);
-            $member->user?->delete();
+            $user?->removeLogin();
         });
     }
 

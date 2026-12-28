@@ -41,7 +41,8 @@ class UpdateUserRequest extends FormRequest
         $userId = $this->route('user')?->id;
 
         return [
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($userId)],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($userId)->whereNull('deleted_at')],
+            'name' => ['nullable', 'string', 'max:160'],
             'password' => ['nullable', Password::min(8)],
             'role_id' => [
                 'required',

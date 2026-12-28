@@ -14,5 +14,6 @@ final class NewUserData extends DTO
         public readonly int $roleId,
         public readonly ?string $phone = null,
         public readonly bool $isActive = true,
+        public readonly ?string $name = null,
     ) {}
 }

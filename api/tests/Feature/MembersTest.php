@@ -150,6 +150,56 @@ final class MembersTest extends TestCase
     }
 
     #[Test]
+    public function deleting_a_member_removes_the_login_so_the_email_can_be_used_again(): void
+    {
+        $admin = $this->adminUser();
+
+        $created = $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/v1/members', $this->payload)
+            ->assertCreated()
+            ->json('data.id');
+
+        $userId = Member::query()->findOrFail($created)->user_id;
+
+        $this->actingAs($admin, 'sanctum')
+            ->deleteJson("/api/v1/members/{$created}")
+            ->assertNoContent();
+
+        $this->assertDatabaseMissing('users', ['id' => $userId]);
+        $this->assertDatabaseMissing('users', ['email' => $this->payload['email']]);
+
+        $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/v1/members', $this->payload)
+            ->assertCreated()
+            ->assertJsonPath('data.email', $this->payload['email']);
+    }
+
+    #[Test]
+    public function a_leftover_soft_deleted_login_does_not_block_the_same_email(): void
+    {
+        $admin = $this->adminUser();
+
+        $created = $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/v1/members', $this->payload)
+            ->assertCreated()
+            ->json('data.id');
+
+        $member = Member::query()->findOrFail($created);
+        $userId = $member->user_id;
+        $member->delete();
+        $member->user()->withTrashed()->first()?->delete();
+
+        $this->assertSoftDeleted('users', ['id' => $userId]);
+
+        $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/v1/members', $this->payload)
+            ->assertCreated()
+            ->assertJsonPath('data.email', $this->payload['email']);
+
+        $this->assertDatabaseMissing('users', ['id' => $userId]);
+    }
+
+    #[Test]
     public function a_user_without_permission_cannot_create_members(): void
     {
         $this->actingAs($this->userWithPermissions(['members.view']), 'sanctum')

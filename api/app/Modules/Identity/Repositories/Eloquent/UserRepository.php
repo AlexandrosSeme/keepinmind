@@ -80,12 +80,13 @@ class UserRepository implements UserRepositoryContract
 
     public function softDelete(User $user): void
     {
-        $user->delete();
+        $user->removeLogin();
     }
 
     public function emailExists(string $email, ?int $ignoreUserId = null): bool
     {
-        return User::query()
+        // Unique email includes soft-deleted rows, so a leftover login still counts.
+        return User::withTrashed()
             ->where('email', $email)
             ->when($ignoreUserId !== null, fn ($query) => $query->where('id', '!=', $ignoreUserId))
             ->exists();

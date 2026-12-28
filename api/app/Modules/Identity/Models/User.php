@@ -101,6 +101,41 @@ class User extends Authenticatable
     }
 
     /**
+     * Soft-deleted logins still occupy the unique email and phone.
+     * Remove those rows so the same person can be entered again.
+     */
+    public static function purgeTrashedMatching(?string $email, ?string $phone = null): void
+    {
+        $email = is_string($email) && trim($email) !== '' ? trim($email) : null;
+        $phone = is_string($phone) && trim($phone) !== '' ? trim($phone) : null;
+
+        if ($email === null && $phone === null) {
+            return;
+        }
+
+        static::onlyTrashed()
+            ->where(function ($query) use ($email, $phone): void {
+                if ($email !== null) {
+                    $query->orWhere('email', $email);
+                }
+                if ($phone !== null) {
+                    $query->orWhere('phone', $phone);
+                }
+            })
+            ->get()
+            ->each(function (User $user): void {
+                $user->removeLogin();
+            });
+    }
+
+    /** Drop the login for good, including tokens, so the email can be reused. */
+    public function removeLogin(): void
+    {
+        $this->tokens()->delete();
+        $this->forceDelete();
+    }
+
+    /**
      * The admin role bypasses the permission catalog entirely; every other
      * role is checked against its permission slugs.
      */
