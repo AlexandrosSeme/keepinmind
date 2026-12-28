@@ -349,7 +349,7 @@ const GymView: React.FC<GymViewProps> = ({
           <ExpiriesPanel upcomingExpiries={upcomingExpiries} />
         </div>
         <div className="km-col-4">
-          <InactivePanel rows={inactive} now={now} />
+          <InactivePanel members={members} rows={inactive} now={now} maxDays={PEAK_DAYS} />
         </div>
       </div>
     </div>

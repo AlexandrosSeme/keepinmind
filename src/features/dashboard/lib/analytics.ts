@@ -296,6 +296,16 @@ const nextBirthday = (born: Date, today: Date) => {
   return thisYear < today ? make(today.getFullYear() + 1) : thisYear;
 };
 
+/** Members whose registration date (`joined_at`) falls on `day`, newest id first. */
+export function membersJoinedOn(members: Member[], day: Date) {
+  return members
+    .filter((member) => {
+      const joined = parseGRDate(member.dateRegistered ?? "");
+      return joined !== null && sameDay(joined, day);
+    })
+    .sort((a, b) => b.id - a.id);
+}
+
 /** Members whose birthday falls today or within the next `withinDays` days, soonest first. */
 export function upcomingBirthdays(members: Member[], withinDays: number, now = new Date()) {
   const today = startOfDay(now);

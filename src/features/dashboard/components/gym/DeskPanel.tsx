@@ -70,7 +70,7 @@ const DeskPanel: React.FC<DeskPanelProps> = ({ members, birthdays }) => {
           className={`km-desk-tabs__tab${tab === "signups" ? " is-active" : ""}`}
           onClick={() => setTab("signups")}
         >
-          {t("trainer.desk.signupsTab")}
+          {t("trainer.desk.requests")}
           <span>{signups.length}</span>
         </button>
         <button

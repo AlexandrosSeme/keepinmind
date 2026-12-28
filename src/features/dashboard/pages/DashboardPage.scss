@@ -320,6 +320,10 @@
   flex-direction: column;
 }
 
+.km-dash-follow > .card-body {
+  overflow: hidden;
+}
+
 .km-dash-grid > .card.km-col-4 .km-chart {
   flex: 1 1 auto;
   min-height: 240px;
@@ -1148,7 +1152,8 @@
 }
 
 .km-dash-checkins .card-header,
-.km-dash-peak .card-header {
+.km-dash-peak .card-header,
+.km-dash-follow .card-header {
   flex-wrap: wrap;
 }
 
