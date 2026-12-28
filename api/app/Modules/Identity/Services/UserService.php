@@ -88,6 +88,11 @@ class UserService
         $updated = $this->users->update($user, $attributes);
         $this->syncStaffProfile($updated, $data->name, $data->roleId ?? $updated->role_id);
 
+        // refresh() after the account save can leave a stale staff profile on
+        // the model; reload it so the response carries the name just stored.
+        $updated->unsetRelation('staffMember');
+        $updated->unsetRelation('member');
+
         return $updated->loadMissing(['role', 'staffMember']);
     }
 

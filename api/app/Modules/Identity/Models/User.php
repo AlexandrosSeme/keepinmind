@@ -81,15 +81,17 @@ class User extends Authenticatable
      */
     public function getNameAttribute(): ?string
     {
-        $profile = match (true) {
-            $this->relationLoaded('member') => $this->member,
-            $this->relationLoaded('staffMember') => $this->staffMember,
-            $this->role?->slug === Role::MEMBER => $this->member,
-            default => $this->staffMember,
-        };
+        // Users list eager-loads both profiles. A staff account has a null
+        // member relation, so the role decides which profile owns the name.
+        $profile = $this->isMember()
+            ? $this->member
+            : ($this->staffMember ?? $this->member);
 
         if ($profile !== null) {
-            return trim($profile->first_name.' '.$profile->last_name);
+            $name = trim($profile->first_name.' '.$profile->last_name);
+            if ($name !== '') {
+                return $name;
+            }
         }
 
         return $this->email;

@@ -497,14 +497,19 @@ export function adaptOutgoing(pathname: string, body: unknown, roleId?: number):
 
   if (pathname.startsWith("/users")) {
     const role = typeof body.role === "string" ? body.role : "trainer";
-    return {
+    const payload: Row = {
       email: body.email,
-      password: body.password,
-      name: body.fullName || body.email,
+      name: typeof body.fullName === "string" ? body.fullName.trim() || null : null,
       role_id: roleId,
-      is_active: true,
       _roleSlug: UI_ROLE_TO_SLUG[role] ?? role,
     };
+    if (typeof body.password === "string" && body.password !== "") {
+      payload.password = body.password;
+    }
+    if (typeof body.is_active === "boolean") {
+      payload.is_active = body.is_active;
+    }
+    return payload;
   }
 
   return body;

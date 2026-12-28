@@ -260,7 +260,7 @@ export const updateStaff = (actor: StaffUser, update: StaffUserUpdate) =>
       changes.password = update.password;
     }
     return toUser(
-      await api.patch<StaffRecord>(`/staff/${update.id}`, {
+      await api.put<StaffRecord>(`/staff/${update.id}`, {
         ...changes,
         email: target.email,
       }),

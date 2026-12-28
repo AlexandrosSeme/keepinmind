@@ -40,7 +40,7 @@ class UserController extends Controller
 
     public function show(User $user): JsonResponse
     {
-        return $this->ok(new UserResource($user->loadMissing('role.permissions')));
+        return $this->ok(new UserResource($user->loadMissing(['role.permissions', 'staffMember', 'member'])));
     }
 
     public function update(UpdateUserRequest $request, User $user): JsonResponse
