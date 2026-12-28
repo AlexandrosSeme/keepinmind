@@ -85,10 +85,8 @@
   color: #f5c400;
 }
 
-.km-announcement-history__back {
+.km-announcement-history__back.km-page-back {
   display: none;
-  align-items: center;
-  text-decoration: none;
 }
 
 .km-recent-announcements__item {
@@ -132,7 +130,7 @@
     display: none;
   }
 
-  .km-announcement-history__back {
+  .km-announcement-history__back.km-page-back {
     display: inline-flex;
   }
 

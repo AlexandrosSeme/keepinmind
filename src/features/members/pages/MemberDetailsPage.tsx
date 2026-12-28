@@ -322,11 +322,11 @@ const MemberDetailsPage: React.FC = () => {
         leading={
           <button
             type="button"
-            className="btn btn-outline-secondary btn-sm"
+            className="km-page-back"
             onClick={() => navigate("/members")}
-            aria-label={t("common:actions.back")}
           >
-            <ArrowLeft size={16} />
+            <ArrowLeft size={18} />
+            {t("common:actions.back")}
           </button>
         }
         actions={

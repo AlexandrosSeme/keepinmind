@@ -1778,12 +1778,26 @@
 .mp-news-back {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.35rem;
   margin: 0 0 0.85rem;
-  color: var(--km-text);
-  font-size: 0.88rem;
+  padding: 0.4rem 0.85rem;
+  border: 1.5px solid var(--km-ink);
+  border-radius: 10px;
+  background: var(--km-ink);
+  color: #fff;
+  font-size: 0.82rem;
   font-weight: 700;
+  letter-spacing: 0.03em;
   text-decoration: none;
+}
+
+.mp-news-back:hover,
+.mp-news-back:focus-visible {
+  border-color: var(--km-brand);
+  background: var(--km-brand);
+  color: var(--km-ink);
 }
 
 .mp-news-detail__title {

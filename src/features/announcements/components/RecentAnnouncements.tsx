@@ -141,7 +141,7 @@ const RecentAnnouncements: React.FC<RecentAnnouncementsProps> = ({
           <div className="card-body pt-0">
             <button
               type="button"
-              className="btn btn-link px-0 mb-3 km-announcement-history__back"
+              className="km-page-back mb-3 km-announcement-history__back"
               onClick={() => onSelect(null)}
             >
               <ArrowLeft size={16} className="me-1" />

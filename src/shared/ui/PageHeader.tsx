@@ -24,9 +24,10 @@ const PageHeader: React.FC<PageHeaderProps> = ({
   return (
     <div className="km-page-header">
       {leading ? (
-        <div className="d-flex align-items-center gap-3 min-w-0">
+        <div className="km-page-header__lead">
           {leading}
-          {heading}
+          <h2 className="km-page-title">{title}</h2>
+          {subtitle && <p className="km-page-subtitle">{subtitle}</p>}
         </div>
       ) : (
         heading

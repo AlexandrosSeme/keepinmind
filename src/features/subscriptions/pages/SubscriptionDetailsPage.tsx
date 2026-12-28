@@ -136,10 +136,10 @@ const SubscriptionDetailsPage: React.FC = () => {
       <div className="km-subscription__toolbar">
         <button
           type="button"
-          className="km-subscription__back"
+          className="km-page-back"
           onClick={() => navigate("/subscriptions")}
         >
-          <ArrowLeft size={16} />
+          <ArrowLeft size={18} />
           {t("details.backToList")}
         </button>
         {canManage && (

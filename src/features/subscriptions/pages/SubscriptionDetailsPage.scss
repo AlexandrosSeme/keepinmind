@@ -11,7 +11,6 @@
   gap: 0.75rem;
 }
 
-.km-subscription__back,
 .km-subscription__delete {
   display: inline-flex;
   align-items: center;
@@ -19,28 +18,14 @@
   gap: 0.4rem;
   min-height: 2.15rem;
   padding: 0.35rem 0.75rem;
+  border: 1px solid rgba(214, 59, 59, 0.22);
   border-radius: 10px;
+  background: var(--km-danger-soft);
+  color: var(--km-danger);
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-}
-
-.km-subscription__back {
-  border: 1px solid var(--km-border);
-  background: var(--km-surface);
-  color: var(--km-text);
-}
-
-.km-subscription__back:hover,
-.km-subscription__back:focus-visible {
-  border-color: rgba(245, 196, 0, 0.85);
-}
-
-.km-subscription__delete {
-  border: 1px solid rgba(214, 59, 59, 0.22);
-  background: var(--km-danger-soft);
-  color: var(--km-danger);
 }
 
 .km-subscription__delete:hover,
