@@ -77,8 +77,8 @@ class MembershipService
         $plan = $this->resolvePlan($data->planId);
         $current = $this->memberships->liveForMember($member->id);
         $startsAt = $this->resolveStart($data->startsAt, $current);
-        $endsAt = MembershipRules::computeEndsAt($startsAt, $plan->duration_days);
-        $status = $startsAt->isAfter(CarbonImmutable::today()) ? MembershipStatus::Pending : MembershipStatus::Active;
+        $endsAt = $this->resolveEnd($data->endsAt, $startsAt, $plan->duration_days);
+        $status = MembershipRules::statusForDates($startsAt, $endsAt);
 
         $membership = DB::transaction(function () use ($member, $plan, $startsAt, $endsAt, $status, $userId): Membership {
             $membership = $this->memberships->create([
@@ -183,13 +183,23 @@ class MembershipService
      */
     public function adjustEnd(Membership $membership, string $newEndsAt, ?string $note, int $userId): Membership
     {
-        if (! $membership->status->isLive()) {
-            throw DomainRuleViolationException::because('Only live memberships can be adjusted.');
+        if ($membership->status === MembershipStatus::Cancelled) {
+            throw DomainRuleViolationException::because('Cancelled memberships cannot be adjusted.');
         }
 
-        $endsAt = CarbonImmutable::parse($newEndsAt);
+        $startsAt = CarbonImmutable::parse($membership->starts_at->toDateString());
+        $endsAt = CarbonImmutable::parse($newEndsAt)->startOfDay();
+
+        if ($endsAt->lt($startsAt)) {
+            throw DomainRuleViolationException::because('The end date cannot be before the start date.');
+        }
+
+        $status = $membership->status === MembershipStatus::Frozen && ! $endsAt->lt(CarbonImmutable::today())
+            ? MembershipStatus::Frozen
+            : MembershipRules::statusForDates($startsAt, $endsAt);
 
         return $this->memberships->update($membership, [
+            'status' => $status->value,
             'ends_at' => $endsAt->toDateString(),
             'notes' => trim(($membership->notes ?? '').sprintf("\n[adjusted by #%d] %s", $userId, $note ?? '')),
         ]);
@@ -243,10 +253,6 @@ class MembershipService
     private function resolveStart(?CarbonImmutable $explicit, ?Membership $current): CarbonImmutable
     {
         if ($explicit !== null) {
-            if ($explicit->isBefore(CarbonImmutable::today())) {
-                throw DomainRuleViolationException::because('The start date cannot be in the past.');
-            }
-
             $allowOverlap = $this->settings->getBool('memberships.allow_overlap');
 
             if (! $allowOverlap && $current !== null && $explicit->lte(CarbonImmutable::parse($current->ends_at->toDateString()))) {
@@ -260,5 +266,18 @@ class MembershipService
         }
 
         return MembershipRules::resolveStartDate($current?->ends_at);
+    }
+
+    private function resolveEnd(?CarbonImmutable $explicit, CarbonImmutable $startsAt, int $durationDays): CarbonImmutable
+    {
+        $endsAt = $explicit !== null
+            ? CarbonImmutable::parse($explicit->toDateString())
+            : MembershipRules::computeEndsAt($startsAt, $durationDays);
+
+        if ($endsAt->lt($startsAt)) {
+            throw DomainRuleViolationException::because('The end date cannot be before the start date.');
+        }
+
+        return $endsAt;
     }
 }

@@ -22,7 +22,8 @@ class PurchaseMembershipRequest extends FormRequest
         return [
             'member_id' => ['required', 'integer', Rule::exists('members', 'id')],
             'plan_id' => ['required', 'integer', Rule::exists('membership_plans', 'id')],
-            'starts_at' => ['nullable', 'date', 'after_or_equal:today'],
+            'starts_at' => ['nullable', 'date'],
+            'ends_at' => ['nullable', 'date'],
         ];
     }
 }

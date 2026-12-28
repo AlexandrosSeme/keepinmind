@@ -250,7 +250,7 @@ Route::prefix('v1')->name('api.')->group(function (): void {
             Route::post('/memberships/{membership}/freeze', [MembershipController::class, 'freeze'])->name('memberships.freeze');
             Route::post('/memberships/{membership}/unfreeze', [MembershipController::class, 'unfreeze'])->name('memberships.unfreeze');
             Route::post('/memberships/{membership}/cancel', [MembershipController::class, 'cancel'])->name('memberships.cancel');
-            Route::put('/memberships/{membership}/adjust', [MembershipController::class, 'adjust'])->name('memberships.adjust');
+            Route::match(['put', 'patch'], '/memberships/{membership}/adjust', [MembershipController::class, 'adjust'])->name('memberships.adjust');
         });
 
         // Payments

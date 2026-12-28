@@ -170,12 +170,14 @@ class Member extends Model
 
     /**
      * The newest membership that is not cancelled (active, frozen, expired or future).
+     * Newest is by id so a package just recorded with past dates still shows,
+     * even when an older expired package happens to end later.
      */
     public function currentMembership(): HasOne
     {
         return $this->hasOne(Membership::class)
             ->whereNot('status', 'cancelled')
-            ->latestOfMany('ends_at');
+            ->latestOfMany();
     }
 
     /**

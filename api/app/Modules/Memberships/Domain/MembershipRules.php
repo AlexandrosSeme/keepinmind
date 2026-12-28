@@ -86,4 +86,28 @@ final class MembershipRules
         return in_array($status, [MembershipStatus::Active, MembershipStatus::Frozen], true)
             && $endsAt->isPast();
     }
+
+    /**
+     * Status from the membership window. A start after today stays pending;
+     * an end already before today is expired; otherwise the membership is active.
+     */
+    public static function statusForDates(
+        CarbonInterface $startsAt,
+        CarbonInterface $endsAt,
+        ?CarbonInterface $today = null,
+    ): MembershipStatus {
+        $day = CarbonImmutable::parse(($today ?? CarbonImmutable::today())->toDateString());
+        $start = CarbonImmutable::parse($startsAt->toDateString());
+        $end = CarbonImmutable::parse($endsAt->toDateString());
+
+        if ($start->gt($day)) {
+            return MembershipStatus::Pending;
+        }
+
+        if ($end->lt($day)) {
+            return MembershipStatus::Expired;
+        }
+
+        return MembershipStatus::Active;
+    }
 }

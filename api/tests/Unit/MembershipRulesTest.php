@@ -73,6 +73,29 @@ final class MembershipRulesTest extends TestCase
     }
 
     #[Test]
+    public function status_follows_the_start_and_end_dates(): void
+    {
+        $today = CarbonImmutable::parse('2026-12-28');
+
+        $this->assertSame(
+            MembershipStatus::Pending,
+            MembershipRules::statusForDates(CarbonImmutable::parse('2026-12-29'), CarbonImmutable::parse('2027-01-27'), $today),
+        );
+        $this->assertSame(
+            MembershipStatus::Active,
+            MembershipRules::statusForDates(CarbonImmutable::parse('2026-12-18'), CarbonImmutable::parse('2027-01-16'), $today),
+        );
+        $this->assertSame(
+            MembershipStatus::Expired,
+            MembershipRules::statusForDates(CarbonImmutable::parse('2026-11-18'), CarbonImmutable::parse('2026-12-17'), $today),
+        );
+        $this->assertSame(
+            MembershipStatus::Active,
+            MembershipRules::statusForDates($today, $today, $today),
+        );
+    }
+
+    #[Test]
     public function should_expire_only_past_live_memberships(): void
     {
         $past = CarbonImmutable::parse('2026-11-01');

@@ -36,7 +36,7 @@ function toIsoDate(value: string | undefined): string | null {
 
 /**
  * Package and dates are a membership, not columns on the member.
- * Start defaults to today; a custom end date is applied after the plan duration.
+ * Start may be in the past so staff can record packages that already began.
  */
 export async function assignMembership(
   memberId: number,
@@ -45,15 +45,16 @@ export async function assignMembership(
   endsAt?: string,
 ): Promise<void> {
   const starts = toIsoDate(startsAt);
+  const ends = toIsoDate(endsAt);
   const created = await api.post<{ id?: number; ends_at?: string }>("/memberships", {
     member_id: memberId,
     plan_id: planId,
     ...(starts ? { starts_at: starts } : {}),
+    ...(ends ? { ends_at: ends } : {}),
   });
-  const ends = toIsoDate(endsAt);
   const createdEnd = toIsoDate(created?.ends_at);
   if (created?.id && ends && ends !== createdEnd) {
-    await api.patch(`/memberships/${created.id}/adjust`, { ends_at: ends });
+    await api.put(`/memberships/${created.id}/adjust`, { ends_at: ends });
   }
 }
 
@@ -63,7 +64,7 @@ export async function adjustMembershipEnd(
 ): Promise<void> {
   const ends = toIsoDate(endsAt);
   if (!ends) return;
-  await api.patch(`/memberships/${membershipId}/adjust`, { ends_at: ends });
+  await api.put(`/memberships/${membershipId}/adjust`, { ends_at: ends });
 }
 
 function membershipIsLive(status: Member["status"] | undefined): boolean {
@@ -90,6 +91,13 @@ export async function applyMemberAccess(
   const expiryChanged = Boolean(toIsoDate(expiry) && toIsoDate(expiry) !== toIsoDate(member.expiry));
 
   if (!planChanged && !startChanged && !expiryChanged) return;
+
+  // An expired package can keep its start and only move the end date.
+  if (!hasLive && member.membershipId && !planChanged && !startChanged && expiryChanged) {
+    const next = toIsoDate(expiry);
+    if (next) await adjustMembershipEnd(member.membershipId, next);
+    return;
+  }
 
   if (!hasLive || planChanged || startChanged) {
     if (!nextPlan) {

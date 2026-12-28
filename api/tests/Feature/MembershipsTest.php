@@ -231,6 +231,138 @@ final class MembershipsTest extends TestCase
     }
 
     #[Test]
+    public function a_package_can_start_in_the_past_and_stay_active_until_its_end(): void
+    {
+        $startsAt = today()->subDays(10)->toDateString();
+
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->postJson('/api/v1/memberships', [
+                'member_id' => $this->member->id,
+                'plan_id' => $this->plan->id,
+                'starts_at' => $startsAt,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'active')
+            ->assertJsonPath('data.starts_at', $startsAt)
+            ->assertJsonPath('data.ends_at', today()->subDays(10)->addDays(29)->toDateString());
+    }
+
+    #[Test]
+    public function a_fully_past_package_is_stored_as_expired(): void
+    {
+        $startsAt = today()->subDays(40)->toDateString();
+        $endsAt = today()->subDays(11)->toDateString();
+
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->postJson('/api/v1/memberships', [
+                'member_id' => $this->member->id,
+                'plan_id' => $this->plan->id,
+                'starts_at' => $startsAt,
+                'ends_at' => $endsAt,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'expired')
+            ->assertJsonPath('data.starts_at', $startsAt)
+            ->assertJsonPath('data.ends_at', $endsAt);
+    }
+
+    #[Test]
+    public function a_custom_end_date_is_kept_on_purchase(): void
+    {
+        $endsAt = today()->addDays(10)->toDateString();
+
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->postJson('/api/v1/memberships', [
+                'member_id' => $this->member->id,
+                'plan_id' => $this->plan->id,
+                'starts_at' => today()->toDateString(),
+                'ends_at' => $endsAt,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'active')
+            ->assertJsonPath('data.ends_at', $endsAt);
+    }
+
+    #[Test]
+    public function an_expired_membership_can_have_its_end_date_corrected(): void
+    {
+        $admin = $this->adminUser();
+        $startsAt = today()->subDays(40)->toDateString();
+        $endsAt = today()->subDays(11)->toDateString();
+
+        $id = $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/v1/memberships', [
+                'member_id' => $this->member->id,
+                'plan_id' => $this->plan->id,
+                'starts_at' => $startsAt,
+                'ends_at' => $endsAt,
+            ])
+            ->json('data.id');
+
+        $correctedEnd = today()->addDays(5)->toDateString();
+
+        $this->actingAs($admin, 'sanctum')
+            ->putJson("/api/v1/memberships/{$id}/adjust", ['ends_at' => $correctedEnd])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'active')
+            ->assertJsonPath('data.ends_at', $correctedEnd);
+    }
+
+    #[Test]
+    public function a_past_start_overlapping_the_current_term_is_still_rejected(): void
+    {
+        $admin = $this->adminUser();
+
+        $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/v1/memberships', ['member_id' => $this->member->id, 'plan_id' => $this->plan->id])
+            ->assertCreated();
+
+        $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/v1/memberships', [
+                'member_id' => $this->member->id,
+                'plan_id' => $this->plan->id,
+                'starts_at' => today()->subDays(3)->toDateString(),
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'domain_rule_violation');
+    }
+
+    #[Test]
+    public function recording_a_past_package_shows_on_the_member_even_if_an_older_one_ends_later(): void
+    {
+        $admin = $this->adminUser();
+
+        $this->member->memberships()->create([
+            'plan_id' => $this->plan->id,
+            'status' => 'expired',
+            'starts_at' => today()->subDays(5)->toDateString(),
+            'ends_at' => today()->subDays(2)->toDateString(),
+            'price_cents' => 4500,
+            'vat_rate' => 24.0,
+        ]);
+
+        $startsAt = today()->subDays(40)->toDateString();
+        $endsAt = today()->subDays(11)->toDateString();
+
+        $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/v1/memberships', [
+                'member_id' => $this->member->id,
+                'plan_id' => $this->plan->id,
+                'starts_at' => $startsAt,
+                'ends_at' => $endsAt,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'expired');
+
+        $this->actingAs($admin, 'sanctum')
+            ->getJson("/api/v1/members/{$this->member->id}")
+            ->assertOk()
+            ->assertJsonPath('data.subscription_status', 'expired')
+            ->assertJsonPath('data.current_membership.starts_at', $startsAt)
+            ->assertJsonPath('data.current_membership.ends_at', $endsAt);
+    }
+
+    #[Test]
     public function deleting_a_plan_deactivates_it(): void
     {
         $this->actingAs($this->adminUser(), 'sanctum')

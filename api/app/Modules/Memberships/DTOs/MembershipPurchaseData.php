@@ -13,5 +13,6 @@ final class MembershipPurchaseData extends DTO
         public readonly int $memberId,
         public readonly int $planId,
         public readonly ?CarbonImmutable $startsAt = null,
+        public readonly ?CarbonImmutable $endsAt = null,
     ) {}
 }
