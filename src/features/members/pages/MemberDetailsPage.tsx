@@ -4,8 +4,8 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Mail, Package, Trash2, User, XCircle } from "lucide-react";
 import { CameraModal, DateField, ImageModal, PageHeader, PageLoader, PhoneField } from "@/shared/ui";
-import { useMemberDebts } from "@/features/debts";
-import { useMemberPayments, type Payment } from "@/features/payments";
+import { debtKeys, useMemberDebts } from "@/features/debts";
+import { paymentKeys, useMemberPayments, type Payment } from "@/features/payments";
 import { catalogName, membershipWindow, packageDurationDays, usePackages } from "@/features/subscriptions";
 import { todayIso } from "@/shared/lib/date";
 import { useCameraCapture } from "@/shared/hooks";
@@ -223,9 +223,16 @@ const MemberDetailsPage: React.FC = () => {
       setSaving(false);
       return;
     }
-    await queryClient.invalidateQueries({ queryKey: memberKeys.all });
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: memberKeys.all }),
+      queryClient.invalidateQueries({ queryKey: paymentKeys.all }),
+      queryClient.invalidateQueries({ queryKey: debtKeys.all }),
+    ]);
     const fresh = await fetchMemberById(member.id);
-    if (fresh) setMember(fresh);
+    if (fresh) {
+      seenMemberId.current = null;
+      setMember(fresh);
+    }
     setPhotoRemoved(false);
     capture.resetPhoto();
     setSaving(false);

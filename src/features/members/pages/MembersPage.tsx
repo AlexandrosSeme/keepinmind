@@ -4,6 +4,8 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Download, FileSpreadsheet, Plus, QrCode, Search, UserPlus } from "lucide-react";
 import { ImageModal, PageHeader, Select } from "@/shared/ui";
+import { debtKeys } from "@/features/debts";
+import { paymentKeys } from "@/features/payments";
 import {
   EMPTY_MEMBER_INPUT,
   memberToInput,
@@ -86,7 +88,11 @@ const MembersPage: React.FC = () => {
       await queryClient.invalidateQueries({ queryKey: memberKeys.all });
       return;
     }
-    await queryClient.invalidateQueries({ queryKey: memberKeys.all });
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: memberKeys.all }),
+      queryClient.invalidateQueries({ queryKey: paymentKeys.all }),
+      queryClient.invalidateQueries({ queryKey: debtKeys.all }),
+    ]);
     setFormError(null);
     setForm(null);
   };
@@ -113,7 +119,11 @@ const MembersPage: React.FC = () => {
       setFormError(t(`access.${memberAccessError(error)}`));
       return;
     }
-    await queryClient.invalidateQueries({ queryKey: memberKeys.all });
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: memberKeys.all }),
+      queryClient.invalidateQueries({ queryKey: paymentKeys.all }),
+      queryClient.invalidateQueries({ queryKey: debtKeys.all }),
+    ]);
     setFormError(null);
     setForm(null);
   };
