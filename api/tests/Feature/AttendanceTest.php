@@ -145,6 +145,12 @@ final class AttendanceTest extends TestCase
 
         $this->actingAs($this->adminUser(), 'sanctum')
             ->postJson('/api/v1/attendance/check-in', ['code' => 'M-0001', 'method' => 'manual'])
+            ->assertCreated();
+
+        $this->travel(10)->seconds();
+
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->postJson('/api/v1/attendance/check-in', ['code' => 'M-0001', 'method' => 'manual'])
             ->assertStatus(422);
     }
 

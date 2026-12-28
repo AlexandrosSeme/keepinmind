@@ -121,7 +121,14 @@ class AttendanceService
             throw DomainRuleViolationException::because($message);
         }
 
-        if ($this->visits->openVisitForMember($member->id) !== null) {
+        $openVisit = $this->visits->openVisitForMember($member->id);
+        if ($openVisit !== null) {
+            // The same door scan can arrive twice when the browser and the
+            // reception listener both hear the USB scanner. Keep the first visit.
+            if ($openVisit->checked_in_at !== null && $openVisit->checked_in_at->gte(now()->subSeconds(8))) {
+                return $openVisit;
+            }
+
             $message = sprintf('%s is already checked in.', $member->first_name.' '.$member->last_name);
             $this->recordEntrance($member, null, EntranceValidationStatus::Invalid, $message, $method);
 
