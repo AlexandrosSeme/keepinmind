@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Modules\Attendance\Services\QrTokenService;
 use App\Modules\Members\Models\Member;
 use App\Modules\Memberships\Models\Membership;
+use App\Modules\Memberships\Models\MembershipPlan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use PHPUnit\Framework\Attributes\Test;
@@ -152,6 +153,55 @@ final class MemberOnboardingTest extends TestCase
             ->assertJsonPath('data.registered', true);
 
         $this->assertSame(1, Member::query()->count());
+    }
+
+    #[Test]
+    public function the_same_portal_session_sees_the_package_after_reception_assigns_it(): void
+    {
+        $this->postJson('/api/v1/portal/register', $this->portalSignup('6940007701'))
+            ->assertCreated()
+            ->assertJsonPath('data.member.awaiting_approval', true);
+
+        $token = $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin([
+            'phone' => '6940007701',
+            'device_id' => 'signup-device',
+        ]))
+            ->assertOk()
+            ->json('data.token');
+
+        $this->withToken($token)
+            ->getJson('/api/v1/portal/me')
+            ->assertOk()
+            ->assertJsonPath('data.member.awaiting_approval', true);
+
+        $this->assertNull(
+            $this->withToken($token)->getJson('/api/v1/portal/me')->json('data.member.membership'),
+        );
+
+        $plan = MembershipPlan::query()->create([
+            'name' => '6-Month Unlimited',
+            'slug' => 'six-month-unlimited',
+            'duration_days' => 180,
+            'price_cents' => 21000,
+            'is_active' => true,
+        ]);
+
+        $member = Member::query()->whereHas('user', fn ($query) => $query->where('phone', '6940007701'))->firstOrFail();
+
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->postJson('/api/v1/memberships', [
+                'member_id' => $member->id,
+                'plan_id' => $plan->id,
+            ])
+            ->assertCreated();
+
+        $this->app['auth']->forgetGuards();
+
+        $this->withToken($token)
+            ->getJson('/api/v1/portal/me')
+            ->assertOk()
+            ->assertJsonPath('data.member.awaiting_approval', false)
+            ->assertJsonPath('data.member.membership.plan', '6-Month Unlimited');
     }
 
     #[Test]

@@ -22,6 +22,7 @@ export const BUSINESS_SETTING_KEYS = [
   "attendance.max_concurrent_visits",
   "portal.auth_methods",
   "portal.phone_otp",
+  "portal.show_debts",
   "classes.cancel_min_hours",
   "classes.require_membership",
   "finance.currency",

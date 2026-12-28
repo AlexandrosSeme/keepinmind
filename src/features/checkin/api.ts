@@ -93,6 +93,12 @@ function explainCheckInError(apiMessage: string): Pick<ValidationResult, "messag
       reason: apiMessage,
     };
   }
+  if (text.includes("no valid membership")) {
+    return {
+      message: i18n.t("checkin:validation.expired"),
+      reason: i18n.t("checkin:scan.noMembership"),
+    };
+  }
   return { message: apiMessage, reason: apiMessage };
 }
 
@@ -216,15 +222,15 @@ export async function recordEntrance(
         };
       }
     } catch (error) {
-      const message =
+      const apiMessage =
         error instanceof ApiError
           ? error.message
           : i18n.t("checkin:validation.validationError");
+      const explained = explainCheckInError(apiMessage);
       outcome = {
         ...result,
         valid: false,
-        message,
-        reason: message,
+        ...explained,
       };
     }
   }

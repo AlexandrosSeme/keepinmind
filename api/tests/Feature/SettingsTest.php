@@ -107,6 +107,20 @@ final class SettingsTest extends TestCase
     }
 
     #[Test]
+    public function a_manager_can_turn_portal_debts_on(): void
+    {
+        $this->actingAs($this->userWithPermissions(['settings.manage'], 'owner-settings@melos.local'), 'sanctum')
+            ->putJson('/api/v1/settings', $this->fullDraft([
+                'portal.show_debts' => true,
+            ]))
+            ->assertOk();
+
+        $this->assertTrue(
+            $this->app->make(SettingsService::class)->getBool('portal.show_debts'),
+        );
+    }
+
+    #[Test]
     public function optional_rules_can_be_disabled(): void
     {
         $this->actingAs($this->adminUser(), 'sanctum')

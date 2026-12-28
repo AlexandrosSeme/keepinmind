@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Modules\Classes\Models\ClassBooking;
 use App\Modules\Classes\Models\ClassSession;
 use App\Modules\Classes\Models\ClassType;
+use App\Modules\Finance\Models\Invoice;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Notifications\ResetPasswordNotification;
 use App\Modules\Members\Models\Enums\MemberStatus;
@@ -16,6 +17,7 @@ use App\Modules\Memberships\Models\Membership;
 use App\Modules\Memberships\Models\MembershipPlan;
 use App\Modules\Notifications\Channels\SmsSender;
 use App\Modules\Notifications\Models\Announcement;
+use App\Modules\Settings\Services\SettingsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -274,7 +276,39 @@ final class MemberPortalTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.member.name', 'Νίκος Παπαδόπουλος')
             ->assertJsonPath('data.member.membership.plan', 'Monthly Unlimited')
+            ->assertJsonPath('data.show_debts', false)
             ->assertJsonPath('data.debt_cents', 0);
+    }
+
+    #[Test]
+    public function portal_debts_stay_hidden_until_the_owner_turns_them_on(): void
+    {
+        Invoice::query()->create([
+            'number' => 'INV-PORTAL-0001',
+            'member_id' => $this->member->id,
+            'status' => 'issued',
+            'issue_date' => today()->toDateString(),
+            'due_date' => today()->addDays(7)->toDateString(),
+            'subtotal_cents' => 16935,
+            'vat_cents' => 4065,
+            'total_cents' => 21000,
+            'paid_cents' => 0,
+        ]);
+
+        $token = $this->portalToken();
+
+        $this->withToken($token)->getJson('/api/v1/portal/me')
+            ->assertOk()
+            ->assertJsonPath('data.show_debts', false)
+            ->assertJsonPath('data.debt_cents', 0)
+            ->assertJsonPath('data.debt_overdue', false);
+
+        $this->app->make(SettingsService::class)->update(['portal.show_debts' => true]);
+
+        $this->withToken($token)->getJson('/api/v1/portal/me')
+            ->assertOk()
+            ->assertJsonPath('data.show_debts', true)
+            ->assertJsonPath('data.debt_cents', 21000);
     }
 
     #[Test]

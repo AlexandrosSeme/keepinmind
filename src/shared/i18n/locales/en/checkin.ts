@@ -41,6 +41,7 @@ const checkin: LocaleShape<typeof el> = {
     expiredQr: "The QR has expired",
     expiredQrReason: "Ask the member to reopen the app. The QR changes every 2 minutes.",
     alreadyIn: "Already checked in",
+    noMembership: "There is no active membership for entry.",
   },
   camera: {
     label: "Select Camera",

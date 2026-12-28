@@ -377,6 +377,7 @@ class PortalAuthController extends Controller
             'member' => (new PortalMemberResource($member->loadCount('visits')))->resolve(),
             'device' => $this->auth->devicePayload($device),
             'summary' => [
+                'show_debts' => $summary['show_debts'],
                 'debt_cents' => $summary['debt_cents'],
                 'debt_overdue' => $summary['debt_overdue'],
             ],

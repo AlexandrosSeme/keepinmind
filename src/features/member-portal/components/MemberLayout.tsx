@@ -26,12 +26,38 @@ const MemberLayout: React.FC = () => {
   const { session, member, loading, refreshMember } = useMemberSession();
 
   useEffect(() => {
-    if (!member?.awaitingDeviceApproval) return;
-    const timer = window.setInterval(() => {
+    if (!session) return undefined;
+
+    const refresh = () => {
       void refreshMember();
-    }, 4000);
-    return () => window.clearInterval(timer);
-  }, [member?.awaitingDeviceApproval, refreshMember]);
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", onVisible);
+
+    const waiting =
+      Boolean(member?.awaitingDeviceApproval) ||
+      Boolean(member?.awaitingApproval) ||
+      !member?.package ||
+      member?.status === "expired";
+    const timer = waiting ? window.setInterval(refresh, 4000) : undefined;
+
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", onVisible);
+      if (timer !== undefined) window.clearInterval(timer);
+    };
+  }, [
+    session,
+    member?.awaitingDeviceApproval,
+    member?.awaitingApproval,
+    member?.package,
+    member?.status,
+    refreshMember,
+  ]);
 
   if (loading) {
     return (

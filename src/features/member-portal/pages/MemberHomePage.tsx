@@ -45,17 +45,40 @@ const MemberHome: React.FC = () => {
   const [loadError, setLoadError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
+  const memberId = member?.id;
+  const memberStatus = member?.status;
+  const memberPackage = member?.package;
+  const memberPending = member?.awaitingApproval;
+  const memberExpiry = member?.expiry;
+
   useEffect(() => {
-    if (!member) return;
-    let cancelled = false;
     setReady(false);
+    setDebts([]);
+  }, [memberId]);
+
+  useEffect(() => {
+    const reload = () => setReloadKey((value) => value + 1);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") reload();
+    };
+    window.addEventListener("focus", reload);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("focus", reload);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!memberId) return;
+    let cancelled = false;
     setLoadError(false);
     (async () => {
       try {
         const [anns, books, d, contact] = await Promise.all([
           fetchPortalAnnouncements(),
           PORTAL_CLASSES_ENABLED
-            ? fetchPortalBookings(member.id)
+            ? fetchPortalBookings(memberId)
             : Promise.resolve([] as Booking[]),
           fetchPortalDebt(),
           fetchPortalGymContact(),
@@ -90,7 +113,7 @@ const MemberHome: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [member, reloadKey]);
+  }, [memberId, memberStatus, memberPackage, memberPending, memberExpiry, reloadKey]);
 
   if (!member || !session || !ready) return <MemberWait />;
 
@@ -110,7 +133,7 @@ const MemberHome: React.FC = () => {
       <InstallHomeBanner />
 
       <div className="mp-stat-row mp-stat-row--3">
-        <div className="mp-stat">
+        <div className="mp-stat mp-stat--status">
           <MemberMetaLabel icon={Activity}>{t("home.status")}</MemberMetaLabel>
           <div className="mt-2">
             <StatusBadge status={pending ? "pending_review" : member.status} />
@@ -172,10 +195,7 @@ const MemberHome: React.FC = () => {
         <div className="mp-card mp-card--danger">
           <MemberCardTitle icon={AlertTriangle}>{t("home.debts")}</MemberCardTitle>
           {debts.map((d) => (
-            <div
-              key={d.id}
-              className="d-flex justify-content-between align-items-center mb-1"
-            >
+            <div key={d.id} className="mp-debt-row">
               <StatusBadge status={d.status} showDot={false} />
               <strong className="text-danger">€{d.amount}</strong>
             </div>

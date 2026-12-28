@@ -51,6 +51,13 @@ const PortalSection: React.FC<PortalSectionProps> = ({ value, onChange }) => {
         checked={asBool(value, "portal.phone_otp")}
         onChange={(checked) => onChange({ "portal.phone_otp": checked })}
       />
+      <SettingsToggle
+        id="portal.show_debts"
+        label={t("portal.showDebts")}
+        hint={t("portal.showDebtsHint")}
+        checked={asBool(value, "portal.show_debts")}
+        onChange={(checked) => onChange({ "portal.show_debts": checked })}
+      />
     </SettingsCard>
   );
 };

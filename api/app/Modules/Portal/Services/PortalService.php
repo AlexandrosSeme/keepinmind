@@ -12,6 +12,7 @@ use App\Modules\Members\Models\Member;
 use App\Modules\Notifications\Models\Announcement;
 use App\Modules\Notifications\Support\AnnouncementAudience;
 use App\Modules\Classes\Repositories\Contracts\ClassSessionRepositoryContract;
+use App\Modules\Settings\Services\SettingsService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -26,6 +27,7 @@ class PortalService
     public function __construct(
         private readonly ClassSessionRepositoryContract $sessions,
         private readonly ClassBookingService $bookings,
+        private readonly SettingsService $settings,
     ) {}
 
     /**
@@ -37,19 +39,26 @@ class PortalService
     {
         $member->loadMissing('currentMembership.plan');
 
-        $open = Invoice::query()
-            ->where('member_id', $member->id)
-            ->whereIn('status', InvoiceStatus::openStatuses())
-            ->whereColumn('paid_cents', '<', 'total_cents');
+        $showDebts = $this->settings->getBool('portal.show_debts');
+        $debtCents = 0;
+        $debtOverdue = false;
 
-        $debtCents = (int) (clone $open)->sum(DB::raw('total_cents - paid_cents'));
-        $debtOverdue = (clone $open)
-            ->whereDate('due_date', '<', today()->toDateString())
-            ->exists();
+        if ($showDebts) {
+            $open = Invoice::query()
+                ->where('member_id', $member->id)
+                ->whereIn('status', InvoiceStatus::openStatuses())
+                ->whereColumn('paid_cents', '<', 'total_cents');
+
+            $debtCents = (int) (clone $open)->sum(DB::raw('total_cents - paid_cents'));
+            $debtOverdue = (clone $open)
+                ->whereDate('due_date', '<', today()->toDateString())
+                ->exists();
+        }
 
         return [
             'member' => $member,
             'membership' => $member->currentMembership,
+            'show_debts' => $showDebts,
             'debt_cents' => $debtCents,
             'debt_overdue' => $debtOverdue,
             'visits_count' => Visit::query()->where('member_id', $member->id)->count(),

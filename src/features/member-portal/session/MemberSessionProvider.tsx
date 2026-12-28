@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { Member } from "@/features/members";
 import { ApiError } from "@/shared/api/httpClient";
 import i18n from "@/shared/i18n";
@@ -33,7 +33,7 @@ export default function MemberSessionProvider({
   const [member, setMember] = useState<Member | null>(() => loadCachedMember());
   const [loading, setLoading] = useState(true);
 
-  const refreshMember = async () => {
+  const refreshMember = useCallback(async () => {
     const s = loadMemberSession();
     if (!s) {
       setSession(null);
@@ -44,7 +44,12 @@ export default function MemberSessionProvider({
     try {
       const m = await fetchPortalProfile();
       if (m) {
-        setMember(remember(m));
+        setMember((current) => {
+          const next = remember(m);
+          return current && JSON.stringify(current) === JSON.stringify(next)
+            ? current
+            : next;
+        });
         return;
       }
     } catch (error) {
@@ -68,7 +73,7 @@ export default function MemberSessionProvider({
     }
     const cached = loadCachedMember();
     setMember(cached && cached.id === s.memberId ? cached : memberFromSession(s));
-  };
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -76,7 +81,7 @@ export default function MemberSessionProvider({
       await refreshMember();
       setLoading(false);
     })();
-  }, []);
+  }, [refreshMember]);
 
   useEffect(() => {
     if (member) identifyMember(member);

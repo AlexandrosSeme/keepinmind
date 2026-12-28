@@ -51,6 +51,7 @@ final class SettingsRegistry
 
             'portal.auth_methods' => ['type' => self::TYPE_STRING, 'default' => 'both', 'group' => 'portal', 'label' => 'Portal sign-in methods', 'validation' => ['required', 'string', 'in:phone,email,both']],
             'portal.phone_otp' => ['type' => self::TYPE_BOOL, 'default' => false, 'group' => 'portal', 'label' => 'Require an SMS code for phone sign-in', 'validation' => ['boolean']],
+            'portal.show_debts' => ['type' => self::TYPE_BOOL, 'default' => false, 'group' => 'portal', 'label' => 'Show open debts in the member portal', 'validation' => ['boolean']],
 
             'classes.cancel_cutoff_enabled' => ['type' => self::TYPE_BOOL, 'default' => true, 'group' => 'classes', 'label' => 'Limit booking cancellation', 'validation' => ['boolean']],
             'classes.cancel_min_hours' => ['type' => self::TYPE_INT, 'default' => 2, 'group' => 'classes', 'label' => 'Booking cancel cutoff (hours)', 'validation' => ['required', 'integer', 'min:0', 'max:48']],

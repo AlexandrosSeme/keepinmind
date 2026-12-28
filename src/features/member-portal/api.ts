@@ -560,8 +560,9 @@ export async function fetchPortalBookings(memberId: number): Promise<Booking[]> 
 /** Open balance from the member profile. One row when they owe money. */
 export async function fetchPortalDebt(): Promise<Debt[]> {
   const payload = await portalGet<{
-    data?: { debt_cents?: number; debt_overdue?: boolean };
+    data?: { show_debts?: boolean; debt_cents?: number; debt_overdue?: boolean };
   }>("/portal/me");
+  if (!payload.data?.show_debts) return [];
   const cents = payload.data?.debt_cents ?? 0;
   if (cents <= 0) return [];
   return [
