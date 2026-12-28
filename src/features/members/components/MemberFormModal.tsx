@@ -32,7 +32,6 @@ const MemberFormModal: React.FC<MemberFormModalProps> = ({
   const { t } = useTranslation(["members", "common"]);
   const [formData, setFormData] = useState<MemberInput>({
     ...initialValues,
-    dateRegistered: toDateInput(initialValues.dateRegistered),
     packageStart: toDateInput(initialValues.packageStart),
     expiry: toDateInput(initialValues.expiry),
   });
@@ -134,11 +133,9 @@ const MemberFormModal: React.FC<MemberFormModalProps> = ({
       <div className="mt-3">
       <MemberAccessFields
         idPrefix="modal"
-        registered={formData.dateRegistered ?? ""}
         start={formData.packageStart ?? ""}
         expiry={formData.expiry}
         planId={formData.plan_id}
-        onRegistered={(value) => setField("dateRegistered", value)}
         onStart={(value) => setField("packageStart", value)}
         onExpiry={(value) => setField("expiry", value)}
         onPlan={(planId) => setField("plan_id", planId)}

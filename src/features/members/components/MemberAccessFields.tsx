@@ -5,25 +5,21 @@ import { DateField } from "@/shared/ui";
 import { todayIso, toGreekDate } from "@/shared/lib/date";
 
 interface MemberAccessFieldsProps {
-  registered: string;
   start: string;
   expiry: string;
   planId?: number;
   idPrefix?: string;
-  onRegistered: (value: string) => void;
   onStart: (value: string) => void;
   onExpiry: (value: string) => void;
   onPlan: (planId: number | undefined) => void;
 }
 
-/** Registration date, package, start and expiry. Dates stay `yyyy-mm-dd`. */
+/** Package, start and expiry. Dates stay `yyyy-mm-dd`. */
 const MemberAccessFields: React.FC<MemberAccessFieldsProps> = ({
-  registered,
   start,
   expiry,
   planId,
   idPrefix = "member",
-  onRegistered,
   onStart,
   onExpiry,
   onPlan,
@@ -54,16 +50,6 @@ const MemberAccessFields: React.FC<MemberAccessFieldsProps> = ({
 
   return (
     <div className="row g-3">
-      <div className="col-12 col-sm-6 col-xl-4">
-        <label className="form-label" htmlFor={`${idPrefix}-registered`}>
-          {t("fields.dateRegistered")}
-        </label>
-        <DateField
-          id={`${idPrefix}-registered`}
-          value={registered}
-          onChange={onRegistered}
-        />
-      </div>
       <div className="col-12 col-sm-6 col-xl-4">
         <label className="form-label" htmlFor={`${idPrefix}-plan`}>
           {t("fields.package")}
