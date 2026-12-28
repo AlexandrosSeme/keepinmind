@@ -329,7 +329,7 @@ function mapSession(raw: Row): Row {
 }
 
 function mapAnnouncement(raw: Row): Row {
-  const allowed = ["all", "active", "expiring", "expired", "pending", "subscription", "hourly", "kids"];
+  const allowed = ["all", "new", "active", "expiring", "expired", "pending", "subscription", "hourly", "kids"];
   const audiences = Array.isArray(raw.audiences)
     ? raw.audiences.filter((item): item is string => typeof item === "string" && allowed.includes(item))
     : [];
@@ -339,6 +339,7 @@ function mapAnnouncement(raw: Row): Row {
     title: raw.title ?? "",
     body: raw.body ?? "",
     audience: allowed.includes(audience) || audience === "members" || audience === "staff" ? audience : "all",
+    kind: raw.kind === "welcome" ? "welcome" : null,
     audiences:
       audiences.length > 0
         ? audiences
@@ -350,6 +351,7 @@ function mapAnnouncement(raw: Row): Row {
     recipientCount: typeof raw.recipient_count === "number" ? raw.recipient_count : null,
     published: Boolean(raw.published ?? raw.is_active),
     publishedAt: typeof raw.published_at === "string" ? raw.published_at : null,
+    expiresAt: typeof raw.expires_at === "string" ? raw.expires_at : null,
     author: typeof raw.author === "string" ? raw.author : null,
     created_at: typeof raw.created_at === "string" ? raw.created_at : new Date().toISOString(),
   };
@@ -486,6 +488,10 @@ export function adaptOutgoing(pathname: string, body: unknown, roleId?: number):
       audiences,
       audience: Array.isArray(audiences) && typeof audiences[0] === "string" ? audiences[0] : "all",
       published: body.published ?? true,
+      ...(typeof body.publishedAt === "string" || body.publishedAt === null
+        ? { published_at: body.publishedAt }
+        : {}),
+      ...("expiresAt" in body ? { expires_at: body.expiresAt ?? null } : {}),
     };
   }
 

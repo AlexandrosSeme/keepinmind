@@ -5,6 +5,7 @@ import { PageHeader } from "@/shared/ui";
 import { ApiError } from "@/shared/api/apiError";
 import { useMembers } from "@/features/members";
 import {
+  deleteAnnouncement,
   deleteAnnouncementTemplate,
   fetchAnnouncementTemplates,
   fetchAnnouncements,
@@ -32,6 +33,7 @@ const AnnouncementsPage: React.FC = () => {
   const [editing, setEditing] = useState<Announcement | null>(null);
   const [initialPick, setInitialPick] = useState<TemplatePick | null>(null);
   const [publishingId, setPublishingId] = useState<number | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
   const [deletingTemplateId, setDeletingTemplateId] = useState<number | null>(null);
   const [result, setResult] = useState<SendResult | null>(null);
 
@@ -80,7 +82,6 @@ const AnnouncementsPage: React.FC = () => {
   };
 
   const openEdit = (item: Announcement) => {
-    if (item.published) return;
     setEditing(item);
     setInitialPick(null);
     setComposeOpen(true);
@@ -100,6 +101,8 @@ const AnnouncementsPage: React.FC = () => {
         body: item.body,
         audiences: item.audiences,
         published: true,
+        publishedAt: item.publishedAt,
+        expiresAt: item.expiresAt ?? null,
       });
       setHistory((prev) => prev.map((row) => (row.id === updated.id ? updated : row)));
       setSelectedId(updated.id);
@@ -112,6 +115,21 @@ const AnnouncementsPage: React.FC = () => {
       setResult({ success: false, message: t("errors.save") });
     } finally {
       setPublishingId(null);
+    }
+  };
+
+  const removeAnnouncement = async (item: Announcement) => {
+    if (!window.confirm(t("page.confirmDelete", { title: item.title }))) return;
+    setDeletingId(item.id);
+    try {
+      await deleteAnnouncement(item.id);
+      setHistory((prev) => prev.filter((row) => row.id !== item.id));
+      setSelectedId((current) => (current === item.id ? null : current));
+      setResult({ success: true, message: t("result.deleted") });
+    } catch {
+      setResult({ success: false, message: t("errors.delete") });
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -173,7 +191,9 @@ const AnnouncementsPage: React.FC = () => {
         onSelect={setSelectedId}
         onPublish={publishDraft}
         onEdit={openEdit}
+        onDelete={removeAnnouncement}
         publishingId={publishingId}
+        deletingId={deletingId}
         onCreate={() => openCreate()}
       />
 

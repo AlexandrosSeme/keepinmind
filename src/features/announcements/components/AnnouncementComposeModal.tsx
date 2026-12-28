@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Bookmark, Cake, Loader2, PenLine, Save, Send, Trash2, UserPlus } from "lucide-react";
-import { Modal } from "@/shared/ui";
+import { Bookmark, Cake, Loader2, PenLine, Save, Send, Trash2, TreePine, UserPlus } from "lucide-react";
+import { DateField, Modal } from "@/shared/ui";
 import { ApiError } from "@/shared/api/apiError";
 import type { Member } from "@/features/members/types";
 import {
@@ -11,13 +11,17 @@ import {
   updateAnnouncement,
 } from "../api";
 import type { TemplatePick } from "./AnnouncementTemplates";
-import { DEFAULT_ANNOUNCEMENT_TEMPLATES } from "../lib/defaultTemplates";
+import {
+  DEFAULT_ANNOUNCEMENT_TEMPLATES,
+  type DefaultAnnouncementTemplateKey,
+} from "../lib/defaultTemplates";
 import {
   countAudience,
   countSelected,
   toggleAudience,
 } from "../lib/audiences";
 import { announcementPlainText, sanitizeAnnouncementHtml } from "../lib/html";
+import { nowLocalParts, splitDateTime, toIsoDateTime } from "../lib/schedule";
 import {
   ANNOUNCEMENT_AUDIENCES,
   type Announcement,
@@ -67,10 +71,17 @@ const AnnouncementComposeModal: React.FC<AnnouncementComposeModalProps> = ({
   const [title, setTitle] = useState(draft?.title ?? "");
   const [body, setBody] = useState(draft?.body ?? "");
   const [audiences, setAudiences] = useState<AnnouncementAudience[]>(
-    draft?.audiences?.length ? draft.audiences : ["all"],
+    draft?.kind === "welcome" ? ["new"] : draft?.audiences?.length ? draft.audiences : ["all"],
   );
   const [choice, setChoice] = useState<TemplateChoice>("blank");
   const [templateName, setTemplateName] = useState("");
+  const startParts = splitDateTime(draft?.publishedAt);
+  const endParts = splitDateTime(draft?.expiresAt);
+  const initialStart = startParts.date ? startParts : nowLocalParts();
+  const [startDate, setStartDate] = useState(initialStart.date);
+  const [startTime, setStartTime] = useState(initialStart.time);
+  const [endDate, setEndDate] = useState(endParts.date);
+  const [endTime, setEndTime] = useState(endParts.time);
   const [saving, setSaving] = useState<"draft" | "publish" | "template" | null>(null);
   const [result, setResult] = useState<SendResult | null>(null);
 
@@ -79,6 +90,7 @@ const AnnouncementComposeModal: React.FC<AnnouncementComposeModalProps> = ({
     [members, audiences],
   );
   const plain = announcementPlainText(body);
+  const welcomeLocked = draft?.kind === "welcome";
 
   const applyBlank = () => {
     setChoice("blank");
@@ -86,14 +98,20 @@ const AnnouncementComposeModal: React.FC<AnnouncementComposeModalProps> = ({
     setBody("");
     setAudiences(["all"]);
     setTemplateName("");
+    const start = nowLocalParts();
+    setStartDate(start.date);
+    setStartTime(start.time);
+    setEndDate("");
+    setEndTime("");
     setResult(null);
   };
 
-  const applyDefault = (key: "birthday" | "welcome") => {
+  const applyDefault = (key: DefaultAnnouncementTemplateKey) => {
+    const template = DEFAULT_ANNOUNCEMENT_TEMPLATES.find((item) => item.key === key);
     setChoice(`default:${key}`);
     setTitle(t(`defaults.${key}.title`));
     setBody(t(`defaults.${key}.body`));
-    setAudiences(["all"]);
+    setAudiences(template ? [...template.audiences] : ["all"]);
     setTemplateName(t(`defaults.${key}.name`));
     setResult(null);
   };
@@ -128,8 +146,31 @@ const AnnouncementComposeModal: React.FC<AnnouncementComposeModalProps> = ({
       setResult({ success: false, message: t("errors.messageRequired") });
       return;
     }
-    if (recipientCount === 0) {
+    if (recipientCount === 0 && !audiences.includes("new")) {
       setResult({ success: false, message: t("errors.noMembers") });
+      return;
+    }
+
+    const publishedAt = toIsoDateTime(startDate, startTime);
+    if (!publishedAt) {
+      setResult({ success: false, message: t("errors.startRequired") });
+      return;
+    }
+    if ((endDate && !endTime) || (!endDate && endTime)) {
+      setResult({ success: false, message: t("errors.endRequired") });
+      return;
+    }
+    const expiresAt = endDate && endTime ? toIsoDateTime(endDate, endTime) : null;
+    if (endDate && endTime && !expiresAt) {
+      setResult({ success: false, message: t("errors.endRequired") });
+      return;
+    }
+    if (expiresAt && Date.parse(expiresAt) <= Date.parse(publishedAt)) {
+      setResult({ success: false, message: t("errors.endAfterStart") });
+      return;
+    }
+    if (expiresAt && Date.parse(expiresAt) <= Date.now()) {
+      setResult({ success: false, message: t("errors.endFuture") });
       return;
     }
 
@@ -139,8 +180,10 @@ const AnnouncementComposeModal: React.FC<AnnouncementComposeModalProps> = ({
       const payload = {
         title: title.trim(),
         body: sanitizeAnnouncementHtml(body),
-        audiences,
+        audiences: welcomeLocked ? (["new"] as AnnouncementAudience[]) : audiences,
         published,
+        publishedAt,
+        expiresAt,
       };
       const saved = draft
         ? await updateAnnouncement(draft.id, payload)
@@ -203,7 +246,13 @@ const AnnouncementComposeModal: React.FC<AnnouncementComposeModalProps> = ({
 
   return (
     <Modal
-      title={draft ? t("page.edit") : t("page.create")}
+      title={
+        draft
+          ? draft.published
+            ? t("page.editPublished")
+            : t("page.edit")
+          : t("page.create")
+      }
       onClose={onClose}
       size="xl"
       centered
@@ -219,18 +268,20 @@ const AnnouncementComposeModal: React.FC<AnnouncementComposeModalProps> = ({
           >
             {t("page.cancel")}
           </button>
-          <button
-            type="button"
-            className="btn btn-outline-secondary"
-            disabled={saving !== null}
-            onClick={() => save(false)}
-          >
-            {saving === "draft"
-              ? t("page.savingDraft")
-              : draft
-                ? t("page.saveChanges")
-                : t("page.saveDraft")}
-          </button>
+          {!draft?.published && (
+            <button
+              type="button"
+              className="btn btn-outline-secondary"
+              disabled={saving !== null}
+              onClick={() => save(false)}
+            >
+              {saving === "draft"
+                ? t("page.savingDraft")
+                : draft
+                  ? t("page.saveChanges")
+                  : t("page.saveDraft")}
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-primary d-inline-flex align-items-center gap-2"
@@ -242,7 +293,11 @@ const AnnouncementComposeModal: React.FC<AnnouncementComposeModalProps> = ({
             ) : (
               <Send size={16} />
             )}
-            {saving === "publish" ? t("page.publishing") : t("page.publish")}
+            {saving === "publish"
+              ? t("page.publishing")
+              : draft?.published
+                ? t("page.saveChanges")
+                : t("page.publish")}
           </button>
         </>
       }
@@ -274,7 +329,13 @@ const AnnouncementComposeModal: React.FC<AnnouncementComposeModalProps> = ({
                 onClick={() => applyDefault(template.key)}
               >
                 <span className="km-announcement-compose__icon" aria-hidden="true">
-                  {template.icon === "cake" ? <Cake size={18} /> : <UserPlus size={18} />}
+                  {template.icon === "cake" ? (
+                    <Cake size={18} />
+                  ) : template.icon === "christmas" ? (
+                    <TreePine size={18} />
+                  ) : (
+                    <UserPlus size={18} />
+                  )}
                 </span>
                 <span>
                   <strong>{t(`defaults.${template.key}.name`)}</strong>
@@ -329,6 +390,75 @@ const AnnouncementComposeModal: React.FC<AnnouncementComposeModalProps> = ({
           />
         </div>
 
+        <div className="km-announcement-compose__schedule">
+          <div>
+            <label className="form-label fw-semibold mb-1" htmlFor="announcement-start-date">
+              {t("page.startLabel")}
+            </label>
+            <p className="text-muted small mb-2">{t("page.startHint")}</p>
+            <div className="d-flex gap-2">
+              <DateField
+                id="announcement-start-date"
+                value={startDate}
+                onChange={setStartDate}
+                aria-label={t("page.startDate")}
+                required
+              />
+              <input
+                id="announcement-start-time"
+                type="time"
+                className="form-control"
+                value={startTime}
+                aria-label={t("page.startTime")}
+                onChange={(e) => setStartTime(e.target.value)}
+                required
+              />
+            </div>
+          </div>
+          <div>
+            <div className="d-flex align-items-start justify-content-between gap-2">
+              <div>
+                <label className="form-label fw-semibold mb-1" htmlFor="announcement-end-date">
+                  {t("page.endLabel")}
+                </label>
+                <p className="text-muted small mb-2">{t("page.endHint")}</p>
+              </div>
+              {(endDate || endTime) && (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-link text-nowrap px-0"
+                  onClick={() => {
+                    setEndDate("");
+                    setEndTime("");
+                  }}
+                >
+                  {t("page.clearEnd")}
+                </button>
+              )}
+            </div>
+            <div className="d-flex gap-2">
+              <DateField
+                id="announcement-end-date"
+                value={endDate}
+                onChange={(date) => {
+                  setEndDate(date);
+                  if (date && !endTime) setEndTime("23:59");
+                }}
+                min={startDate || undefined}
+                aria-label={t("page.endDate")}
+              />
+              <input
+                id="announcement-end-time"
+                type="time"
+                className="form-control"
+                value={endTime}
+                aria-label={t("page.endTime")}
+                onChange={(e) => setEndTime(e.target.value)}
+              />
+            </div>
+          </div>
+        </div>
+
         <div>
           <div className="form-label fw-semibold">{t("page.recipients")}</div>
           <div className="km-announcements__groups">
@@ -339,6 +469,7 @@ const AnnouncementComposeModal: React.FC<AnnouncementComposeModalProps> = ({
                   <input
                     type="checkbox"
                     checked={checked}
+                    disabled={welcomeLocked}
                     onChange={() => setAudiences((current) => toggleAudience(current, audience))}
                   />
                   <span>{t(`groups.${audience}`)}</span>
@@ -348,7 +479,9 @@ const AnnouncementComposeModal: React.FC<AnnouncementComposeModalProps> = ({
             })}
           </div>
           <small className="text-muted d-block mt-2">
-            {t("page.portalOnly", { count: recipientCount })}
+            {welcomeLocked || audiences.includes("new")
+              ? t("page.welcomeOnly")
+              : t("page.portalOnly", { count: recipientCount })}
           </small>
         </div>
 

@@ -1,9 +1,10 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, ChevronRight, Megaphone, Pencil, Plus } from "lucide-react";
+import { ArrowLeft, ChevronRight, Megaphone, Pencil, Plus, Trash2 } from "lucide-react";
 import { StatusBadge } from "@/shared/ui";
 import { formatDateTime } from "@/shared/lib/date";
 import { announcementExcerpt } from "../lib/html";
+import { isScheduled } from "../lib/schedule";
 import type { Announcement, AnnouncementAudience } from "../types";
 import AnnouncementBody from "./AnnouncementBody";
 import "./RecentAnnouncements.scss";
@@ -20,7 +21,9 @@ interface RecentAnnouncementsProps {
   onSelect: (id: number | null) => void;
   onPublish: (item: Announcement) => void;
   onEdit: (item: Announcement) => void;
+  onDelete: (item: Announcement) => void;
   publishingId: number | null;
+  deletingId: number | null;
   onCreate: () => void;
 }
 
@@ -33,7 +36,9 @@ const RecentAnnouncements: React.FC<RecentAnnouncementsProps> = ({
   onSelect,
   onPublish,
   onEdit,
+  onDelete,
   publishingId,
+  deletingId,
   onCreate,
 }) => {
   const { t } = useTranslation("announcements");
@@ -43,6 +48,20 @@ const RecentAnnouncements: React.FC<RecentAnnouncementsProps> = ({
     if (item.audience === "staff" && item.audiences.length === 0) return t("groups.staff");
     const keys = item.audiences.length > 0 ? item.audiences : (["all"] as AnnouncementAudience[]);
     return keys.map((key) => t(`groups.${key}`)).join(", ");
+  };
+
+  const statusOf = (item: Announcement) => {
+    if (!item.published) return { status: "draft", label: t("recent.draft") };
+    if (isScheduled(item.published, item.publishedAt)) {
+      return { status: "scheduled", label: t("recent.scheduled") };
+    }
+    return { status: "sent", label: t("recent.published") };
+  };
+
+  const whenLabel = (item: Announcement) => {
+    const start = formatDateTime(item.publishedAt || item.created_at);
+    if (!item.expiresAt) return start;
+    return `${start} · ${t("recent.until", { when: formatDateTime(item.expiresAt) })}`;
   };
 
   if (totalCount === 0) {
@@ -116,13 +135,13 @@ const RecentAnnouncements: React.FC<RecentAnnouncementsProps> = ({
                             count: item.recipientCount,
                           })}
                       {" · "}
-                      {formatDateTime(item.publishedAt || item.created_at)}
+                      {whenLabel(item)}
                     </small>
                   </div>
                   <div className="d-flex align-items-center gap-2 flex-shrink-0">
                     <StatusBadge
-                      status={item.published ? "sent" : "draft"}
-                      label={item.published ? t("recent.published") : t("recent.draft")}
+                      status={statusOf(item).status}
+                      label={statusOf(item).label}
                     />
                     <ChevronRight size={16} className="text-muted km-announcement-history__chevron" />
                   </div>
@@ -152,8 +171,8 @@ const RecentAnnouncements: React.FC<RecentAnnouncementsProps> = ({
                 <h4 className="km-announcement-history__title mb-2">{selected.title}</h4>
                 <div className="d-flex flex-wrap align-items-center gap-2">
                   <StatusBadge
-                    status={selected.published ? "sent" : "draft"}
-                    label={selected.published ? t("recent.published") : t("recent.draft")}
+                    status={statusOf(selected).status}
+                    label={statusOf(selected).label}
                   />
                   <small className="text-muted">
                     {selected.recipientCount == null
@@ -163,7 +182,7 @@ const RecentAnnouncements: React.FC<RecentAnnouncementsProps> = ({
                           count: selected.recipientCount,
                         })}
                     {" · "}
-                    {formatDateTime(selected.publishedAt || selected.created_at)}
+                    {whenLabel(selected)}
                   </small>
                 </div>
                 {selected.author && (
@@ -172,16 +191,16 @@ const RecentAnnouncements: React.FC<RecentAnnouncementsProps> = ({
                   </small>
                 )}
               </div>
-              {!selected.published && (
-                <div className="d-flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-outline-secondary text-nowrap"
-                    onClick={() => onEdit(selected)}
-                  >
-                    <Pencil size={14} className="me-1" />
-                    {t("page.editAction")}
-                  </button>
+              <div className="d-flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-secondary text-nowrap"
+                  onClick={() => onEdit(selected)}
+                >
+                  <Pencil size={14} className="me-1" />
+                  {t("page.editAction")}
+                </button>
+                {!selected.published && (
                   <button
                     type="button"
                     className="btn btn-sm btn-primary text-nowrap"
@@ -190,8 +209,17 @@ const RecentAnnouncements: React.FC<RecentAnnouncementsProps> = ({
                   >
                     {t("page.publish")}
                   </button>
-                </div>
-              )}
+                )}
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-danger text-nowrap"
+                  disabled={deletingId === selected.id}
+                  onClick={() => onDelete(selected)}
+                >
+                  <Trash2 size={14} className="me-1" />
+                  {t("page.deleteAction")}
+                </button>
+              </div>
             </div>
             <div className="km-announcement-history__body">
               <AnnouncementBody html={selected.body} />

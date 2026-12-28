@@ -235,7 +235,7 @@ const memberPortal: LocaleShape<typeof el> = {
   },
   announcements: {
     title: "Announcements",
-    subtitle: "News and updates from Melos.",
+    subtitle: "News and updates from Colosseum.",
     empty: "No announcements",
     search: "Search announcements",
     noResults: "No announcements found",

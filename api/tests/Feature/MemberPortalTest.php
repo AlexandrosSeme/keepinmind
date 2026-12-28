@@ -48,7 +48,7 @@ final class MemberPortalTest extends TestCase
             'email' => 'nikos@portal.test',
             'phone' => '+30 697 123 4567',
             'status' => MemberStatus::Active,
-            'joined_at' => today()->subMonth(),
+            'joined_at' => today()->subMonths(2),
         ]);
 
         $plan = MembershipPlan::query()->create([

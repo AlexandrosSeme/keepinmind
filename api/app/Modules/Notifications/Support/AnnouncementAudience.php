@@ -26,6 +26,10 @@ final class AnnouncementAudience
 
     public const KIDS = 'kids';
 
+    public const NEW = 'new';
+
+    public const NEW_MEMBER_DAYS = 30;
+
     /** @var list<string> */
     public const KEYS = [
         self::ALL,
@@ -36,6 +40,7 @@ final class AnnouncementAudience
         self::SUBSCRIPTION,
         self::HOURLY,
         self::KIDS,
+        self::NEW,
     ];
 
     /**
@@ -124,8 +129,19 @@ final class AnnouncementAudience
             self::EXPIRING => ! $pending && $status === 'expiring_soon',
             self::EXPIRED => ! $pending && ($status === 'expired' || $status === null),
             self::SUBSCRIPTION, self::HOURLY, self::KIDS => $member->currentMembership?->plan?->category?->value === $audience,
+            self::NEW => self::isNewMember($member),
             default => false,
         };
+    }
+
+    public static function isNewMember(Member $member): bool
+    {
+        $joined = $member->joined_at ?? $member->created_at;
+        if ($joined === null) {
+            return false;
+        }
+
+        return $joined->toDateString() >= today()->subDays(self::NEW_MEMBER_DAYS)->toDateString();
     }
 
     private static function subscriptionStatus(Member $member): ?string

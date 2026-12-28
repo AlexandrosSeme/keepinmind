@@ -96,11 +96,16 @@ final class AnnouncementPortalTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('data.published', false);
 
-        $this->actingAs($this->adminUser(), 'sanctum')
+        $listed = $this->actingAs($this->adminUser(), 'sanctum')
             ->getJson('/api/v1/announcements?include_inactive=1')
             ->assertOk()
-            ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.author', 'test-admin@melos.local');
+            ->assertJsonPath('data.0.kind', 'welcome')
+            ->json('data');
+
+        $this->assertCount(2, $listed);
+        $draft = collect($listed)->firstWhere('title', 'Πρόχειρο');
+        $this->assertNotNull($draft);
+        $this->assertSame('test-admin@melos.local', $draft['author']);
 
         $this->actingAs($this->adminUser(), 'sanctum')
             ->postJson('/api/v1/announcement-templates', [
@@ -116,6 +121,177 @@ final class AnnouncementPortalTest extends TestCase
 
         $this->app['auth']->forgetGuards();
         $this->withToken($this->portalToken($member))
+            ->getJson('/api/v1/portal/announcements')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+    }
+
+    #[Test]
+    public function every_new_member_sees_the_colosseum_welcome_and_older_members_do_not(): void
+    {
+        $newMember = $this->memberWithPlan('welcome-new', today()->addDays(20), '6970000011');
+        $newMember->forceFill(['joined_at' => today(), 'first_name' => 'Ελένη'])->save();
+
+        $older = $this->memberWithPlan('welcome-old', today()->addDays(20), '6970000012');
+
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->getJson('/api/v1/announcements?include_inactive=1')
+            ->assertOk()
+            ->assertJsonPath('data.0.kind', 'welcome')
+            ->assertJsonPath('data.0.audiences.0', 'new')
+            ->assertJsonPath('data.0.title', 'Καλώς ήρθες στο Colosseum');
+
+        $this->assertSame(1, Announcement::query()->where('kind', 'welcome')->count());
+        $this->assertStringContainsString('Colosseum', (string) Announcement::query()->where('kind', 'welcome')->value('body'));
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($this->portalToken($newMember))
+            ->getJson('/api/v1/portal/announcements')
+            ->assertOk()
+            ->assertJsonPath('data.0.kind', 'welcome')
+            ->assertJsonPath('data.0.title', 'Καλώς ήρθες, Ελένη');
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($this->portalToken($older))
+            ->getJson('/api/v1/portal/announcements')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+    }
+
+    #[Test]
+    public function staff_can_delete_an_announcement_and_members_stop_seeing_it(): void
+    {
+        $member = $this->memberWithPlan('delete-me', today()->addDays(20), '6970000021');
+
+        $created = $this->actingAs($this->adminUser(), 'sanctum')
+            ->postJson('/api/v1/announcements', [
+                'title' => 'Προσωρινή',
+                'body' => '<p>Θα σβηστεί.</p>',
+                'audiences' => ['all'],
+                'published' => true,
+            ])
+            ->assertCreated()
+            ->json('data');
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($this->portalToken($member))
+            ->getJson('/api/v1/portal/announcements')
+            ->assertOk()
+            ->assertJsonPath('data.0.title', 'Προσωρινή');
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->deleteJson('/api/v1/announcements/'.$created['id'])
+            ->assertNoContent();
+
+        $this->assertSoftDeleted('announcements', ['id' => $created['id']]);
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($this->portalToken($member))
+            ->getJson('/api/v1/portal/announcements')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+    }
+
+    #[Test]
+    public function scheduled_announcements_stay_hidden_until_the_start_time(): void
+    {
+        $member = $this->memberWithPlan('scheduled', today()->addDays(20), '6970000022');
+
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->postJson('/api/v1/announcements', [
+                'title' => 'Αύριο',
+                'body' => '<p>Ξεκινά αύριο.</p>',
+                'audiences' => ['all'],
+                'published' => true,
+                'published_at' => now()->addDay()->toIso8601String(),
+                'expires_at' => now()->addDays(2)->toIso8601String(),
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.title', 'Αύριο');
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($this->portalToken($member))
+            ->getJson('/api/v1/portal/announcements')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+
+        $this->travelTo(now()->addDay()->addMinute());
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($this->portalToken($member))
+            ->getJson('/api/v1/portal/announcements')
+            ->assertOk()
+            ->assertJsonPath('data.0.title', 'Αύριο');
+    }
+
+    #[Test]
+    public function expired_announcements_are_deleted_from_staff_and_the_portal(): void
+    {
+        $member = $this->memberWithPlan('expired-news', today()->addDays(20), '6970000023');
+
+        $created = $this->actingAs($this->adminUser(), 'sanctum')
+            ->postJson('/api/v1/announcements', [
+                'title' => 'Λήγει σύντομα',
+                'body' => '<p>Μόνο για λίγο.</p>',
+                'audiences' => ['all'],
+                'published' => true,
+                'published_at' => now()->toIso8601String(),
+                'expires_at' => now()->addHour()->toIso8601String(),
+            ])
+            ->assertCreated()
+            ->json('data');
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($this->portalToken($member))
+            ->getJson('/api/v1/portal/announcements')
+            ->assertOk()
+            ->assertJsonPath('data.0.title', 'Λήγει σύντομα');
+
+        $this->travelTo(now()->addHours(2));
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($this->portalToken($member))
+            ->getJson('/api/v1/portal/announcements')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+
+        $this->assertSoftDeleted('announcements', ['id' => $created['id']]);
+
+        $this->app['auth']->forgetGuards();
+        $listed = $this->actingAs($this->adminUser(), 'sanctum')
+            ->getJson('/api/v1/announcements?include_inactive=1')
+            ->assertOk()
+            ->json('data');
+
+        $this->assertNull(collect($listed)->firstWhere('title', 'Λήγει σύντομα'));
+    }
+
+    #[Test]
+    public function deleting_the_welcome_announcement_does_not_recreate_it(): void
+    {
+        $newMember = $this->memberWithPlan('welcome-gone', today()->addDays(20), '6970000024');
+        $newMember->forceFill(['joined_at' => today(), 'first_name' => 'Νίκος'])->save();
+
+        $listed = $this->actingAs($this->adminUser(), 'sanctum')
+            ->getJson('/api/v1/announcements?include_inactive=1')
+            ->assertOk()
+            ->json('data');
+
+        $welcome = collect($listed)->firstWhere('kind', 'welcome');
+        $this->assertNotNull($welcome);
+
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->deleteJson('/api/v1/announcements/'.$welcome['id'])
+            ->assertNoContent();
+
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->getJson('/api/v1/announcements?include_inactive=1')
+            ->assertOk()
+            ->assertJsonMissing(['kind' => 'welcome']);
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($this->portalToken($newMember))
             ->getJson('/api/v1/portal/announcements')
             ->assertOk()
             ->assertJsonCount(0, 'data');
@@ -150,7 +326,7 @@ final class AnnouncementPortalTest extends TestCase
             'email' => $suffix.'@portal.test',
             'phone' => $phone,
             'status' => MemberStatus::Active,
-            'joined_at' => today()->subMonth(),
+            'joined_at' => today()->subMonths(2),
         ]);
 
         $plan = MembershipPlan::query()->first() ?? MembershipPlan::query()->create([

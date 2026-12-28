@@ -7,10 +7,12 @@ namespace App\Modules\Notifications\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Announcement extends Model
 {
     use HasFactory;
+    use SoftDeletes;
 
     public const string AUDIENCE_ALL = 'all';
 
@@ -18,7 +20,9 @@ class Announcement extends Model
 
     public const string AUDIENCE_STAFF = 'staff';
 
-    protected $fillable = ['title', 'body', 'audience', 'audiences', 'recipient_count', 'is_active', 'published_at', 'created_by'];
+    public const string KIND_WELCOME = 'welcome';
+
+    protected $fillable = ['title', 'body', 'audience', 'kind', 'audiences', 'recipient_count', 'is_active', 'published_at', 'expires_at', 'created_by'];
 
     protected function casts(): array
     {
@@ -27,6 +31,7 @@ class Announcement extends Model
             'recipient_count' => 'integer',
             'is_active' => 'boolean',
             'published_at' => 'datetime',
+            'expires_at' => 'datetime',
         ];
     }
 

@@ -19,6 +19,20 @@ export function normalizeAudiences(value: unknown, legacy?: unknown): Announceme
   return [...new Set(raw)];
 }
 
+export const NEW_MEMBER_DAYS = 30;
+
+function joinedWithinDays(member: Member, days: number): boolean {
+  const raw = member.dateRegistered;
+  if (!raw) return false;
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(raw);
+  if (!match) return false;
+  const joined = new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1]));
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  start.setDate(start.getDate() - days);
+  return joined >= start;
+}
+
 export function memberMatchesAudiences(member: Member, audiences: AnnouncementAudience[]): boolean {
   const selected = normalizeAudiences(audiences);
   if (selected.includes("all")) return true;
@@ -27,6 +41,7 @@ export function memberMatchesAudiences(member: Member, audiences: AnnouncementAu
     if (audience === "active") return member.status === "active" && !isSignupRequest(member);
     if (audience === "expiring") return member.status === "expiring_soon";
     if (audience === "expired") return member.status === "expired" && !isSignupRequest(member);
+    if (audience === "new") return joinedWithinDays(member, NEW_MEMBER_DAYS);
     if (audience === "subscription" || audience === "hourly" || audience === "kids") {
       return member.planCategory === audience;
     }

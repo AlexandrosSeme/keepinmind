@@ -1,5 +1,6 @@
 export const ANNOUNCEMENT_AUDIENCES = [
   "all",
+  "new",
   "active",
   "expiring",
   "expired",
@@ -16,10 +17,12 @@ export interface Announcement {
   title: string;
   body: string;
   audience: AnnouncementAudience | "members" | "staff";
+  kind?: "welcome" | null;
   audiences: AnnouncementAudience[];
   recipientCount?: number | null;
   published: boolean;
   publishedAt?: string | null;
+  expiresAt?: string | null;
   author?: string | null;
   created_at: string;
 }
@@ -37,6 +40,8 @@ export interface AnnouncementInput {
   body: string;
   audiences: AnnouncementAudience[];
   published: boolean;
+  publishedAt?: string | null;
+  expiresAt?: string | null;
 }
 
 export interface SendResult {

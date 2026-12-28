@@ -129,8 +129,26 @@
   margin-bottom: 0.2rem;
 }
 
+.km-richtext__editor h2,
+.km-richtext__editor h3,
+.km-announcement-body h2,
+.km-announcement-body h3 {
+  margin: 0 0 0.55rem;
+  font-family: var(--font-display, inherit);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+}
+
 .km-announcement-body {
-  line-height: 1.55;
+  line-height: 1.65;
+  font-size: 0.98rem;
+}
+
+.km-announcement-body p:last-child,
+.km-announcement-body ul:last-child,
+.km-announcement-body ol:last-child {
+  margin-bottom: 0;
 }
 
 .km-announcement-body a {

@@ -114,7 +114,8 @@ export function sanitizeAnnouncementHtml(html: string): string {
 
 export function announcementPlainText(html: string): string {
   if (!html) return "";
-  const doc = new DOMParser().parseFromString(html, "text/html");
+  const spaced = html.replace(/<\/(p|div|li|h2|h3|br)\s*>/gi, " ");
+  const doc = new DOMParser().parseFromString(spaced, "text/html");
   return decodeEntities(doc.body.textContent ?? "").replace(/\s+/g, " ").trim();
 }
 

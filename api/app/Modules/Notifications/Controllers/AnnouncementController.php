@@ -65,6 +65,7 @@ class AnnouncementController extends Controller
 
     public function destroy(Request $request, Announcement $announcement): JsonResponse
     {
+        abort_unless((bool) $request->user()?->hasPermission('announcements.manage'), 403);
         $this->announcements->delete($announcement);
 
         return $this->noContent();

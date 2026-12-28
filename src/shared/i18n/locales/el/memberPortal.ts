@@ -233,7 +233,7 @@ const memberPortal = {
   },
   announcements: {
     title: "Ανακοινώσεις",
-    subtitle: "Νέα και ενημερώσεις από το Melos.",
+    subtitle: "Νέα και ενημερώσεις από το Colosseum.",
     empty: "Δεν υπάρχουν ανακοινώσεις",
     search: "Αναζήτηση ανακοινώσεων",
     noResults: "Δεν βρέθηκαν ανακοινώσεις",

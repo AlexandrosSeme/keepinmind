@@ -22,6 +22,7 @@ class PortalAnnouncementResource extends JsonResource
             'id' => $this->id,
             'title' => $this->title,
             'body' => $this->body,
+            'kind' => $this->kind,
             'published_at' => $this->published_at?->toIso8601String(),
         ];
     }

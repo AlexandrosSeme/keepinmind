@@ -505,13 +505,14 @@ export async function fetchPortalVisitStats(): Promise<PortalVisitStats> {
 /** Announcements the signed-in member is allowed to see. */
 export async function fetchPortalAnnouncements(): Promise<Announcement[]> {
   const payload = await portalGet<{
-    data?: Array<{ id?: number; title?: string; body?: string; published_at?: string }>;
+    data?: Array<{ id?: number; title?: string; body?: string; kind?: string | null; published_at?: string }>;
   }>("/portal/announcements");
   return (payload.data ?? []).map((item) => ({
     id: Number(item.id),
     title: item.title ?? "",
     body: item.body ?? "",
     audience: "all",
+    kind: item.kind === "welcome" ? "welcome" : null,
     audiences: ["all"],
     published: true,
     created_at: item.published_at ?? "",

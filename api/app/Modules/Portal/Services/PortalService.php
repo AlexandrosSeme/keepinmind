@@ -10,7 +10,9 @@ use App\Modules\Finance\Models\Enums\InvoiceStatus;
 use App\Modules\Finance\Models\Invoice;
 use App\Modules\Members\Models\Member;
 use App\Modules\Notifications\Models\Announcement;
+use App\Modules\Notifications\Services\AnnouncementService;
 use App\Modules\Notifications\Support\AnnouncementAudience;
+use App\Modules\Notifications\Support\WelcomeAnnouncement;
 use App\Modules\Classes\Repositories\Contracts\ClassSessionRepositoryContract;
 use App\Modules\Settings\Services\SettingsService;
 use Carbon\CarbonImmutable;
@@ -28,6 +30,7 @@ class PortalService
         private readonly ClassSessionRepositoryContract $sessions,
         private readonly ClassBookingService $bookings,
         private readonly SettingsService $settings,
+        private readonly AnnouncementService $announcements,
     ) {}
 
     /**
@@ -110,18 +113,33 @@ class PortalService
     public function announcements(Member $member, int $limit = 50): array
     {
         $member->loadMissing('currentMembership.plan');
+        $this->announcements->purgeExpired();
+        WelcomeAnnouncement::ensure();
 
-        return Announcement::query()
+        $visible = Announcement::query()
             ->where('is_active', true)
             ->where(function ($query): void {
                 $query->whereNull('published_at')->orWhere('published_at', '<=', now());
             })
+            ->where(function ($query): void {
+                $query->whereNull('expires_at')->orWhere('expires_at', '>', now());
+            })
             ->orderByDesc('published_at')
             ->get()
             ->filter(fn (Announcement $announcement) => AnnouncementAudience::visibleTo($member, $announcement))
-            ->take($limit)
-            ->values()
-            ->all();
+            ->values();
+
+        $welcome = [];
+        $rest = [];
+        foreach ($visible as $announcement) {
+            if ($announcement->kind === Announcement::KIND_WELCOME) {
+                $welcome[] = WelcomeAnnouncement::personalize($announcement, $member);
+                continue;
+            }
+            $rest[] = $announcement;
+        }
+
+        return array_slice([...$welcome, ...$rest], 0, $limit);
     }
 
     /**

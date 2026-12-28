@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Members\Providers;
 
 use App\Modules\Members\Events\MemberRegistered;
+use App\Modules\Members\Listeners\RefreshWelcomeAnnouncementAudience;
 use App\Modules\Members\Listeners\SendMemberWelcomeEmail;
 use App\Modules\Members\Repositories\Contracts\BodyMeasurementRepositoryContract;
 use App\Modules\Members\Repositories\Contracts\MemberRepositoryContract;
@@ -23,5 +24,6 @@ class MembersServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Event::listen(MemberRegistered::class, SendMemberWelcomeEmail::class);
+        Event::listen(MemberRegistered::class, RefreshWelcomeAnnouncementAudience::class);
     }
 }

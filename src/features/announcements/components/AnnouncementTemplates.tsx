@@ -1,12 +1,12 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Bookmark, Cake, Trash2, UserPlus } from "lucide-react";
+import { Bookmark, Cake, Trash2, TreePine, UserPlus } from "lucide-react";
 import { DEFAULT_ANNOUNCEMENT_TEMPLATES } from "../lib/defaultTemplates";
 import type { AnnouncementTemplate } from "../types";
 import "./AnnouncementTemplates.scss";
 
 export type TemplatePick =
-  | { kind: "default"; key: "birthday" | "welcome" }
+  | { kind: "default"; key: "birthday" | "welcome" | "christmas" }
   | { kind: "saved"; id: number };
 
 interface AnnouncementTemplatesProps {
@@ -40,7 +40,13 @@ const AnnouncementTemplates: React.FC<AnnouncementTemplatesProps> = ({
               onClick={() => onPick({ kind: "default", key: template.key })}
             >
               <span className="km-announcement-templates__icon" aria-hidden="true">
-                {template.icon === "cake" ? <Cake size={18} /> : <UserPlus size={18} />}
+                {template.icon === "cake" ? (
+                  <Cake size={18} />
+                ) : template.icon === "christmas" ? (
+                  <TreePine size={18} />
+                ) : (
+                  <UserPlus size={18} />
+                )}
               </span>
               <span>
                 <strong>{t(`defaults.${template.key}.name`)}</strong>
