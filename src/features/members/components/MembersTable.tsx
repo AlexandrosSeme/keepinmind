@@ -23,6 +23,7 @@ const PAGE_SIZES = [10, 20, 50];
 
 /** Column width on desktop. Mobile ignores these and keeps the name. */
 const WIDTH: Record<string, string> = {
+  aa: "km-w-aa",
   name: "km-w-name",
   packageStart: "km-w-date",
   expiry: "km-w-date",
@@ -183,6 +184,12 @@ const MembersTable: React.FC<MembersTableProps> = ({
 
   const columns = useMemo<ClientColumnDef<Member>[]>(
     () => [
+      {
+        id: "aa",
+        enableSorting: false,
+        header: () => t("fields.aa"),
+        cell: () => null,
+      },
       {
         accessorKey: "name",
         header: ({ column }) => (
@@ -348,7 +355,7 @@ const MembersTable: React.FC<MembersTableProps> = ({
                       const hide = HIDE[header.column.id] ?? "";
                       const width = WIDTH[header.column.id] ?? "";
                       const edge =
-                        header.column.id === "name"
+                        header.column.id === "aa"
                           ? "ps-3"
                           : header.column.id === "debts"
                             ? "pe-3"
@@ -379,7 +386,7 @@ const MembersTable: React.FC<MembersTableProps> = ({
                     </td>
                   </tr>
                 ) : (
-                  pageMembers.map((row) => (
+                  pageMembers.map((row, index) => (
                     <tr
                       key={row.id}
                       className={
@@ -399,14 +406,18 @@ const MembersTable: React.FC<MembersTableProps> = ({
                         const hide = HIDE[cell.column.id] ?? "";
                         const width = WIDTH[cell.column.id] ?? "";
                         const edge =
-                          cell.column.id === "name"
+                          cell.column.id === "aa"
                             ? "ps-3"
                             : cell.column.id === "debts"
                               ? "pe-3"
                               : "";
                         return (
                           <td key={cell.id} className={`${width} ${edge} ${hide}`.trim()}>
-                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                            {cell.column.id === "aa" ? (
+                              <span className="km-cell">{pageIndex * pageSize + index + 1}</span>
+                            ) : (
+                              flexRender(cell.column.columnDef.cell, cell.getContext())
+                            )}
                           </td>
                         );
                       })}

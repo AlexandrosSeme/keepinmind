@@ -16,6 +16,8 @@ const members: LocaleShape<typeof el> = {
     portalQr: "Reception QR",
     signupRequests: "Signup requests",
     signupShowAll: "All members",
+    total_one: "{{count}} member",
+    total_other: "{{count}} members",
     importing: "Importing...",
     importHint:
       "Columns: first name, last name, phone, registration date, package start, package end. A phone that is already on the list is left as it is.",
@@ -33,6 +35,7 @@ const members: LocaleShape<typeof el> = {
   confirmDelete: "Are you sure you want to delete this member?",
   deleteFailed: "The member was not deleted.",
   fields: {
+    aa: "No.",
     name: "Full Name",
     firstName: "First name",
     lastName: "Last name",

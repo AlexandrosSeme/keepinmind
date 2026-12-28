@@ -30,7 +30,7 @@ type FormState = { mode: "add" } | { mode: "edit"; member: Member } | null;
 const MembersPage: React.FC = () => {
   const { t } = useTranslation(["members", "common"]);
   const queryClient = useQueryClient();
-  const { members } = useMembers();
+  const { members, isLoading } = useMembers();
   const { addMember, editMember, removeMember } = useMemberMutations();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -140,7 +140,14 @@ const MembersPage: React.FC = () => {
   return (
     <div>
       <PageHeader
-        title={t("page.title")}
+        title={
+          <span className="km-members-heading">
+            {t("page.title")}
+            {!isLoading && (
+              <span className="km-members-total">{t("page.total", { count: members.length })}</span>
+            )}
+          </span>
+        }
         actions={
           <div className="d-flex flex-wrap gap-2">
             <button

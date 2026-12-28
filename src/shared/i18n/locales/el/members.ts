@@ -13,6 +13,8 @@ const members = {
     portalQr: "QR υποδοχής",
     signupRequests: "Αιτήσεις εγγραφής",
     signupShowAll: "Όλα τα μέλη",
+    total_one: "{{count}} μέλος",
+    total_other: "{{count}} μέλη",
     importing: "Εισαγωγή...",
     importHint:
       "Στήλες: Όνομα, Επώνυμο, Τηλέφωνο, Ημ. εγγραφής, Ημ. έναρξης πακέτου, Ημ. λήξης πακέτου. Όποιο τηλέφωνο υπάρχει ήδη μένει ως έχει.",
@@ -30,6 +32,7 @@ const members = {
   confirmDelete: "Είστε σίγουροι ότι θέλετε να διαγράψετε αυτό το μέλος;",
   deleteFailed: "Το μέλος δεν διαγράφηκε.",
   fields: {
+    aa: "Α/Α",
     name: "Ονοματεπώνυμο",
     firstName: "Όνομα",
     lastName: "Επώνυμο",

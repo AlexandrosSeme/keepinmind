@@ -428,6 +428,7 @@ small,
 }
 
 @media (min-width: 768px) {
+  .km-members .km-w-aa,
   .km-members .km-w-name,
   .km-members .km-w-date,
   .km-members .km-w-num,
@@ -474,6 +475,11 @@ small,
 .km-members th,
 .km-members td {
   white-space: nowrap;
+}
+
+.km-members .km-w-aa {
+  width: 2.6rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .km-day-nav {
@@ -598,7 +604,8 @@ small,
     padding-right: 0.40rem !important;
   }
 
-  .km-members .km-w-name { width: 18%; }
+  .km-members .km-w-aa { width: 3.4%; }
+  .km-members .km-w-name { width: 16.2%; }
   .km-members .km-w-date { width: 8%; }
   .km-members .km-w-days { width: 7%; }
   .km-members .km-w-pack { width: 12.2%; }
