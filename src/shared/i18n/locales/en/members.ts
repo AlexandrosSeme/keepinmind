@@ -42,6 +42,7 @@ const members: LocaleShape<typeof el> = {
     password: "Portal password",
     passwordHint: "Optional. At least {{min}} characters.",
     noPlan: "No package",
+    customPlan: "Custom",
     status: "Status",
     package: "Package",
     expiry: "Expiry",
@@ -77,6 +78,7 @@ const members: LocaleShape<typeof el> = {
   },
   access: {
     needPackage: "Choose a package so the end date can be saved.",
+    needDates: "Enter a start date and an end date for the custom dates.",
     failed: "It was not saved.",
     save: "Save",
     window: "{{days}} days · starts {{start}} · ends {{end}}",

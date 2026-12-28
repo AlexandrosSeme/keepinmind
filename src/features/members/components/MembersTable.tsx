@@ -15,7 +15,7 @@ import { nationalPhone, normalizePhone } from "@/shared/lib/phone";
 import { personNameMatches, surnameFirst } from "@/shared/lib/personName";
 import { useDebts } from "@/features/debts";
 import { usePayments, type Payment } from "@/features/payments";
-import { hasPendingExtraPhone, hasPendingFirstPhone, isSignupRequest, type Member } from "../types";
+import { hasPendingExtraPhone, hasPendingFirstPhone, isSignupRequest, memberPackageName, type Member } from "../types";
 import type { MemberRowActions } from "./memberActions";
 import MemberAvatar from "./MemberAvatar";
 
@@ -221,9 +221,9 @@ const MembersTable: React.FC<MembersTableProps> = ({
                 <div className="d-md-none km-member-meta">
                   <span
                     className="text-muted text-truncate"
-                    title={`${nationalPhone(member.phone)} · ${member.package} · ${member.expiry}`}
+                    title={`${nationalPhone(member.phone)} · ${memberPackageName(member, t("fields.customPlan"))} · ${member.expiry}`}
                   >
-                    {nationalPhone(member.phone)} · {member.package} · {member.expiry}
+                    {nationalPhone(member.phone)} · {memberPackageName(member, t("fields.customPlan"))} · {member.expiry}
                   </span>
                 </div>
               </div>
@@ -267,7 +267,7 @@ const MembersTable: React.FC<MembersTableProps> = ({
         header: ({ column }) => (
           <SortableHeader column={column} label={t("fields.package")} />
         ),
-        cell: ({ row }) => dataCell(row.original.package),
+        cell: ({ row }) => dataCell(memberPackageName(row.original, t("fields.customPlan"))),
       },
       {
         id: "dateBirth",

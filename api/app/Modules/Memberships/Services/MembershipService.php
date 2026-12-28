@@ -74,27 +74,33 @@ class MembershipService
             throw DomainRuleViolationException::because('Blacklisted members cannot purchase memberships.');
         }
 
-        $plan = $this->resolvePlan($data->planId);
+        $plan = $data->planId !== null ? $this->resolvePlan($data->planId) : null;
+
+        if ($plan === null && ($data->startsAt === null || $data->endsAt === null)) {
+            throw DomainRuleViolationException::because('Custom memberships need a start date and an end date.');
+        }
+
         $current = $this->memberships->liveForMember($member->id);
         $startsAt = $this->resolveStart($data->startsAt, $current);
-        $endsAt = $this->resolveEnd($data->endsAt, $startsAt, $plan->duration_days);
+        $endsAt = $this->resolveEnd($data->endsAt, $startsAt, $plan?->duration_days ?? 1);
         $status = MembershipRules::statusForDates($startsAt, $endsAt);
 
         $membership = DB::transaction(function () use ($member, $plan, $startsAt, $endsAt, $status, $userId): Membership {
             $membership = $this->memberships->create([
                 'member_id' => $member->id,
-                'plan_id' => $plan->id,
+                'plan_id' => $plan?->id,
                 'status' => $status->value,
                 'starts_at' => $startsAt->toDateString(),
                 'ends_at' => $endsAt->toDateString(),
-                'price_cents' => $plan->price_cents,
-                'vat_rate' => $plan->vat_rate,
+                'price_cents' => $plan?->price_cents ?? 0,
+                'vat_rate' => $plan?->vat_rate ?? 0,
                 'created_by' => $userId,
             ]);
 
-            $invoice = $this->invoices->issueForMembership($membership, $plan, $userId);
-
-            MembershipPurchased::dispatch($membership, $invoice);
+            if ($plan !== null) {
+                $invoice = $this->invoices->issueForMembership($membership, $plan, $userId);
+                MembershipPurchased::dispatch($membership, $invoice);
+            }
 
             return $membership;
         });
@@ -109,9 +115,14 @@ class MembershipService
     public function renew(int $membershipId, ?int $planId, int $userId): Membership
     {
         $membership = $this->findById($membershipId);
+        $nextPlanId = $planId ?? $membership->plan_id;
+
+        if ($nextPlanId === null) {
+            throw DomainRuleViolationException::because('Choose a package to renew this membership.');
+        }
 
         return $this->purchase(
-            new MembershipPurchaseData($membership->member_id, $planId ?? $membership->plan_id),
+            new MembershipPurchaseData($membership->member_id, $nextPlanId),
             $userId,
         );
     }
@@ -239,8 +250,12 @@ class MembershipService
         );
     }
 
-    private function resolvePlan(int $planId): MembershipPlan
+    private function resolvePlan(?int $planId): MembershipPlan
     {
+        if ($planId === null) {
+            throw DomainRuleViolationException::because('This membership has no package.');
+        }
+
         $plan = $this->plans->findById($planId);
 
         if ($plan === null || ! $plan->is_active) {

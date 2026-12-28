@@ -74,7 +74,18 @@ export interface Member {
 
 /** Portal walk-in who still has no package. Staff assigns dates from the member card. */
 export function isSignupRequest(member: Member): boolean {
-  return (member.notes ?? "").includes("Signed up from the portal") && !member.package.trim();
+  return (
+    (member.notes ?? "").includes("Signed up from the portal") &&
+    !member.package.trim() &&
+    !member.membershipId
+  );
+}
+
+/** Catalog package name, or the custom label when dates were saved without a plan. */
+export function memberPackageName(member: Member, customLabel: string): string {
+  if (member.package.trim()) return member.package;
+  if (member.membershipId) return customLabel;
+  return "";
 }
 
 export function pendingPortalDevices(member: Member): PortalDevice[] {

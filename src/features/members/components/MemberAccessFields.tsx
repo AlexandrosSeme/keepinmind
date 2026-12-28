@@ -42,9 +42,14 @@ const MemberAccessFields: React.FC<MemberAccessFieldsProps> = ({
   };
 
   const applyStart = (value: string) => {
+    const previousWindow = selected && start
+      ? membershipWindow(packageDurationDays(selected), start)
+      : null;
     onStart(value);
     if (!selected || !value) return;
-    onExpiry(membershipWindow(packageDurationDays(selected), value).end);
+    if (!expiry || (previousWindow && expiry === previousWindow.end)) {
+      onExpiry(membershipWindow(packageDurationDays(selected), value).end);
+    }
   };
 
   return (
@@ -109,8 +114,10 @@ const MemberAccessFields: React.FC<MemberAccessFieldsProps> = ({
   );
 };
 
-export function memberAccessError(error: unknown): "needPackage" | "failed" {
-  return error instanceof Error && error.message === "needPackage" ? "needPackage" : "failed";
+export function memberAccessError(error: unknown): "needPackage" | "needDates" | "failed" {
+  if (error instanceof Error && error.message === "needDates") return "needDates";
+  if (error instanceof Error && error.message === "needPackage") return "needPackage";
+  return "failed";
 }
 
 export default MemberAccessFields;

@@ -39,6 +39,7 @@ const members = {
     password: "Κωδικός portal",
     passwordHint: "Προαιρετικός. Τουλάχιστον {{min}} χαρακτήρες.",
     noPlan: "Χωρίς πακέτο",
+    customPlan: "Προσαρμοσμένο",
     status: "Κατάσταση",
     package: "Πακέτο",
     expiry: "Λήξη",
@@ -74,6 +75,7 @@ const members = {
   },
   access: {
     needPackage: "Διάλεξε πακέτο για να μπει η ημερομηνία λήξης.",
+    needDates: "Βάλε έναρξη και λήξη για τις προσαρμοσμένες ημερομηνίες.",
     failed: "Δεν αποθηκεύτηκε.",
     save: "Αποθήκευση",
     window: "{{days}} ημέρες · έναρξη {{start}} · λήξη {{end}}",

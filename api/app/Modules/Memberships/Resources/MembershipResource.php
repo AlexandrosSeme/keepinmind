@@ -20,7 +20,7 @@ class MembershipResource extends JsonResource
             'member_id' => $this->member_id,
             'member' => $this->whenLoaded('member', fn () => new MemberSummaryResource($this->member)),
             'plan_id' => $this->plan_id,
-            'plan' => $this->whenLoaded('plan', fn () => [
+            'plan' => $this->whenLoaded('plan', fn () => $this->plan === null ? null : [
                 'id' => $this->plan->id,
                 'name' => $this->plan->name,
                 'category' => $this->plan->category?->value,

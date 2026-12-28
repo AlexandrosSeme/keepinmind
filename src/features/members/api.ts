@@ -40,7 +40,7 @@ function toIsoDate(value: string | undefined): string | null {
  */
 export async function assignMembership(
   memberId: number,
-  planId: number,
+  planId: number | undefined,
   startsAt?: string,
   endsAt?: string,
 ): Promise<void> {
@@ -48,7 +48,7 @@ export async function assignMembership(
   const ends = toIsoDate(endsAt);
   const created = await api.post<{ id?: number; ends_at?: string }>("/memberships", {
     member_id: memberId,
-    plan_id: planId,
+    ...(planId ? { plan_id: planId } : {}),
     ...(starts ? { starts_at: starts } : {}),
     ...(ends ? { ends_at: ends } : {}),
   });
@@ -101,8 +101,8 @@ export async function applyMemberAccess(
 
   if (!hasLive || planChanged || startChanged) {
     if (!nextPlan) {
-      if ((expiry || start) && !hasLive) throw new Error("needPackage");
-      return;
+      if (!start && !expiry) return;
+      if (!toIsoDate(start) || !toIsoDate(expiry)) throw new Error("needDates");
     }
     if (hasLive && member.membershipId && (planChanged || startChanged)) {
       await api.post(`/memberships/${member.membershipId}/cancel`, {

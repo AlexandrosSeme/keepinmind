@@ -289,7 +289,7 @@ const MemberDetailsPage: React.FC = () => {
   const selectedPackage = packages.find((pkg) => pkg.id === planId);
   const packageLabel = selectedPackage
     ? catalogName(selectedPackage)
-    : member.package || t("fields.notSet");
+    : member.package || ((packageStart && expiry) || member.membershipId ? t("fields.customPlan") : t("fields.notSet"));
 
   const applyPlan = (nextPlanId: number | undefined) => {
     setPlanId(nextPlanId);
@@ -301,9 +301,14 @@ const MemberDetailsPage: React.FC = () => {
   };
 
   const applyStart = (value: string) => {
+    const previousWindow = selectedPackage && packageStart
+      ? membershipWindow(packageDurationDays(selectedPackage), packageStart)
+      : null;
     setPackageStart(value);
     if (!selectedPackage || !value) return;
-    setExpiry(membershipWindow(packageDurationDays(selectedPackage), value).end);
+    if (!expiry || (previousWindow && expiry === previousWindow.end)) {
+      setExpiry(membershipWindow(packageDurationDays(selectedPackage), value).end);
+    }
   };
 
   return (

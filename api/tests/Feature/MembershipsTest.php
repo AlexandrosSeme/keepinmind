@@ -363,6 +363,48 @@ final class MembershipsTest extends TestCase
     }
 
     #[Test]
+    public function custom_dates_can_be_saved_without_a_package(): void
+    {
+        $startsAt = today()->subDays(3)->toDateString();
+        $endsAt = today()->addDays(40)->toDateString();
+
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->postJson('/api/v1/memberships', [
+                'member_id' => $this->member->id,
+                'starts_at' => $startsAt,
+                'ends_at' => $endsAt,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.plan_id', null)
+            ->assertJsonPath('data.plan', null)
+            ->assertJsonPath('data.status', 'active')
+            ->assertJsonPath('data.starts_at', $startsAt)
+            ->assertJsonPath('data.ends_at', $endsAt);
+
+        $this->assertSame(0, Invoice::query()->count());
+
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->getJson("/api/v1/members/{$this->member->id}")
+            ->assertOk()
+            ->assertJsonPath('data.subscription_status', 'active')
+            ->assertJsonPath('data.current_membership.starts_at', $startsAt)
+            ->assertJsonPath('data.current_membership.ends_at', $endsAt)
+            ->assertJsonPath('data.current_membership.plan_id', null);
+    }
+
+    #[Test]
+    public function custom_dates_without_a_package_need_both_ends(): void
+    {
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->postJson('/api/v1/memberships', [
+                'member_id' => $this->member->id,
+                'starts_at' => today()->toDateString(),
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['ends_at']);
+    }
+
+    #[Test]
     public function deleting_a_plan_deactivates_it(): void
     {
         $this->actingAs($this->adminUser(), 'sanctum')

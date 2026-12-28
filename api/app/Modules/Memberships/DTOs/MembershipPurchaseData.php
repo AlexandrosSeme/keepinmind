@@ -11,7 +11,7 @@ final class MembershipPurchaseData extends DTO
 {
     public function __construct(
         public readonly int $memberId,
-        public readonly int $planId,
+        public readonly ?int $planId = null,
         public readonly ?CarbonImmutable $startsAt = null,
         public readonly ?CarbonImmutable $endsAt = null,
     ) {}
