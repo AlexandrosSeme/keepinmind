@@ -39,6 +39,43 @@ final class AuthorizationTest extends TestCase
     }
 
     #[Test]
+    public function a_seeded_trainer_has_the_same_permissions_as_a_manager(): void
+    {
+        $this->seed(\Database\Seeders\PermissionSeeder::class);
+
+        $trainerRole = \App\Modules\Identity\Models\Role::query()->where('slug', 'trainer')->firstOrFail();
+        $managerRole = \App\Modules\Identity\Models\Role::query()->where('slug', 'manager')->firstOrFail();
+
+        $this->assertEqualsCanonicalizing(
+            $managerRole->permissions()->pluck('slug')->all(),
+            $trainerRole->permissions()->pluck('slug')->all(),
+        );
+
+        $trainer = User::query()->create([
+            'email' => 'seeded-trainer@melos.local',
+            'password' => 'password',
+            'role_id' => $trainerRole->id,
+        ]);
+
+        $member = \App\Modules\Members\Models\Member::query()->create([
+            'uuid' => fake()->uuid(),
+            'code' => 'M-0002',
+            'first_name' => 'Target',
+            'last_name' => 'Member',
+            'status' => 'active',
+            'joined_at' => today()->toDateString(),
+        ]);
+
+        $this->actingAs($trainer, 'sanctum')
+            ->putJson("/api/v1/members/{$member->id}", [
+                'first_name' => 'Updated',
+                'last_name' => 'Member',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.first_name', 'Updated');
+    }
+
+    #[Test]
     public function a_trainer_cannot_record_payments_or_delete_members(): void
     {
         $trainer = $this->userWithPermissions(['members.view', 'classes.view']);

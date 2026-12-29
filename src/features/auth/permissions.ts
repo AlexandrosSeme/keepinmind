@@ -25,7 +25,8 @@ export type Permission =
 const ROLE_PERMISSIONS: Record<StaffRole, readonly Permission[]> = {
   admin: ["packages.manage", "settings.business", "settings.dev", "staff.manage", "analytics.view"],
   owner: ["packages.manage", "staff.manage", "settings.business"],
-  trainer: [],
+  // Same staff-app pages as the owner/manager.
+  trainer: ["packages.manage", "staff.manage", "settings.business"],
   // Same pages as the owner, plus the finance section.
   accountant: ["finance", "packages.manage", "staff.manage"],
 };
@@ -34,7 +35,7 @@ const ROLE_PERMISSIONS: Record<StaffRole, readonly Permission[]> = {
 const MANAGEABLE_ROLES: Record<StaffRole, readonly StaffRole[]> = {
   admin: LISTED_STAFF_ROLES,
   owner: ["owner", "trainer"],
-  trainer: [],
+  trainer: ["owner", "trainer"],
   accountant: ["owner", "trainer"],
 };
 
