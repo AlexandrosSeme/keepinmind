@@ -114,6 +114,9 @@ function isAlreadyInsideMessage(message: string): boolean {
   return message.toLowerCase().includes("already checked in");
 }
 
+/** Same door read can reach the page scanner and the global scanner together. */
+const inflightScans = new Map<string, Promise<ValidationResult>>();
+
 /**
  * Door scan. A live portal token (`MEL1.…`) checks the member in. Any other
  * code is still posted so the API writes the entrance row Lives reads.
@@ -138,6 +141,17 @@ export async function scanEntryCode(raw: string): Promise<ValidationResult> {
     return { valid: false, member: null, message, reason };
   }
 
+  const pending = inflightScans.get(code);
+  if (pending) return pending;
+
+  const run = postScanEntry(code).finally(() => {
+    inflightScans.delete(code);
+  });
+  inflightScans.set(code, run);
+  return run;
+}
+
+async function postScanEntry(code: string): Promise<ValidationResult> {
   try {
     const body = await laravelRequest<{
       data?: {

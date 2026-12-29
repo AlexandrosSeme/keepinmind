@@ -24,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
         \App\Modules\Memberships\Commands\ExpireMemberships::class,
         \App\Modules\Finance\Commands\MarkInvoicesOverdue::class,
         \App\Modules\Reports\Commands\WeeklySummary::class,
+        \App\Modules\Attendance\Commands\DropDuplicateCheckins::class,
     ])
     ->withRouting(
         web: __DIR__.'/../routes/web.php',

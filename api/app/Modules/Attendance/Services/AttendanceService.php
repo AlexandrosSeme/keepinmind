@@ -21,8 +21,10 @@ use App\Modules\Memberships\Models\Membership;
 use App\Modules\Memberships\Models\Enums\MembershipStatus;
 use App\Modules\Memberships\Repositories\Contracts\MembershipRepositoryContract;
 use App\Modules\Settings\Services\SettingsService;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Check-in / check-out orchestration. Entry is validated against the
@@ -121,6 +123,20 @@ class AttendanceService
      * domain rules and write the same Visit record.
      */
     public function checkInMember(Member $member, VisitMethod $method, ?int $userId): Visit
+    {
+        // Two scanners or two open staff windows can post the same door read
+        // together. Without a lock both requests can see "not inside yet" and
+        // write two valid entrances for one arrival.
+        $lock = Cache::lock('attendance:check-in:'.$member->id, 15);
+
+        try {
+            return $lock->block(8, fn () => $this->admitMember($member, $method, $userId));
+        } catch (LockTimeoutException) {
+            throw DomainRuleViolationException::because('Check-in is already being processed.');
+        }
+    }
+
+    private function admitMember(Member $member, VisitMethod $method, ?int $userId): Visit
     {
         if ($member->status === MemberStatus::Blacklisted) {
             $message = sprintf('%s is blacklisted and cannot enter.', $member->first_name.' '.$member->last_name);
