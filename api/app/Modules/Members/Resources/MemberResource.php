@@ -6,8 +6,11 @@ namespace App\Modules\Members\Resources;
 
 use App\Modules\Memberships\Resources\MembershipResource;
 use App\Modules\Memberships\Support\ExpiringSoon;
+use App\Modules\Portal\Models\PortalDevice;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\DB;
 
 class MemberResource extends JsonResource
 {
@@ -67,17 +70,7 @@ class MemberResource extends JsonResource
                         'device_uuid' => $device->device_uuid,
                         'short_id' => $device->shortId(),
                         'used_by_others' => $device->isSharedWithOtherMember(),
-                        'other_members' => $device->isSharedWithOtherMember()
-                            ? \App\Modules\Portal\Models\PortalDevice::query()
-                                ->where('device_uuid', $device->device_uuid)
-                                ->where('member_id', '!=', $this->id)
-                                ->with('member')
-                                ->get()
-                                ->map(fn ($other): string => $other->member->first_name.' '.$other->member->last_name)
-                                ->unique()
-                                ->values()
-                                ->all()
-                            : [],
+                        'other_members' => $this->otherMemberNames($device),
                         'last_used_at' => $device->last_used_at?->toIso8601String(),
                     ])
                     ->values()
@@ -89,10 +82,43 @@ class MemberResource extends JsonResource
 
     private function visitsCount30d(): int
     {
-        return (int) \Illuminate\Support\Facades\DB::table('visits')
+        return (int) DB::table('visits')
             ->where('member_id', $this->id)
-            ->where('checked_in_at', '>=', \Carbon\CarbonImmutable::now()->subDays(30))
+            ->where('checked_in_at', '>=', CarbonImmutable::now()->subDays(30))
             ->count();
+    }
+
+    /**
+     * Names of other memberships that signed in from this device.
+     * Soft-deleted members still count: their device row remains, and
+     * hiding the name used to crash the whole members list.
+     *
+     * @return list<string>
+     */
+    private function otherMemberNames(PortalDevice $device): array
+    {
+        if (! $device->isSharedWithOtherMember()) {
+            return [];
+        }
+
+        return PortalDevice::query()
+            ->where('device_uuid', $device->device_uuid)
+            ->where('member_id', '!=', $this->id)
+            ->with(['member' => fn ($query) => $query->withTrashed()])
+            ->get()
+            ->map(function (PortalDevice $other): ?string {
+                if ($other->member === null) {
+                    return null;
+                }
+
+                $name = trim($other->member->first_name.' '.$other->member->last_name);
+
+                return $name !== '' ? $name : null;
+            })
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
     }
 
     /**

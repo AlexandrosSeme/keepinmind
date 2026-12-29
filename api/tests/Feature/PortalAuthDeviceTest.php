@@ -348,4 +348,21 @@ final class PortalAuthDeviceTest extends TestCase
         $this->assertSame('approved', $row['portal_devices'][0]['status'] ?? null);
         $this->assertSame('first', $row['portal_devices'][0]['kind'] ?? null);
     }
+
+    #[Test]
+    public function the_member_index_still_loads_when_a_shared_device_belongs_to_a_deleted_member(): void
+    {
+        $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin(['device_id' => 'shared-family-phone']))->assertOk();
+        $this->postJson('/api/v1/portal/login', $this->portalPhoneLogin(['phone' => '6945558800', 'device_id' => 'shared-family-phone']))->assertOk();
+
+        $this->other->delete();
+
+        $response = $this->actingAs($this->adminUser(), 'sanctum')
+            ->getJson('/api/v1/members')
+            ->assertOk();
+
+        $row = collect($response->json('data'))->firstWhere('id', $this->member->id);
+        $this->assertTrue($row['portal_devices'][0]['used_by_others'] ?? false);
+        $this->assertSame('Ελένη Αντωνίου', $row['portal_devices'][0]['other_members'][0] ?? null);
+    }
 }
