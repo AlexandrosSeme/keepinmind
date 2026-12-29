@@ -17,6 +17,9 @@ interface VisitRepositoryContract
 
     public function openVisitForMember(int $memberId): ?Visit;
 
+    /** Closes every still-open visit for the member, used when a stale stay ends. */
+    public function closeOpenVisitsForMember(int $memberId): void;
+
     /**
      * @return Collection<int, Visit>
      */

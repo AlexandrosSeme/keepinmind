@@ -155,6 +155,35 @@ final class AttendanceTest extends TestCase
     }
 
     #[Test]
+    public function a_member_can_check_in_again_after_the_presence_window(): void
+    {
+        $this->grantActiveMembership();
+
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->postJson('/api/v1/attendance/check-in', ['code' => 'M-0001', 'method' => 'manual'])
+            ->assertCreated();
+
+        $this->travel(30)->minutes();
+
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->postJson('/api/v1/attendance/check-in', ['code' => 'M-0001', 'method' => 'manual'])
+            ->assertStatus(422);
+
+        $this->travel(61)->minutes();
+
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->postJson('/api/v1/attendance/check-in', ['code' => 'M-0001', 'method' => 'manual'])
+            ->assertCreated();
+
+        $this->assertSame(2, $this->member->visits()->count());
+        $this->assertSame(1, $this->member->visits()->whereNull('checked_out_at')->count());
+        $this->assertDatabaseHas('entrance_logs', [
+            'member_id' => $this->member->id,
+            'validation_status' => 'valid',
+        ]);
+    }
+
+    #[Test]
     public function check_out_closes_the_visit(): void
     {
         $this->grantActiveMembership();

@@ -33,6 +33,9 @@ use Illuminate\Support\Collection;
  */
 class AttendanceService
 {
+    /** Minutes a check-in still counts as inside. After this a new scan is a new visit. */
+    public const PRESENCE_MINUTES = 90;
+
     public function __construct(
         private readonly VisitRepositoryContract $visits,
         private readonly MemberRepositoryContract $members,
@@ -141,10 +144,18 @@ class AttendanceService
                 return $openVisit;
             }
 
-            $message = sprintf('%s is already checked in.', $member->first_name.' '.$member->last_name);
-            $this->recordEntrance($member, null, EntranceValidationStatus::Invalid, $message, $method);
+            $stillInside = $openVisit->checked_in_at !== null
+                && $openVisit->checked_in_at->gte(now()->subMinutes(self::PRESENCE_MINUTES));
+            if ($stillInside) {
+                $message = sprintf('%s is already checked in.', $member->first_name.' '.$member->last_name);
+                $this->recordEntrance($member, null, EntranceValidationStatus::Invalid, $message, $method);
 
-            throw DomainRuleViolationException::because($message);
+                throw DomainRuleViolationException::because($message);
+            }
+
+            // Members rarely scan out. After the presence window the previous
+            // stay is closed so a later visit the same day can be recorded.
+            $this->visits->closeOpenVisitsForMember($member->id);
         }
 
         $graceDays = $this->settings->getBool('attendance.grace_period_enabled')

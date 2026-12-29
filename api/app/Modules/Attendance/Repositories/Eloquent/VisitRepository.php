@@ -39,13 +39,19 @@ class VisitRepository implements VisitRepositoryContract
 
     public function openVisitForMember(int $memberId): ?Visit
     {
-        // Same window as capacity: a visit left open on an earlier day is
-        // not "still inside", so it must not block a new check-in.
         return Visit::query()
             ->where('member_id', $memberId)
             ->whereNull('checked_out_at')
-            ->where('checked_in_at', '>=', now()->subHours(5))
+            ->orderByDesc('checked_in_at')
             ->first();
+    }
+
+    public function closeOpenVisitsForMember(int $memberId): void
+    {
+        Visit::query()
+            ->where('member_id', $memberId)
+            ->whereNull('checked_out_at')
+            ->update(['checked_out_at' => now()->toDateTimeString()]);
     }
 
     public function openVisits(): Collection
