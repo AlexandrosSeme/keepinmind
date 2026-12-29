@@ -2,26 +2,38 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronUp, X } from "lucide-react";
 import {
+  installBrowser,
   installCoachAnchor,
   iosMajorVersion,
-  isIosChrome,
 } from "../pwa/installPrompt";
 
-/** Points at the real Safari/Chrome control the member must tap to install. */
+/** Points at the real browser control the member must tap to install. */
 const InstallCoach: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const { t } = useTranslation("memberPortal");
   const anchor = installCoachAnchor();
   const version = iosMajorVersion();
-  const chrome = isIosChrome();
+  const browser = installBrowser();
   const pointingUp = anchor === "top-right";
 
-  const hint = chrome
-    ? t("install.coach.chrome")
-    : version != null && version >= 27
-      ? t("install.coach.ios27")
-      : version != null && version >= 26
-        ? t("install.coach.ios26")
-        : t("install.coach.iosShare");
+  const hint =
+    browser === "ios-chrome"
+      ? t("install.coach.chrome")
+      : browser === "ios-firefox"
+        ? t("install.coach.firefox")
+        : browser === "ios-edge" || browser === "ios-other"
+          ? t("install.coach.edge")
+          : browser.startsWith("android-")
+            ? t("install.coach.android")
+            : version != null && version >= 27
+              ? t("install.coach.ios27")
+              : version != null && version >= 26
+                ? t("install.coach.ios26")
+                : t("install.coach.iosShare");
+
+  const then =
+    browser.startsWith("android-")
+      ? t("install.coach.thenInstall")
+      : t("install.coach.thenAdd");
 
   return createPortal(
     <div className={`mp-install-coach is-${anchor}`} role="dialog" aria-labelledby="mp-install-coach-title">
@@ -36,7 +48,7 @@ const InstallCoach: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       <div className="mp-install-coach__card">
         <h2 id="mp-install-coach-title">{t("install.coach.title")}</h2>
         <p>{hint}</p>
-        <p>{t("install.coach.thenAdd")}</p>
+        <p>{then}</p>
       </div>
       <div className="mp-install-coach__arrow" aria-hidden="true">
         {pointingUp ? <ChevronUp size={42} /> : <ChevronDown size={42} />}

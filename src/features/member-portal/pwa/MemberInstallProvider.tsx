@@ -9,9 +9,12 @@ const MemberInstallProvider: React.FC<{ children: React.ReactNode }> = ({
 }) => {
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
-    navigator.serviceWorker.register(SW_URL, { scope: "/", updateViaCache: "none" }).catch(() => {
-      // Install stays unavailable if the worker cannot register (e.g. insecure HTTP).
-    });
+    navigator.serviceWorker
+      .register(SW_URL, { scope: "/", updateViaCache: "none" })
+      .then(() => navigator.serviceWorker.ready)
+      .catch(() => {
+        // Install stays unavailable if the worker cannot register (e.g. insecure HTTP).
+      });
   }, []);
 
   return children;

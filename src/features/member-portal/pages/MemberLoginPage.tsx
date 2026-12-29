@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { LanguageSwitcher, MelosMark, PhoneField } from "@/shared/ui";
 import InstallAppButton from "../components/InstallAppButton";
+import InstallGate from "../components/InstallGate";
 import { useInstallOffer } from "../pwa/useInstallOffer";
 import MemberJoinWizard from "../components/MemberJoinWizard";
 import MemberWait from "../components/MemberWait";
@@ -37,7 +38,7 @@ function otpDigits(value: string): string {
 const MemberLogin: React.FC = () => {
   const { t } = useTranslation("memberPortal");
   const { session, login, loginWithOtp, setupPin, loading } = useMemberSession();
-  const { visible: installVisible } = useInstallOffer();
+  const { visible: installVisible, gate: installGate } = useInstallOffer();
   const [mode, setMode] = useState<"join" | "login">("login");
   const [step, setStep] = useState<LoginStep>("phone");
   const [phone, setPhone] = useState("");
@@ -59,6 +60,10 @@ const MemberLogin: React.FC = () => {
 
   if (session || loadMemberSession()) {
     return <Navigate to="/member/app" replace />;
+  }
+
+  if (installGate) {
+    return <InstallGate />;
   }
 
   const openRegister = (fromUnknownPhone: boolean) => {

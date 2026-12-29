@@ -2,10 +2,9 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Copy, Download, X } from "lucide-react";
 import {
-  androidChromeIntentUrl,
-  chromeInstallUrl,
   copyPortalLink,
   portalInstallUrl,
+  preferredBrowserInstallUrl,
   promptInstall,
 } from "../pwa/installPrompt";
 import { useInstallOffer } from "../pwa/useInstallOffer";
@@ -18,7 +17,7 @@ const InstallAppButton: React.FC<{ variant?: Variant }> = ({
   variant = "block",
 }) => {
   const { t } = useTranslation("memberPortal");
-  const { visible, device, inApp, canPrompt } = useInstallOffer();
+  const { visible, path, inApp, canPrompt, waitingForPrompt } = useInstallOffer();
   const [coach, setCoach] = useState(false);
   const [escape, setEscape] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -27,15 +26,15 @@ const InstallAppButton: React.FC<{ variant?: Variant }> = ({
   if (!visible) return null;
 
   const startInstall = async () => {
-    if (inApp) {
+    if (path === "switch-browser" || inApp) {
       setEscape(true);
       return;
     }
-    if (canPrompt) {
+    if (canPrompt || path === "prompt") {
       await promptInstall();
       return;
     }
-    if (device === "ios") {
+    if (path === "ios-share" || path === "android-menu") {
       setCoach(true);
       return;
     }
@@ -43,15 +42,7 @@ const InstallAppButton: React.FC<{ variant?: Variant }> = ({
   };
 
   const openOutside = () => {
-    if (device === "ios") {
-      window.location.href = chromeInstallUrl();
-      return;
-    }
-    if (/Android/i.test(navigator.userAgent)) {
-      window.location.href = androidChromeIntentUrl();
-      return;
-    }
-    window.location.href = portalInstallUrl();
+    window.location.href = preferredBrowserInstallUrl();
   };
 
   const copyLink = async () => {
@@ -67,10 +58,11 @@ const InstallAppButton: React.FC<{ variant?: Variant }> = ({
             ? "mp-btn mp-install-chip"
             : "mp-btn mp-btn-install"
         }
+        disabled={waitingForPrompt}
         onClick={() => void startInstall()}
       >
         <Download size={16} />
-        {t("install.button")}
+        {waitingForPrompt ? t("install.gate.waiting") : t("install.button")}
       </button>
 
       {coach && <InstallCoach onClose={() => setCoach(false)} />}

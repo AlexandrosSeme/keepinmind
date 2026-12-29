@@ -49,6 +49,7 @@ const PortalQrPage: React.FC = () => {
         <p className="km-portal-qr__url">{url}</p>
         <ol className="km-portal-qr__steps">
           <li>{t("portalPoster.stepScan")}</li>
+          <li>{t("portalPoster.stepInstall")}</li>
           <li>{t("portalPoster.stepSignIn")}</li>
           <li>{t("portalPoster.stepDoor")}</li>
         </ol>

@@ -5,7 +5,12 @@ export interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
+interface NavigatorInstall {
+  install?: (options?: { manifest?: string; manifestId?: string }) => Promise<unknown>;
+}
+
 const BANNER_KEY = "melos.install.bannerUntil";
+const BROWSER_KEY = "melos.install.continueInBrowser";
 const BANNER_DAYS = 7;
 
 let deferred: BeforeInstallPromptEvent | null = null;
@@ -45,19 +50,47 @@ export function wasInstalled() {
   return installed;
 }
 
+export function canNativeInstall() {
+  if (deferred) return true;
+  if (typeof navigator === "undefined") return false;
+  if (isIosUa() || isInAppBrowser()) return false;
+  return typeof (navigator as Navigator & NavigatorInstall).install === "function";
+}
+
+export function expectsNativePrompt() {
+  const browser = installBrowser();
+  return (
+    browser === "android-chrome" ||
+    browser === "android-samsung" ||
+    browser === "desktop"
+  );
+}
+
 export async function promptInstall() {
   const event = deferred;
-  if (!event) return false;
-  deferred = null;
-  notify();
-  await event.prompt();
-  const choice = await event.userChoice;
-  if (choice.outcome === "accepted") {
+  if (event) {
+    deferred = null;
+    notify();
+    await event.prompt();
+    const choice = await event.userChoice;
+    if (choice.outcome === "accepted") {
+      installed = true;
+      notify();
+      return true;
+    }
+    return false;
+  }
+
+  const install = (navigator as Navigator & NavigatorInstall).install;
+  if (typeof install !== "function") return false;
+  try {
+    await install.call(navigator);
     installed = true;
     notify();
     return true;
+  } catch {
+    return false;
   }
-  return false;
 }
 
 export function isStandalone() {
@@ -71,6 +104,28 @@ export function isStandalone() {
 }
 
 export type InstallDevice = "ios" | "mobile" | "desktop";
+
+export type InstallBrowser =
+  | "in-app"
+  | "ios-safari"
+  | "ios-chrome"
+  | "ios-firefox"
+  | "ios-edge"
+  | "ios-other"
+  | "android-chrome"
+  | "android-samsung"
+  | "android-firefox"
+  | "android-edge"
+  | "android-other"
+  | "desktop";
+
+export type InstallPath =
+  | "prompt"
+  | "ios-share"
+  | "android-menu"
+  | "switch-browser"
+  | "open-icon"
+  | "none";
 
 function isIosUa() {
   if (typeof navigator === "undefined") return false;
@@ -108,14 +163,55 @@ export function isIosSafari() {
   return !/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/i.test(ua);
 }
 
-export function portalInstallUrl() {
-  if (typeof window === "undefined") return "/member";
-  return `${window.location.origin}/member`;
-}
-
 export function isIosChrome() {
   if (typeof navigator === "undefined") return false;
   return isIosUa() && /CriOS/i.test(navigator.userAgent);
+}
+
+export function isIosFirefox() {
+  if (typeof navigator === "undefined") return false;
+  return isIosUa() && /FxiOS/i.test(navigator.userAgent);
+}
+
+export function isIosEdge() {
+  if (typeof navigator === "undefined") return false;
+  return isIosUa() && /EdgiOS/i.test(navigator.userAgent);
+}
+
+export function installBrowser(): InstallBrowser {
+  if (typeof navigator === "undefined") return "desktop";
+  if (isInAppBrowser()) return "in-app";
+  const ua = navigator.userAgent;
+  if (isIosUa()) {
+    if (/CriOS/i.test(ua)) return "ios-chrome";
+    if (/FxiOS/i.test(ua)) return "ios-firefox";
+    if (/EdgiOS/i.test(ua)) return "ios-edge";
+    if (/OPiOS|DuckDuckGo/i.test(ua)) return "ios-other";
+    return "ios-safari";
+  }
+  if (/Android/i.test(ua)) {
+    if (/SamsungBrowser/i.test(ua)) return "android-samsung";
+    if (/Firefox|FxiOS/i.test(ua)) return "android-firefox";
+    if (/EdgA/i.test(ua)) return "android-edge";
+    if (/Chrome|CriOS/i.test(ua) && !/OPR|Opera|EdgA|SamsungBrowser/i.test(ua)) {
+      return "android-chrome";
+    }
+    return "android-other";
+  }
+  return "desktop";
+}
+
+/** iOS 16.4+ can add a home-screen web app from Chrome, Firefox and Edge. */
+export function iosBrowserCanAddHomeScreen() {
+  if (!isIosUa() || isInAppBrowser()) return false;
+  if (isIosSafari()) return true;
+  const version = iosMajorVersion();
+  return version != null && version >= 17;
+}
+
+export function portalInstallUrl() {
+  if (typeof window === "undefined") return "/member";
+  return `${window.location.origin}/member`;
 }
 
 /** Where the coach arrow should point for this phone's browser chrome. */
@@ -125,7 +221,16 @@ export function installCoachAnchor():
   | "bottom-center"
   | "top-right" {
   if (typeof navigator === "undefined") return "bottom-center";
-  if (/CriOS|EdgiOS|FxiOS/i.test(navigator.userAgent)) return "top-right";
+  const browser = installBrowser();
+  if (
+    browser === "ios-chrome" ||
+    browser === "ios-firefox" ||
+    browser === "ios-edge" ||
+    browser === "ios-other" ||
+    browser.startsWith("android-")
+  ) {
+    return "top-right";
+  }
   const version = iosMajorVersion();
   if (version != null && version >= 27) return "bottom-left";
   if (version != null && version >= 26) return "bottom-right";
@@ -137,9 +242,22 @@ export function chromeInstallUrl() {
   return portalInstallUrl().replace(/^https:\/\//, "googlechromes://").replace(/^http:\/\//, "googlechrome://");
 }
 
+export function safariInstallUrl() {
+  return portalInstallUrl()
+    .replace(/^https:\/\//, "x-safari-https://")
+    .replace(/^http:\/\//, "x-safari-http://");
+}
+
 export function androidChromeIntentUrl() {
   const stripped = portalInstallUrl().replace(/^https?:\/\//, "");
   return `intent://${stripped}#Intent;scheme=https;package=com.android.chrome;end`;
+}
+
+export function preferredBrowserInstallUrl() {
+  if (typeof navigator === "undefined") return portalInstallUrl();
+  if (isIosUa()) return safariInstallUrl();
+  if (/Android/i.test(navigator.userAgent)) return androidChromeIntentUrl();
+  return portalInstallUrl();
 }
 
 export async function copyPortalLink() {
@@ -186,8 +304,39 @@ export function dismissInstallBanner() {
   notify();
 }
 
+export function continuedInBrowser() {
+  if (typeof sessionStorage === "undefined") return false;
+  return sessionStorage.getItem(BROWSER_KEY) === "1";
+}
+
+export function continueInBrowser() {
+  sessionStorage.setItem(BROWSER_KEY, "1");
+  notify();
+}
+
+export function installPath(): InstallPath {
+  if (isStandalone()) return "none";
+  if (wasInstalled()) return "open-icon";
+  if (isInAppBrowser()) return "switch-browser";
+  if (canNativeInstall()) return "prompt";
+  const browser = installBrowser();
+  if (browser.startsWith("ios-")) {
+    return iosBrowserCanAddHomeScreen() ? "ios-share" : "switch-browser";
+  }
+  if (browser.startsWith("android-") || installDevice() === "mobile") {
+    return "android-menu";
+  }
+  return "none";
+}
+
+/** Phones must install first. Desktop and the installed app skip the gate. */
+export function needsInstallGate() {
+  if (isStandalone() || continuedInBrowser()) return false;
+  return installDevice() !== "desktop";
+}
+
 export function canOfferInstall() {
-  if (isStandalone() || wasInstalled()) return false;
+  if (isStandalone()) return false;
   if (isInAppBrowser()) return true;
   if (installDevice() !== "desktop") return true;
   return getDeferredInstall() != null;
