@@ -317,7 +317,7 @@ const GymView: React.FC<GymViewProps> = ({
               onChange={setPeakOffset}
             />
           }
-          className="km-dash-panel km-col-6 km-dash-peak"
+          className="km-dash-panel km-col-4 km-dash-peak"
         >
           <div className="km-chart">
             <Chart<"bar" | "line", (number | null)[], string>
@@ -328,7 +328,7 @@ const GymView: React.FC<GymViewProps> = ({
           </div>
         </PanelCard>
 
-        <div className="km-col-3 km-dash-checkins">
+        <div className="km-col-4 km-dash-checkins">
           <CheckinFeed
             logs={logs}
             maxDays={PEAK_DAYS}
@@ -336,7 +336,7 @@ const GymView: React.FC<GymViewProps> = ({
             onOffsetChange={setPeakOffset}
           />
         </div>
-        <div className="km-col-3 km-dash-desk-col">
+        <div className="km-col-4 km-dash-desk-col">
           <DeskPanel members={members} birthdays={birthdays} />
         </div>
         <PanelCard title={t("trainer.week.title")} className="km-dash-panel km-col-4">
