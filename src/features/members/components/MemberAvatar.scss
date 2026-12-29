@@ -1,6 +1,12 @@
 .km-member-avatar {
   width: 40px;
   height: 40px;
+  flex-shrink: 0;
+}
+
+.km-member-avatar--sm {
+  width: 26px;
+  height: 26px;
 }
 
 .km-member-avatar--photo {
@@ -8,4 +14,9 @@
   cursor: pointer;
   border: 3px solid var(--km-brand);
   padding: 1px;
+}
+
+.km-member-avatar--sm.km-member-avatar--photo {
+  border-width: 2px;
+  padding: 0;
 }

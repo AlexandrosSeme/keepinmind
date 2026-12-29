@@ -1157,6 +1157,68 @@
   flex-wrap: wrap;
 }
 
+.km-dash-checkins .card-header {
+  flex-wrap: nowrap;
+  padding: 0.45rem 0.7rem !important;
+  gap: 0.3rem !important;
+}
+
+.km-dash-checkins .card-header > .d-flex {
+  min-width: 0;
+}
+
+.km-dash-checkins .card-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.7rem;
+}
+
+.km-dash-checkins .km-chip {
+  padding: 0.02rem 0.35rem;
+  font-size: 0.58rem;
+}
+
+.km-dash-checkins .km-day-nav__btn {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.km-dash-checkins .km-day-nav__label {
+  min-width: 4.15rem;
+  font-size: 0.66rem;
+}
+
+.km-dash-checkins .km-action-link {
+  font-size: 0.68rem;
+}
+
+.km-checkin-row {
+  grid-template-columns: 26px 34px minmax(0, 1fr) 18px auto;
+  gap: 0.28rem;
+  padding: 0.28rem 0.7rem;
+}
+
+.km-checkin-row .km-feed__time {
+  font-size: 0.68rem;
+}
+
+.km-checkin-row .km-feed__name {
+  font-size: 0.68rem;
+}
+
+.km-checkin-row .km-feed__icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+}
+
+.km-checkin-row .km-badge {
+  gap: 0.2rem;
+  padding: 0.1rem 0.38rem;
+  font-size: 0.6rem;
+}
+
 .km-dash-peak .km-chart {
   flex: 1 1 auto;
   min-height: 220px;

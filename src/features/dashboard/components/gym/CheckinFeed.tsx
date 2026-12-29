@@ -1,10 +1,11 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { surnameFirst } from "@/shared/lib/personName";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { DoorOpen, QrCode, Hand } from "lucide-react";
 import { DayNav, LinkButton, PanelCard, StatusBadge } from "@/shared/ui";
 import type { EntranceLog } from "@/features/attendance";
+import { MemberAvatar, useMembers } from "@/features/members";
 import { dayMonth, formatTime, weekdayShort } from "../../lib/format";
 import { addDays, sameDay, startOfDay } from "../../lib/analytics";
 import DashboardEmpty from "../DashboardEmpty";
@@ -23,6 +24,12 @@ const CheckinFeed: React.FC<{
 }) => {
   const navigate = useNavigate();
   const { t } = useTranslation("dashboard");
+  const { members } = useMembers();
+  const photoById = useMemo(() => {
+    const map = new Map<number, string | undefined>();
+    for (const member of members) map.set(member.id, member.photo_url);
+    return map;
+  }, [members]);
   const [internalOffset, setInternalOffset] = useState(0);
   const offset = offsetProp ?? internalOffset;
   const setOffset = onOffsetChange ?? setInternalOffset;
@@ -80,16 +87,24 @@ const CheckinFeed: React.FC<{
           <button
             key={log.id}
             type="button"
-            className="km-feed__row"
+            className="km-feed__row km-checkin-row"
             onClick={() => {
               if (log.memberId) navigate(`/members/${log.memberId}`);
             }}
           >
+            <MemberAvatar
+              size="sm"
+              member={{
+                id: log.memberId,
+                name: log.memberName,
+                photo_url: photoById.get(log.memberId),
+              }}
+            />
             <span className="km-feed__time">{formatTime(new Date(log.timestamp))}</span>
-            <span className="km-feed__icon">
-              {log.entranceType === "qr_scan" ? <QrCode size={14} /> : <Hand size={14} />}
-            </span>
             <span className="km-feed__name text-truncate">{surnameFirst(log.memberName)}</span>
+            <span className="km-feed__icon">
+              {log.entranceType === "qr_scan" ? <QrCode size={11} /> : <Hand size={11} />}
+            </span>
             <StatusBadge status={log.validationStatus} showDot={false} />
           </button>
         ))

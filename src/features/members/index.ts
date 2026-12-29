@@ -9,3 +9,4 @@ export {
   deleteMember,
 } from "./api";
 export { uploadMemberPhoto } from "./photoApi";
+export { default as MemberAvatar } from "./components/MemberAvatar";
