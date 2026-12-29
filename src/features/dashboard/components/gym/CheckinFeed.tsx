@@ -3,7 +3,7 @@ import { surnameFirst } from "@/shared/lib/personName";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { DoorOpen, QrCode, Hand } from "lucide-react";
-import { DayNav, LinkButton, PanelCard, StatusBadge } from "@/shared/ui";
+import { DayNav, ImageModal, LinkButton, PanelCard, StatusBadge } from "@/shared/ui";
 import type { EntranceLog } from "@/features/attendance";
 import { MemberAvatar, useMembers } from "@/features/members";
 import { dayMonth, formatTime, weekdayShort } from "../../lib/format";
@@ -23,8 +23,9 @@ const CheckinFeed: React.FC<{
   onOffsetChange,
 }) => {
   const navigate = useNavigate();
-  const { t } = useTranslation("dashboard");
+  const { t } = useTranslation(["dashboard", "members"]);
   const { members } = useMembers();
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const photoById = useMemo(() => {
     const map = new Map<number, string | undefined>();
     for (const member of members) map.set(member.id, member.photo_url);
@@ -84,11 +85,17 @@ const CheckinFeed: React.FC<{
         />
       ) : (
         dayLogs.map((log) => (
-          <button
+          <div
             key={log.id}
-            type="button"
+            role="button"
+            tabIndex={0}
             className="km-feed__row km-checkin-row"
             onClick={() => {
+              if (log.memberId) navigate(`/members/${log.memberId}`);
+            }}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" && event.key !== " ") return;
+              event.preventDefault();
               if (log.memberId) navigate(`/members/${log.memberId}`);
             }}
           >
@@ -99,6 +106,7 @@ const CheckinFeed: React.FC<{
                 name: log.memberName,
                 photo_url: photoById.get(log.memberId),
               }}
+              onPhotoClick={setPhotoPreview}
             />
             <span className="km-feed__time">{formatTime(new Date(log.timestamp))}</span>
             <span className="km-feed__name text-truncate">{surnameFirst(log.memberName)}</span>
@@ -106,8 +114,16 @@ const CheckinFeed: React.FC<{
               {log.entranceType === "qr_scan" ? <QrCode size={11} /> : <Hand size={11} />}
             </span>
             <StatusBadge status={log.validationStatus} showDot={false} />
-          </button>
+          </div>
         ))
+      )}
+      {photoPreview && (
+        <ImageModal
+          title={t("members:fields.photo")}
+          src={photoPreview}
+          alt={t("members:fields.photo")}
+          onClose={() => setPhotoPreview(null)}
+        />
       )}
     </PanelCard>
   );

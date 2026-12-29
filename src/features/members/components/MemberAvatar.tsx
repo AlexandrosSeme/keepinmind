@@ -30,7 +30,11 @@ const MemberAvatar: React.FC<MemberAvatarProps> = ({ member, onPhotoClick, size 
       src={src}
       alt={surnameFirst(member.name)}
       className={`rounded-circle km-member-avatar km-member-avatar--photo${sizeClass}`}
-      onClick={() => onPhotoClick?.(src)}
+      onClick={(event) => {
+        if (!onPhotoClick) return;
+        event.stopPropagation();
+        onPhotoClick(src);
+      }}
     />
   );
 };
