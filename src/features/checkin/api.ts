@@ -116,6 +116,8 @@ function isAlreadyInsideMessage(message: string): boolean {
 
 /** Same door read can reach the page scanner and the global scanner together. */
 const inflightScans = new Map<string, Promise<ValidationResult>>();
+/** A reader can emit the same code again just after the first request finished. */
+const recentScans = new Map<string, { at: number; result: Promise<ValidationResult> }>();
 
 /**
  * Door scan. A live portal token (`MEL1.…`) checks the member in. Any other
@@ -144,10 +146,14 @@ export async function scanEntryCode(raw: string): Promise<ValidationResult> {
   const pending = inflightScans.get(code);
   if (pending) return pending;
 
+  const recent = recentScans.get(code);
+  if (recent && Date.now() - recent.at < 2000) return recent.result;
+
   const run = postScanEntry(code).finally(() => {
     inflightScans.delete(code);
   });
   inflightScans.set(code, run);
+  recentScans.set(code, { at: Date.now(), result: run });
   return run;
 }
 

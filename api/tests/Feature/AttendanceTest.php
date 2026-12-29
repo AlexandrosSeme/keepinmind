@@ -86,6 +86,61 @@ final class AttendanceTest extends TestCase
     }
 
     #[Test]
+    public function a_repeated_rejection_within_two_minutes_is_logged_once(): void
+    {
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->postJson('/api/v1/attendance/check-in', [
+                'code' => $this->member->code,
+                'method' => 'manual',
+            ])
+            ->assertStatus(422);
+
+        $this->travel(1)->seconds();
+
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->postJson('/api/v1/attendance/check-in', [
+                'code' => $this->member->code,
+                'method' => 'manual',
+            ])
+            ->assertStatus(422);
+
+        $this->assertSame(1, EntranceLog::query()->where('member_id', $this->member->id)->count());
+
+        $this->travel(121)->seconds();
+
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->postJson('/api/v1/attendance/check-in', [
+                'code' => $this->member->code,
+                'method' => 'manual',
+            ])
+            ->assertStatus(422);
+
+        $this->assertSame(2, EntranceLog::query()->where('member_id', $this->member->id)->count());
+    }
+
+    #[Test]
+    public function a_repeated_unreadable_door_scan_is_logged_once(): void
+    {
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->postJson('/api/v1/attendance/check-in', [
+                'code' => 'M-0001',
+                'method' => 'qr',
+            ])
+            ->assertStatus(422);
+
+        $this->travel(1)->seconds();
+
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->postJson('/api/v1/attendance/check-in', [
+                'code' => 'M-0001',
+                'method' => 'qr',
+            ])
+            ->assertStatus(422);
+
+        $this->assertSame(1, EntranceLog::query()->whereNull('member_id')->count());
+    }
+
+    #[Test]
     public function a_frozen_membership_blocks_entry(): void
     {
         $plan = MembershipPlan::query()->create([

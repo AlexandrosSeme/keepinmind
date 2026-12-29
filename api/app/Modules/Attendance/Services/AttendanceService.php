@@ -10,6 +10,7 @@ use App\Modules\Attendance\Events\MemberCheckedIn;
 use App\Modules\Attendance\Models\Enums\EntranceType;
 use App\Modules\Attendance\Models\Enums\EntranceValidationStatus;
 use App\Modules\Attendance\Models\Enums\VisitMethod;
+use App\Modules\Attendance\Models\EntranceLog;
 use App\Modules\Attendance\Models\Visit;
 use App\Modules\Attendance\Repositories\Contracts\EntranceLogRepositoryContract;
 use App\Modules\Attendance\Repositories\Contracts\VisitRepositoryContract;
@@ -37,6 +38,9 @@ class AttendanceService
 {
     /** Minutes a check-in still counts as inside. After this a new scan is a new visit. */
     public const PRESENCE_MINUTES = 90;
+
+    /** Seconds in which the same rejection is the same door read, not a new attempt. */
+    public const REJECTION_REPEAT_SECONDS = 120;
 
     public function __construct(
         private readonly VisitRepositoryContract $visits,
@@ -75,15 +79,12 @@ class AttendanceService
             try {
                 $member = $this->qrTokens->resolve($trimmed);
             } catch (DomainRuleViolationException $exception) {
-                $this->recordEntrance(
-                    $this->qrTokens->memberFromSignedToken($trimmed),
-                    null,
-                    EntranceValidationStatus::Invalid,
-                    $exception->getMessage(),
-                    VisitMethod::Qr,
-                );
+                $known = $this->qrTokens->memberFromSignedToken($trimmed);
+                if ($known !== null) {
+                    $this->rejectMember($known, $exception->getMessage(), VisitMethod::Qr);
+                }
 
-                throw $exception;
+                $this->rejectAnonymous($trimmed, $exception->getMessage(), VisitMethod::Qr);
             }
             $method = VisitMethod::Qr;
         } elseif ($this->qrTokens->isGymCode($trimmed)) {
@@ -94,23 +95,17 @@ class AttendanceService
                 'This is the gym entrance code — members scan it in the %s app to check in.',
                 (string) config('app.name'),
             );
-            $this->recordEntrance(null, null, EntranceValidationStatus::Invalid, $message, $method);
-
-            throw DomainRuleViolationException::because($message);
+            $this->rejectAnonymous($trimmed, $message, $method);
         } elseif ($method === VisitMethod::Qr) {
             $message = 'This QR code is not an entry pass. Ask the member to open the app and show the live code.';
-            $this->recordEntrance(null, null, EntranceValidationStatus::Invalid, $message, $method);
-
-            throw DomainRuleViolationException::because($message);
+            $this->rejectAnonymous($trimmed, $message, $method);
         } else {
             $member = $this->members->findByCode($trimmed);
         }
 
         if ($member === null) {
             $message = 'No member found for this code.';
-            $this->recordEntrance(null, null, EntranceValidationStatus::Invalid, $message, $method);
-
-            throw DomainRuleViolationException::because($message);
+            $this->rejectAnonymous($trimmed, $message, $method);
         }
 
         return $this->checkInMember($member, $method, $userId);
@@ -140,16 +135,12 @@ class AttendanceService
     {
         if ($member->status === MemberStatus::Blacklisted) {
             $message = sprintf('%s is blacklisted and cannot enter.', $member->first_name.' '.$member->last_name);
-            $this->recordEntrance($member, null, EntranceValidationStatus::Invalid, $message, $method, 'blacklisted');
-
-            throw DomainRuleViolationException::because($message);
+            $this->rejectEntrance($member, null, $message, $method, 'blacklisted');
         }
 
         if (! $member->isCardActive()) {
             $message = sprintf('%s has a cancelled card and cannot enter.', $member->first_name.' '.$member->last_name);
-            $this->recordEntrance($member, null, EntranceValidationStatus::Invalid, $message, $method);
-
-            throw DomainRuleViolationException::because($message);
+            $this->rejectEntrance($member, null, $message, $method);
         }
 
         $openVisit = $this->visits->openVisitForMember($member->id);
@@ -175,16 +166,12 @@ class AttendanceService
 
         if ($membership === null || ! MembershipRules::admitsOnDate($membership->status, $membership->ends_at, today(), $graceDays)) {
             $message = sprintf('%s has no valid membership for entry.', $member->first_name.' '.$member->last_name);
-            $this->recordEntrance($member, $membership, EntranceValidationStatus::Invalid, $message, $method);
-
-            throw DomainRuleViolationException::because($message);
+            $this->rejectEntrance($member, $membership, $message, $method);
         }
 
         if ($membership->status === MembershipStatus::Frozen) {
             $message = sprintf('%s has a frozen membership and cannot enter.', $member->first_name.' '.$member->last_name);
-            $this->recordEntrance($member, $membership, EntranceValidationStatus::Invalid, $message, $method);
-
-            throw DomainRuleViolationException::because($message);
+            $this->rejectEntrance($member, $membership, $message, $method);
         }
 
         if (
@@ -192,9 +179,7 @@ class AttendanceService
             && $this->visits->countOpenVisits() >= $this->settings->getInt('attendance.max_concurrent_visits')
         ) {
             $message = 'The gym is at maximum capacity right now.';
-            $this->recordEntrance($member, $membership, EntranceValidationStatus::Invalid, $message, $method);
-
-            throw DomainRuleViolationException::because($message);
+            $this->rejectEntrance($member, $membership, $message, $method);
         }
 
         $daysLeft = (int) today()->diffInDays($membership->ends_at, false);
@@ -225,6 +210,77 @@ class AttendanceService
         MemberCheckedIn::dispatch($visit->load('member'));
 
         return $visit;
+    }
+
+    /**
+     * Records a rejection once. A second scan of the same refusal within
+     * two minutes is the door reader firing again, so the live feed keeps
+     * the first row only. The kiosk still receives the same refusal.
+     */
+    private function rejectEntrance(
+        Member $member,
+        ?Membership $membership,
+        string $message,
+        VisitMethod $method,
+        ?string $memberStatus = null,
+    ): never {
+        if (! $this->repeatedRejection($member, $message)) {
+            $this->recordEntrance($member, $membership, EntranceValidationStatus::Invalid, $message, $method, $memberStatus);
+        }
+
+        throw DomainRuleViolationException::because($message);
+    }
+
+    private function repeatedRejection(Member $member, string $message): bool
+    {
+        $last = EntranceLog::query()
+            ->where('member_id', $member->id)
+            ->orderByDesc('id')
+            ->first();
+
+        return $last !== null
+            && $last->validation_status === EntranceValidationStatus::Invalid
+            && $last->validation_message === $message
+            && $last->created_at !== null
+            && $last->created_at->gte(now()->subSeconds(self::REJECTION_REPEAT_SECONDS));
+    }
+
+    /** Same refusal for a known member, including a QR token that failed before admission. */
+    private function rejectMember(Member $member, string $message, VisitMethod $method): never
+    {
+        $this->withCheckInLock('attendance:check-in:'.$member->id, function () use ($member, $message, $method): void {
+            $this->rejectEntrance($member, null, $message, $method);
+        });
+    }
+
+    /**
+     * Unknown or unreadable codes have no member row. The same scanned text
+     * within two minutes keeps the first rejection only.
+     */
+    private function rejectAnonymous(string $code, string $message, VisitMethod $method): never
+    {
+        $this->withCheckInLock('attendance:check-in:code:'.sha1($code), function () use ($code, $message, $method): void {
+            $key = 'attendance:reject-code:'.sha1($code);
+            if (Cache::add($key, 1, self::REJECTION_REPEAT_SECONDS)) {
+                $this->recordEntrance(null, null, EntranceValidationStatus::Invalid, $message, $method);
+            }
+
+            throw DomainRuleViolationException::because($message);
+        });
+    }
+
+    /**
+     * @param  callable(): never  $callback
+     */
+    private function withCheckInLock(string $key, callable $callback): never
+    {
+        $lock = Cache::lock($key, 15);
+
+        try {
+            $lock->block(8, $callback);
+        } catch (LockTimeoutException) {
+            throw DomainRuleViolationException::because('Check-in is already being processed.');
+        }
     }
 
     /**
