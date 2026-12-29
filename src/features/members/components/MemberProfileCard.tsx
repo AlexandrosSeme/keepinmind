@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Camera, ImagePlus, Trash2, User } from "lucide-react";
+import { Camera, ImagePlus, User } from "lucide-react";
 import { StatusBadge } from "@/shared/ui";
 import { ageInYears, daysUntil } from "@/shared/lib/date";
 import { hasPendingExtraPhone, hasPendingFirstPhone, isSignupRequest, type Member } from "../types";
@@ -51,7 +51,6 @@ const MemberProfileCard: React.FC<MemberProfileCardProps> = ({
   onViewPhoto,
   onTakePhoto,
   onPickPhoto,
-  onRemovePhoto,
 }) => {
   const { t } = useTranslation(["members", "common"]);
   const age = ageInYears(birthText);
@@ -121,16 +120,6 @@ const MemberProfileCard: React.FC<MemberProfileCardProps> = ({
               title={t("common:photo.chooseFile")}
             >
               <ImagePlus size={14} />
-            </button>
-            <button
-              type="button"
-              className="km-member__avatar-tool is-remove"
-              onClick={onRemovePhoto}
-              disabled={!photoSrc}
-              aria-label={t("common:actions.delete")}
-              title={t("common:actions.delete")}
-            >
-              <Trash2 size={14} />
             </button>
           </div>
         </div>
