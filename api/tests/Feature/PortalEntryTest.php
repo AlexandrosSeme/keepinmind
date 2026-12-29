@@ -149,18 +149,26 @@ final class PortalEntryTest extends TestCase
     }
 
     #[Test]
-    public function a_member_cannot_scan_to_enter_twice(): void
+    public function a_repeat_scan_to_enter_while_still_inside_is_ignored(): void
     {
         $this->withToken($this->portalToken())
             ->postJson('/api/v1/portal/entry', ['code' => $this->gymCode()])
-            ->assertCreated();
+            ->assertCreated()
+            ->assertJsonPath('data.repeated', false);
+
+        $this->travel(10)->seconds();
 
         $this->withToken($this->portalToken())
             ->postJson('/api/v1/portal/entry', ['code' => $this->gymCode()])
-            ->assertStatus(422)
-            ->assertJsonPath('code', 'domain_rule_violation');
+            ->assertCreated()
+            ->assertJsonPath('data.repeated', true);
 
         $this->assertDatabaseCount('visits', 1);
+        $this->assertDatabaseCount('entrance_logs', 1);
+        $this->assertDatabaseMissing('entrance_logs', [
+            'member_id' => $this->member->id,
+            'validation_status' => 'invalid',
+        ]);
     }
 
     #[Test]

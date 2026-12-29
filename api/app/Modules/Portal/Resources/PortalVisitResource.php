@@ -23,6 +23,7 @@ class PortalVisitResource extends JsonResource
             'checked_in_at' => $this->checked_in_at?->toIso8601String(),
             'checked_out_at' => $this->checked_out_at?->toIso8601String(),
             'method' => $this->method->value,
+            'repeated' => ! $this->wasRecentlyCreated,
         ];
     }
 }

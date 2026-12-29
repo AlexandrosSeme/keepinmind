@@ -102,6 +102,18 @@ function explainCheckInError(apiMessage: string): Pick<ValidationResult, "messag
   return { message: apiMessage, reason: apiMessage };
 }
 
+/** Repeat scan while the member is still inside — the API keeps the first visit. */
+function isRepeatedVisit(data?: { repeated?: boolean; checked_in_at?: string }): boolean {
+  if (data?.repeated === true) return true;
+  if (!data?.checked_in_at) return false;
+  const age = Date.now() - new Date(data.checked_in_at).getTime();
+  return Number.isFinite(age) && age > 20_000;
+}
+
+function isAlreadyInsideMessage(message: string): boolean {
+  return message.toLowerCase().includes("already checked in");
+}
+
 /**
  * Door scan. A live portal token (`MEL1.…`) checks the member in. Any other
  * code is still posted so the API writes the entrance row Lives reads.
@@ -130,6 +142,8 @@ export async function scanEntryCode(raw: string): Promise<ValidationResult> {
     const body = await laravelRequest<{
       data?: {
         member_id?: number;
+        repeated?: boolean;
+        checked_in_at?: string;
         member?: { id?: number; name?: string; phone?: string; code?: string };
       };
     }>("POST", "/attendance/check-in", { code, method: "qr" });
@@ -163,7 +177,7 @@ export async function scanEntryCode(raw: string): Promise<ValidationResult> {
         ? i18n.t("checkin:validation.expiringSoon")
         : i18n.t("checkin:validation.active");
 
-    if (member) {
+    if (member && !isRepeatedVisit(body.data)) {
       await logEntrance(
         member.id,
         member.name,
@@ -182,16 +196,19 @@ export async function scanEntryCode(raw: string): Promise<ValidationResult> {
         ? error.message
         : i18n.t("checkin:validation.validationError");
     const explained = explainCheckInError(apiMessage);
-    await logEntrance(
-      0,
-      explained.message,
-      "",
-      "expired",
-      "invalid",
-      explained.message,
-      "qr_scan",
-      explained.reason,
-    );
+    // A leftover "already inside" reject must not land on the live feed.
+    if (!isAlreadyInsideMessage(apiMessage)) {
+      await logEntrance(
+        0,
+        explained.message,
+        "",
+        "expired",
+        "invalid",
+        explained.message,
+        "qr_scan",
+        explained.reason,
+      );
+    }
     return { valid: false, member: null, ...explained };
   }
 }
@@ -209,12 +226,17 @@ export async function recordEntrance(
 
   let outcome = result;
 
+  let repeated = false;
+
   if (LARAVEL_API_URL && member.code) {
     try {
-      await laravelRequest("POST", "/attendance/check-in", {
+      const body = await laravelRequest<{
+        data?: { repeated?: boolean; checked_in_at?: string };
+      }>("POST", "/attendance/check-in", {
         code: member.code,
         method: "manual",
       });
+      repeated = isRepeatedVisit(body.data);
       if (!result.valid) {
         outcome = {
           ...result,
@@ -234,8 +256,13 @@ export async function recordEntrance(
         valid: false,
         ...explained,
       };
+      if (isAlreadyInsideMessage(apiMessage)) {
+        return outcome;
+      }
     }
   }
+
+  if (repeated) return outcome;
 
   const validationStatus = !outcome.valid
     ? "invalid"

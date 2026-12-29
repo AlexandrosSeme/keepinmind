@@ -138,19 +138,13 @@ class AttendanceService
 
         $openVisit = $this->visits->openVisitForMember($member->id);
         if ($openVisit !== null) {
-            // The same door scan can arrive twice when the browser and the
-            // reception listener both hear the USB scanner. Keep the first visit.
-            if ($openVisit->checked_in_at !== null && $openVisit->checked_in_at->gte(now()->subSeconds(8))) {
-                return $openVisit;
-            }
-
             $stillInside = $openVisit->checked_in_at !== null
                 && $openVisit->checked_in_at->gte(now()->subMinutes(self::PRESENCE_MINUTES));
             if ($stillInside) {
-                $message = sprintf('%s is already checked in.', $member->first_name.' '.$member->last_name);
-                $this->recordEntrance($member, null, EntranceValidationStatus::Invalid, $message, $method);
-
-                throw DomainRuleViolationException::because($message);
+                // Repeat scans while the member is still inside are ignored.
+                // A second visit or an invalid entrance would inflate the live
+                // feed and the day's check-in counts.
+                return $openVisit;
             }
 
             // Members rarely scan out. After the presence window the previous

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Modules\Attendance\Models\EntranceLog;
 use App\Modules\Members\Models\Member;
 use App\Modules\Memberships\Models\MembershipPlan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -135,23 +136,33 @@ final class AttendanceTest extends TestCase
     }
 
     #[Test]
-    public function a_member_cannot_check_in_twice_without_checking_out(): void
+    public function a_repeat_scan_while_the_member_is_still_inside_is_ignored(): void
     {
         $this->grantActiveMembership();
 
         $this->actingAs($this->adminUser(), 'sanctum')
             ->postJson('/api/v1/attendance/check-in', ['code' => 'M-0001', 'method' => 'manual'])
-            ->assertCreated();
+            ->assertCreated()
+            ->assertJsonPath('data.repeated', false);
 
         $this->actingAs($this->adminUser(), 'sanctum')
             ->postJson('/api/v1/attendance/check-in', ['code' => 'M-0001', 'method' => 'manual'])
-            ->assertCreated();
+            ->assertCreated()
+            ->assertJsonPath('data.repeated', true);
 
         $this->travel(10)->seconds();
 
         $this->actingAs($this->adminUser(), 'sanctum')
             ->postJson('/api/v1/attendance/check-in', ['code' => 'M-0001', 'method' => 'manual'])
-            ->assertStatus(422);
+            ->assertCreated()
+            ->assertJsonPath('data.repeated', true);
+
+        $this->assertSame(1, $this->member->visits()->count());
+        $this->assertSame(1, EntranceLog::query()->where('member_id', $this->member->id)->count());
+        $this->assertDatabaseMissing('entrance_logs', [
+            'member_id' => $this->member->id,
+            'validation_status' => 'invalid',
+        ]);
     }
 
     #[Test]
@@ -167,19 +178,25 @@ final class AttendanceTest extends TestCase
 
         $this->actingAs($this->adminUser(), 'sanctum')
             ->postJson('/api/v1/attendance/check-in', ['code' => 'M-0001', 'method' => 'manual'])
-            ->assertStatus(422);
+            ->assertCreated()
+            ->assertJsonPath('data.repeated', true);
+
+        $this->assertSame(1, $this->member->visits()->count());
+        $this->assertSame(1, EntranceLog::query()->where('member_id', $this->member->id)->count());
 
         $this->travel(61)->minutes();
 
         $this->actingAs($this->adminUser(), 'sanctum')
             ->postJson('/api/v1/attendance/check-in', ['code' => 'M-0001', 'method' => 'manual'])
-            ->assertCreated();
+            ->assertCreated()
+            ->assertJsonPath('data.repeated', false);
 
         $this->assertSame(2, $this->member->visits()->count());
         $this->assertSame(1, $this->member->visits()->whereNull('checked_out_at')->count());
-        $this->assertDatabaseHas('entrance_logs', [
+        $this->assertSame(2, EntranceLog::query()->where('member_id', $this->member->id)->count());
+        $this->assertDatabaseMissing('entrance_logs', [
             'member_id' => $this->member->id,
-            'validation_status' => 'valid',
+            'validation_status' => 'invalid',
         ]);
     }
 

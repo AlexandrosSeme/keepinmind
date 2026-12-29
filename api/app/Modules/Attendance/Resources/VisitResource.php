@@ -28,6 +28,8 @@ class VisitResource extends JsonResource
                 fn () => (int) $this->checked_in_at->diffInMinutes($this->checked_out_at),
             ),
             'is_open' => $this->isOpen(),
+            // True when this scan was ignored because the member is still inside.
+            'repeated' => ! $this->wasRecentlyCreated,
         ];
     }
 }
