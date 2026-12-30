@@ -8,9 +8,12 @@ import { surnameFirst } from "@/shared/lib/personName";
 import { fetchEntryQr } from "../api";
 import { useMemberSession } from "../session/useMemberSession";
 import { MemberPageTitle } from "../components/MemberHeading";
+import { useScreenWakeLock } from "../hooks/useScreenWakeLock";
 
 /** Refresh this many seconds before the token expires, while the page stays open. */
 const REFRESH_LEAD_SECONDS = 15;
+/** Intrinsic QR size; CSS scales it to the card so modules stay large on phones. */
+const QR_SIZE = 512;
 
 const MemberQRPage: React.FC = () => {
   const { t } = useTranslation("memberPortal");
@@ -22,6 +25,8 @@ const MemberQRPage: React.FC = () => {
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  useScreenWakeLock(Boolean(member && canEnter));
 
   useEffect(() => {
     if (!member || !canEnter) {
@@ -65,6 +70,9 @@ const MemberQRPage: React.FC = () => {
 
     const onVisible = () => {
       if (document.visibilityState !== "visible") return;
+      // Keep the same drawing on screen while it is still a valid door pass.
+      // Unlocking the phone at the scanner must not swap the QR mid-read.
+      if (expiresAt && Date.now() < expiresAt) return;
       nextPullAt = 0;
       void pull();
     };
@@ -83,7 +91,7 @@ const MemberQRPage: React.FC = () => {
   if (!member) return <MemberWait />;
 
   return (
-    <div>
+    <div className={`mp-qr-page${canEnter ? " mp-qr-page--ready" : ""}`}>
       <MemberPageTitle icon={QrCode}>{t("qr.title")}</MemberPageTitle>
       <p className="mp-page-sub">{t("qr.subtitle")}</p>
       {!canEnter && (
@@ -96,26 +104,37 @@ const MemberQRPage: React.FC = () => {
       )}
 
       {canEnter && (
-      <div className="mp-qr-wrap">
-        {loading && !token ? (
-          <MemberWait label={t("qr.loading")} />
-        ) : token ? (
-          <QRCodeSVG value={token} size={260} level="M" includeMargin />
-        ) : null}
-
-        <div className="text-center">
-          <div className="mp-qr-name">{surnameFirst(member.name)}</div>
-          {secondsLeft !== null && token && (
-            <div className="mp-qr-timer d-inline-flex align-items-center gap-1">
-              <Clock3 size={13} />
-              {t("qr.refreshesIn", { seconds: secondsLeft })}
+        <div className="mp-qr-wrap">
+          <div className="mp-qr-meta">
+            <div className="mp-qr-name">{surnameFirst(member.name)}</div>
+            {secondsLeft !== null && token && (
+              <div className="mp-qr-timer d-inline-flex align-items-center gap-1">
+                <Clock3 size={13} />
+                {t("qr.refreshesIn", { seconds: secondsLeft })}
+              </div>
+            )}
+            <p className="mp-qr-hint">{t("qr.brightnessHint")}</p>
+            <div className="mt-2">
+              <StatusBadge status={member.status} />
             </div>
-          )}
-          <div className="mt-2">
-            <StatusBadge status={member.status} />
           </div>
+
+          {loading && !token ? (
+            <MemberWait label={t("qr.loading")} />
+          ) : token ? (
+            <div className="mp-qr-code">
+              <QRCodeSVG
+                value={token}
+                size={QR_SIZE}
+                level="M"
+                includeMargin
+                bgColor="#FFFFFF"
+                fgColor="#000000"
+                title={t("qr.title")}
+              />
+            </div>
+          ) : null}
         </div>
-      </div>
       )}
 
       {canEnter && error && (

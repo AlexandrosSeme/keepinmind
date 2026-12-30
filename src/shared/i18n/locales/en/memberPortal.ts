@@ -315,6 +315,7 @@ const memberPortal: LocaleShape<typeof el> = {
     subtitle: "Show this at the entrance to enter the gym.",
     loading: "Preparing the QR...",
     refreshesIn: "Refreshes in {{seconds}}s",
+    brightnessHint: "Keep the screen brightness high so the door can read it immediately.",
     unavailable: "The QR could not load. Check the connection and try again.",
     retry: "Try again",
     cardLost: "Your card has been cancelled. Stop by reception for a new card.",

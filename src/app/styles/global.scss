@@ -88,6 +88,10 @@
   --bs-secondary-bg: #eeebe6;
 }
 
+html {
+  color-scheme: only light;
+}
+
 html,
 body,
 #root {
