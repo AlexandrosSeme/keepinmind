@@ -31,6 +31,7 @@ const TopBar: React.FC<TopBarProps> = ({ onMenuClick }) => {
   const [changingPassword, setChangingPassword] = useState(false);
   const displayName = surnameFirst(profile?.fullName || profile?.email || "");
   const canSettings = can("settings.business") || can("settings.dev");
+  const canPortal = can("portal.view");
 
   useEffect(() => {
     setMenuOpen(false);
@@ -155,18 +156,20 @@ const TopBar: React.FC<TopBarProps> = ({ onMenuClick }) => {
                         {t("nav.staff")}
                       </Link>
                     )}
-                    <a
-                      href="/member"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="km-account__item"
-                      role="menuitem"
-                      onClick={() => setMenuOpen(false)}
-                    >
-                      <Smartphone size={16} />
-                      <span className="flex-grow-1">{t("nav.member-portal")}</span>
-                      <ExternalLink size={14} />
-                    </a>
+                    {canPortal && (
+                      <a
+                        href="/member"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="km-account__item"
+                        role="menuitem"
+                        onClick={() => setMenuOpen(false)}
+                      >
+                        <Smartphone size={16} />
+                        <span className="flex-grow-1">{t("nav.member-portal")}</span>
+                        <ExternalLink size={14} />
+                      </a>
+                    )}
                     <div className="km-account__rule" />
                     <button
                       type="button"

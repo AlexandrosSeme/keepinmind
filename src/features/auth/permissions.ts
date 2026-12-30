@@ -20,15 +20,24 @@ export type Permission =
   /** Create, edit and delete staff users (limited by `manageableRoles`). */
   | "staff.manage"
   /** First-party visit analytics. Admin only. */
-  | "analytics.view";
+  | "analytics.view"
+  /** Reception QR poster and the staff shortcut into the member portal. */
+  | "portal.view";
 
 const ROLE_PERMISSIONS: Record<StaffRole, readonly Permission[]> = {
-  admin: ["packages.manage", "settings.business", "settings.dev", "staff.manage", "analytics.view"],
-  owner: ["packages.manage", "staff.manage", "settings.business"],
+  admin: [
+    "packages.manage",
+    "settings.business",
+    "settings.dev",
+    "staff.manage",
+    "analytics.view",
+    "portal.view",
+  ],
+  owner: ["packages.manage", "staff.manage"],
   // Same staff-app pages as the owner/manager.
-  trainer: ["packages.manage", "staff.manage", "settings.business"],
-  // Same pages as the owner, plus the finance section.
-  accountant: ["finance", "packages.manage", "staff.manage"],
+  trainer: ["packages.manage", "staff.manage"],
+  // Desk pages plus finance. Settings stay with the admin.
+  accountant: ["finance", "packages.manage", "staff.manage", "portal.view"],
 };
 
 /** Roles a user may create, edit, delete or assign. Owners cannot touch admins. */

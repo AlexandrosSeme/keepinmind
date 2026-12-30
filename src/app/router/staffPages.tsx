@@ -95,7 +95,13 @@ export const staffPages: StaffPage[] = [
   // Physical member cards are paused. Restore these two rows when printing cards is needed.
   // { id: "view-qr", path: "view-qr", icon: Smartphone, element: <ViewQRCodePage /> },
   // { id: "print-qr-codes", path: "print-qr-codes", icon: QrCode, element: <PrintQRCodesPage /> },
-  { id: "portal-qr", path: "portal-qr", icon: Smartphone, element: <PortalQrPage /> },
+  {
+    id: "portal-qr",
+    path: "portal-qr",
+    icon: Smartphone,
+    element: <PortalQrPage />,
+    anyOf: ["portal.view"],
+  },
   // { id: "notifications", path: "notifications", icon: Bell, element: <ψ /> },
   { id: "announcements", path: "announcements", icon: Megaphone, element: <AnnouncementsPage /> },
   {
@@ -112,7 +118,13 @@ export const staffPages: StaffPage[] = [
     element: <StaffPage />,
     anyOf: ["staff.manage"],
   },
-  { id: "member-portal", path: "member", icon: Smartphone, external: true },
+  {
+    id: "member-portal",
+    path: "member",
+    icon: Smartphone,
+    external: true,
+    anyOf: ["portal.view"],
+  },
   {
     id: "finance",
     path: "finance",
