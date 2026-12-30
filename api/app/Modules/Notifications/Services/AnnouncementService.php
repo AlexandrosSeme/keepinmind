@@ -8,6 +8,7 @@ use App\Modules\Notifications\Models\Announcement;
 use App\Modules\Notifications\Support\AnnouncementAudience;
 use App\Modules\Notifications\Support\AnnouncementHtml;
 use App\Modules\Notifications\Support\WelcomeAnnouncement;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
 class AnnouncementService
@@ -93,12 +94,16 @@ class AnnouncementService
             ? $data['expires_at']
             : $current?->expires_at?->toDateTimeString();
 
+        $on = is_string($startsAt) && $startsAt !== ''
+            ? Carbon::parse($startsAt)
+            : ($current?->published_at ?? today());
+
         return [
             'title' => $data['title'] ?? $current?->title,
             'body' => $body,
             'audience' => $audiences[0] ?? Announcement::AUDIENCE_ALL,
             'audiences' => $audiences,
-            'recipient_count' => AnnouncementAudience::recipientCount($audiences),
+            'recipient_count' => AnnouncementAudience::recipientCount($audiences, $on),
             'is_active' => $published,
             'published_at' => $startsAt ?: now()->toDateTimeString(),
             'expires_at' => $expiresAt ?: null,

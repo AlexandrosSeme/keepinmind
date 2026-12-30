@@ -329,7 +329,7 @@ function mapSession(raw: Row): Row {
 }
 
 function mapAnnouncement(raw: Row): Row {
-  const allowed = ["all", "new", "active", "expiring", "expired", "pending", "subscription", "hourly", "kids"];
+  const allowed = ["all", "new", "active", "expiring", "expired", "pending", "subscription", "hourly", "kids", "birthday"];
   const audiences = Array.isArray(raw.audiences)
     ? raw.audiences.filter((item): item is string => typeof item === "string" && allowed.includes(item))
     : [];

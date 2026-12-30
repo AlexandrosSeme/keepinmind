@@ -93,6 +93,7 @@ const announcements: LocaleShape<typeof el> = {
     expired: "Expired",
     pending: "Awaiting approval",
     subscription: "Subscription",
+    birthday: "Birthdays today",
     hourly: "Hourly",
     kids: "Kids",
     staff: "Staff",

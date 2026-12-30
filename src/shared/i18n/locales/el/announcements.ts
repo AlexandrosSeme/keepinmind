@@ -90,6 +90,7 @@ const announcements = {
     expired: "Ληγμένα",
     pending: "Εκκρεμεί έγκριση",
     subscription: "Συνδρομή",
+    birthday: "Γενέθλια σήμερα",
     hourly: "Ωριαία",
     kids: "Παιδικά",
     staff: "Προσωπικό",

@@ -6,11 +6,15 @@ export const ANNOUNCEMENT_AUDIENCES = [
   "expired",
   "pending",
   "subscription",
-  "hourly",
-  "kids",
+  "birthday",
 ] as const;
 
-export type AnnouncementAudience = (typeof ANNOUNCEMENT_AUDIENCES)[number];
+/** Older announcements may still target these plan groups. */
+export const LEGACY_ANNOUNCEMENT_AUDIENCES = ["hourly", "kids"] as const;
+
+export type AnnouncementAudience =
+  | (typeof ANNOUNCEMENT_AUDIENCES)[number]
+  | (typeof LEGACY_ANNOUNCEMENT_AUDIENCES)[number];
 
 export interface Announcement {
   id: number;

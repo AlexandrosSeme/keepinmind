@@ -298,6 +298,40 @@ final class AnnouncementPortalTest extends TestCase
     }
 
     #[Test]
+    public function birthday_announcements_reach_only_members_born_on_the_start_day(): void
+    {
+        $birthday = $this->memberWithPlan('birthday-today', today()->addDays(20), '6970000031');
+        $birthday->forceFill(['birth_date' => today()->subYears(28)->toDateString()])->save();
+
+        $other = $this->memberWithPlan('birthday-other', today()->addDays(20), '6970000032');
+        $other->forceFill(['birth_date' => today()->subYears(31)->subDay()->toDateString()])->save();
+
+        $this->actingAs($this->adminUser(), 'sanctum')
+            ->postJson('/api/v1/announcements', [
+                'title' => 'Χρόνια πολλά',
+                'body' => '<p>Να τα εκατοστήσεις.</p>',
+                'audiences' => ['birthday'],
+                'published' => true,
+                'published_at' => now()->toIso8601String(),
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.audiences.0', 'birthday')
+            ->assertJsonPath('data.recipient_count', 1);
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($this->portalToken($birthday))
+            ->getJson('/api/v1/portal/announcements')
+            ->assertOk()
+            ->assertJsonPath('data.0.title', 'Χρόνια πολλά');
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($this->portalToken($other))
+            ->getJson('/api/v1/portal/announcements')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+    }
+
+    #[Test]
     public function staff_only_announcements_stay_hidden_from_members(): void
     {
         $member = $this->memberWithPlan('staff-hide', today()->addDays(20));

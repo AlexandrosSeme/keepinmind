@@ -6,6 +6,8 @@ namespace App\Modules\Notifications\Support;
 
 use App\Modules\Members\Models\Member;
 use App\Modules\Notifications\Models\Announcement;
+use Carbon\CarbonImmutable;
+use DateTimeInterface;
 
 /** Member groups a portal announcement can target. */
 final class AnnouncementAudience
@@ -28,6 +30,8 @@ final class AnnouncementAudience
 
     public const NEW = 'new';
 
+    public const BIRTHDAY = 'birthday';
+
     public const NEW_MEMBER_DAYS = 30;
 
     /** @var list<string> */
@@ -41,6 +45,7 @@ final class AnnouncementAudience
         self::HOURLY,
         self::KIDS,
         self::NEW,
+        self::BIRTHDAY,
     ];
 
     /**
@@ -75,7 +80,7 @@ final class AnnouncementAudience
     /**
      * @param  list<string>  $audiences
      */
-    public static function matches(Member $member, array $audiences): bool
+    public static function matches(Member $member, array $audiences, ?DateTimeInterface $on = null): bool
     {
         $audiences = self::normalize($audiences);
         if (in_array(Announcement::AUDIENCE_STAFF, $audiences, true)) {
@@ -86,7 +91,7 @@ final class AnnouncementAudience
         }
 
         foreach ($audiences as $audience) {
-            if (self::memberMatches($member, $audience)) {
+            if (self::memberMatches($member, $audience, $on)) {
                 return true;
             }
         }
@@ -100,10 +105,14 @@ final class AnnouncementAudience
             return false;
         }
 
-        return self::matches($member, self::normalize($announcement->audiences, $announcement->audience));
+        return self::matches(
+            $member,
+            self::normalize($announcement->audiences, $announcement->audience),
+            $announcement->published_at ?? today(),
+        );
     }
 
-    public static function recipientCount(array $audiences): int
+    public static function recipientCount(array $audiences, ?DateTimeInterface $on = null): int
     {
         $audiences = self::normalize($audiences);
         if (in_array(Announcement::AUDIENCE_STAFF, $audiences, true)) {
@@ -113,11 +122,11 @@ final class AnnouncementAudience
         return Member::query()
             ->with('currentMembership.plan')
             ->get()
-            ->filter(fn (Member $member) => self::matches($member, $audiences))
+            ->filter(fn (Member $member) => self::matches($member, $audiences, $on))
             ->count();
     }
 
-    private static function memberMatches(Member $member, string $audience): bool
+    private static function memberMatches(Member $member, string $audience, ?DateTimeInterface $on = null): bool
     {
         $member->loadMissing('currentMembership.plan');
         $pending = $member->awaitingPortalApproval();
@@ -130,6 +139,7 @@ final class AnnouncementAudience
             self::EXPIRED => ! $pending && ($status === 'expired' || $status === null),
             self::SUBSCRIPTION, self::HOURLY, self::KIDS => $member->currentMembership?->plan?->category?->value === $audience,
             self::NEW => self::isNewMember($member),
+            self::BIRTHDAY => self::hasBirthdayOn($member, $on ?? today()),
             default => false,
         };
     }
@@ -142,6 +152,25 @@ final class AnnouncementAudience
         }
 
         return $joined->toDateString() >= today()->subDays(self::NEW_MEMBER_DAYS)->toDateString();
+    }
+
+    public static function hasBirthdayOn(Member $member, DateTimeInterface $on): bool
+    {
+        $born = $member->birth_date;
+        if ($born === null) {
+            return false;
+        }
+
+        $day = CarbonImmutable::parse($on->format('Y-m-d'));
+        $month = (int) $born->format('n');
+        $date = (int) $born->format('j');
+
+        // 29 Feb lands on 28 Feb in a non-leap year.
+        if ($month === 2 && $date === 29 && ! $day->isLeapYear()) {
+            return $day->month === 2 && $day->day === 28;
+        }
+
+        return $day->month === $month && $day->day === $date;
     }
 
     private static function subscriptionStatus(Member $member): ?string

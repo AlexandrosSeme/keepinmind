@@ -4,7 +4,7 @@ export const DEFAULT_ANNOUNCEMENT_TEMPLATES = [
   {
     key: "birthday",
     icon: "cake",
-    audiences: ["all"] as AnnouncementAudience[],
+    audiences: ["birthday"] as AnnouncementAudience[],
   },
   {
     key: "welcome",

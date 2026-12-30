@@ -16,6 +16,7 @@ import {
   type DefaultAnnouncementTemplateKey,
 } from "../lib/defaultTemplates";
 import {
+  audienceDay,
   countAudience,
   countSelected,
   toggleAudience,
@@ -85,9 +86,10 @@ const AnnouncementComposeModal: React.FC<AnnouncementComposeModalProps> = ({
   const [saving, setSaving] = useState<"draft" | "publish" | "template" | null>(null);
   const [result, setResult] = useState<SendResult | null>(null);
 
+  const onDay = useMemo(() => audienceDay(startDate), [startDate]);
   const recipientCount = useMemo(
-    () => countSelected(members, audiences),
-    [members, audiences],
+    () => countSelected(members, audiences, onDay),
+    [members, audiences, onDay],
   );
   const plain = announcementPlainText(body);
   const welcomeLocked = draft?.kind === "welcome";
@@ -473,7 +475,7 @@ const AnnouncementComposeModal: React.FC<AnnouncementComposeModalProps> = ({
                     onChange={() => setAudiences((current) => toggleAudience(current, audience))}
                   />
                   <span>{t(`groups.${audience}`)}</span>
-                  <small>{countAudience(members, audience)}</small>
+                  <small>{countAudience(members, audience, onDay)}</small>
                 </label>
               );
             })}

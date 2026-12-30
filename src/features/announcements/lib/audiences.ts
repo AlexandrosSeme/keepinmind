@@ -1,11 +1,18 @@
 import { isSignupRequest, type Member } from "@/features/members/types";
+import { parseGRDate } from "@/shared/lib/date";
 import {
   ANNOUNCEMENT_AUDIENCES,
+  LEGACY_ANNOUNCEMENT_AUDIENCES,
   type AnnouncementAudience,
 } from "../types";
 
+const KNOWN_AUDIENCES = [
+  ...ANNOUNCEMENT_AUDIENCES,
+  ...LEGACY_ANNOUNCEMENT_AUDIENCES,
+] as const;
+
 export function isAnnouncementAudience(value: unknown): value is AnnouncementAudience {
-  return typeof value === "string" && (ANNOUNCEMENT_AUDIENCES as readonly string[]).includes(value);
+  return typeof value === "string" && (KNOWN_AUDIENCES as readonly string[]).includes(value);
 }
 
 export function normalizeAudiences(value: unknown, legacy?: unknown): AnnouncementAudience[] {
@@ -33,7 +40,34 @@ function joinedWithinDays(member: Member, days: number): boolean {
   return joined >= start;
 }
 
-export function memberMatchesAudiences(member: Member, audiences: AnnouncementAudience[]): boolean {
+function isLeapYear(year: number): boolean {
+  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+}
+
+export function hasBirthdayOn(member: Member, on: Date): boolean {
+  const born = parseGRDate(member.dateBirth ?? "");
+  if (!born) return false;
+  const month = born.getMonth();
+  const day = born.getDate();
+  if (month === 1 && day === 29 && !isLeapYear(on.getFullYear())) {
+    return on.getMonth() === 1 && on.getDate() === 28;
+  }
+  return on.getMonth() === month && on.getDate() === day;
+}
+
+export function audienceDay(startDate?: string, fallback = new Date()): Date {
+  if (startDate && /^\d{4}-\d{2}-\d{2}$/.test(startDate)) {
+    const [year, month, day] = startDate.split("-").map(Number);
+    return new Date(year, month - 1, day);
+  }
+  return fallback;
+}
+
+export function memberMatchesAudiences(
+  member: Member,
+  audiences: AnnouncementAudience[],
+  on = new Date(),
+): boolean {
   const selected = normalizeAudiences(audiences);
   if (selected.includes("all")) return true;
   return selected.some((audience) => {
@@ -42,6 +76,7 @@ export function memberMatchesAudiences(member: Member, audiences: AnnouncementAu
     if (audience === "expiring") return member.status === "expiring_soon";
     if (audience === "expired") return member.status === "expired" && !isSignupRequest(member);
     if (audience === "new") return joinedWithinDays(member, NEW_MEMBER_DAYS);
+    if (audience === "birthday") return hasBirthdayOn(member, on);
     if (audience === "subscription" || audience === "hourly" || audience === "kids") {
       return member.planCategory === audience;
     }
@@ -49,12 +84,20 @@ export function memberMatchesAudiences(member: Member, audiences: AnnouncementAu
   });
 }
 
-export function countAudience(members: Member[], audience: AnnouncementAudience): number {
-  return members.filter((member) => memberMatchesAudiences(member, [audience])).length;
+export function countAudience(
+  members: Member[],
+  audience: AnnouncementAudience,
+  on = new Date(),
+): number {
+  return members.filter((member) => memberMatchesAudiences(member, [audience], on)).length;
 }
 
-export function countSelected(members: Member[], audiences: AnnouncementAudience[]): number {
-  return members.filter((member) => memberMatchesAudiences(member, audiences)).length;
+export function countSelected(
+  members: Member[],
+  audiences: AnnouncementAudience[],
+  on = new Date(),
+): number {
+  return members.filter((member) => memberMatchesAudiences(member, audiences, on)).length;
 }
 
 export function toggleAudience(
